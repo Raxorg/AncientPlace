@@ -34,15 +34,22 @@ public class MatchChecks {
     private static void cycles() {
         Match m = new Match(new Random(39), false);
         advance(m, CYCLE);
-        check(m.ticks == 0, "opening waits");
+        check(m.ticks == 0 && m.combat.marching.isEmpty(), "opening waits");
         m.start();
-        advance(m, CYCLE - 1);
-        for (Faction f : m.factions) check(f.gold == 4, "opening gold");
+        m.start();
+        for (Faction f : m.factions) {
+            check(f.gold == 4 && f.population() == 1 && f.route == null, "one free opening recruit");
+            Creature recruit = m.combat.marching.get(f.side.ordinal());
+            check(recruit.owner == f && recruit.road.to == f.side.destination(1)
+                && !recruit.type.building() && recruit.hp == 24, "automatic middle lane");
+        }
+        m.ticks = CYCLE - 1;
         m.step();
-        for (Faction f : m.factions) check(f.gold == 8, "shared payday");
-        advance(m, LIMIT);
+        for (Faction f : m.factions) check(f.gold == 8 && f.population() == 2, "shared payday and recruit");
+        m.ticks = LIMIT - 1;
+        m.step();
         check(m.finished && m.winner == null && m.ticks == LIMIT, "ten minute tie");
-        check(m.at(SOUTH).gold == 100, "no 26th payday");
+        check(m.at(SOUTH).gold == 8 && m.at(SOUTH).population() == 2, "no 26th payday or recruit");
     }
 
     private static void cards() {
@@ -84,27 +91,38 @@ public class MatchChecks {
             f.place(999, 999);
         }
         check(f.capacity() == 5, "starting housing");
-        for (int i = 0; i < 4; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
+        for (int i = 0; i < 3; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
         m.start();
-        advance(m, 2 * CYCLE - 1);
+        m.ticks = CYCLE - 1;
+        for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
         check(f.population() == 4 && f.pay(Card.FROG), "pay before production");
         m.step();
-        check(f.population() == 6, "batch overflow");
+        check(f.population() == 7, "both trees before castle overflow");
         f.place(0, 0);
         f.route = new Road(SOUTH, EAST);
-        advance(m, 2 * CYCLE + HZ);
-        check(f.population() == 7 && f.home.isEmpty() && !f.canBuy(Card.BIRD)
+        for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
+        advance(m, 2 * HZ);
+        check(f.population() == 8 && f.home.isEmpty() && !f.canBuy(Card.BIRD)
             && f.waitingBirds() == 2, "marchers occupy slots and trees wait");
-        for (int i = 0; i < 2; i++) m.combat.marching.get(i).hp = 0;
+        int deaths = 0;
+        for (Creature unit : m.combat.marching) {
+            if (unit.owner == f && deaths++ < 3) unit.hp = 0;
+        }
         m.step();
         check(f.population() == 5 && f.waitingBirds() == 2, "full after deaths");
-        m.combat.marching.get(0).hp = 0;
+        for (Creature unit : m.combat.marching) {
+            if (unit.owner == f) {
+                unit.hp = 0;
+                break;
+            }
+        }
         m.step();
         check(f.population() == 6 && f.home.isEmpty() && f.waitingBirds() == 0, "mid-cycle batch");
         f.route = null;
-        advance(m, TREE_PERIOD - 1);
-        check(f.waitingBirds() == 0, "waiting earned no progress");
-        m.step();
+        for (Site site : f.sites) {
+            if (site.type == Card.TREE) check(site.remaining == TREE_PERIOD, "waiting earned no progress");
+        }
+        for (int i = 0; i < TREE_PERIOD; i++) f.produce();
         check(f.waitingBirds() == 2 && f.pay(Card.HOUSE), "one waiting bird per tree");
         f.place(0, 0);
         check(f.population() == 8 && f.capacity() == 8 && f.waitingBirds() == 0, "house releases immediately");
@@ -177,6 +195,11 @@ public class MatchChecks {
         return c;
     }
 
+    private static void startWithoutRecruits(Match m) {
+        m.start();
+        m.combat.marching.clear();
+    }
+
     private static void roads() {
         for (Side from : ALL) {
             for (Side to : ALL) {
@@ -192,7 +215,7 @@ public class MatchChecks {
         }
         Match m = new Match(new Random(3), false);
         Faction f = m.at(SOUTH);
-        m.start();
+        startWithoutRecruits(m);
         f.route = new Road(SOUTH, EAST);
         for (int i = 0; i < 2; i++) {
             f.pay(Card.BIRD);
@@ -211,7 +234,7 @@ public class MatchChecks {
                 if (!a.beats(b)) continue;
                 for (int count = 1; count <= 2; count++) {
                     Match m = new Match(new Random(1), false);
-                    m.start();
+                    startWithoutRecruits(m);
                     march(m, a, SOUTH, NORTH, .46f);
                     for (int i = 0; i < count; i++) march(m, b, NORTH, SOUTH, .46f);
                     advance(m, 7 * HZ);
@@ -220,7 +243,7 @@ public class MatchChecks {
             }
         }
         Match m = new Match(new Random(2), false);
-        m.start();
+        startWithoutRecruits(m);
         Creature bird = march(m, Card.BIRD, SOUTH, NORTH, 0);
         Creature fish = march(m, Card.FISH, WEST, EAST, 0);
         while (bird.y < fish.road.y(fish.road.length / 2)) bird.advance(m.at(NORTH));
@@ -236,7 +259,7 @@ public class MatchChecks {
 
     private static void ruins() {
         Match m = new Match(new Random(8), false);
-        m.start();
+        startWithoutRecruits(m);
         Creature siege = march(m, Card.FROG, SOUTH, NORTH, 1);
         Creature late = march(m, Card.BIRD, SOUTH, NORTH, .9f);
         m.at(NORTH).incoming = WALL;
@@ -249,6 +272,11 @@ public class MatchChecks {
         check(late.road.from == NORTH && late.road.to == EAST && late.distance < 0, "only living rival");
         advance(m, 6 * HZ);
         check(late.distance > 0 && late.owner.home.isEmpty(), "cross ruins without returning");
+        m.ticks = CYCLE - 1;
+        m.step();
+        Creature recruit = m.combat.marching.get(m.combat.marching.size() - 2);
+        check(recruit.owner == m.at(SOUTH) && recruit.road.to == NORTH && m.at(NORTH).population() == 0,
+            "castle keeps supplying the fallen destination");
     }
 
     private static void opponents() {

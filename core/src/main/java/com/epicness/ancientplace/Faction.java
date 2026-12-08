@@ -128,6 +128,11 @@ class Faction {
         }
     }
 
+    void recruit(Random random) {
+        // Castle production ignores both housing and direct deployment orders.
+        send(RECRUITS[random.nextInt(RECRUITS.length)], side.x, side.y, lanes[1]);
+    }
+
     private void send(Card card, float x, float y, Road lane) {
         Creature unit = new Creature(this, card, x, y);
         unit.marchToGate(lane);

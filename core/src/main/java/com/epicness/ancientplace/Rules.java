@@ -6,6 +6,7 @@ final class Rules {
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
     static final int HEALTH = 24;
+    static final Card[] RECRUITS = {Card.BIRD, Card.FISH, Card.FROG};
     static final int HAND = 4, MAX_REPLACEMENTS = 2;
     static final int TREE_PERIOD = 2 * CYCLE;
     static final int START_CAP = 5, HOUSE_CAP = 3, OFFERS = 4;
