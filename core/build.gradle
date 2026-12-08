@@ -18,3 +18,11 @@ dependencies {
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+tasks.register('matchChecks', JavaExec) {
+  group = 'verification'
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.epicness.ancientplace.MatchChecks'
+}
+check.dependsOn matchChecks

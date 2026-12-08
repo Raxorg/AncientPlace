@@ -10,11 +10,16 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
+import java.util.Random;
+
 import static com.badlogic.gdx.Input.Keys.*;
 
 class BattleScreen extends ScreenAdapter {
     private final Art art = new Art();
     private final Battlefield field = new Battlefield(art);
+    private final Hud overlay = new Hud(art);
+    private Match match = new Match(new Random());
+    private float pending;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport world = new FitViewport(1280, 720, camera);
     private final FitViewport hud = new FitViewport(1280, 720);
@@ -85,18 +90,30 @@ class BattleScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        if (Gdx.input.isKeyJustPressed(ENTER)) {
+            if (match.finished) {
+                match = new Match(new Random());
+                overview();
+            } else match.start();
+        }
+        if (match.started && !match.finished) {
+            pending += delta * Rules.HZ;
+            while (pending >= 1) {
+                match.step();
+                pending--;
+            }
+        }
         moveCamera(delta);
         ScreenUtils.clear(0, 0, 0, 1);
         world.apply();
         art.batch.setProjectionMatrix(camera.combined);
         art.batch.begin();
-        field.draw();
+        field.draw(match);
         art.batch.end();
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);
         art.batch.begin();
-        art.label("WASD / Drag RMB    Pan       Q E / Wheel    Zoom       Space    Overview",
-            640, 45, Art.MUTED, 1);
+        overlay.draw(match);
         art.batch.end();
     }
 
