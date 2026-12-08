@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AncientPlace · Game design document</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f6f3e9;
+      --copy: #c4cbd1;
+      --muted: #98a3ae;
+      --line: #2a3139;
+      --panel: #12171c;
+      --gold: #ffce66;
+      --blue: #72bcff;
+      --green: #8ae69d;
+      --red: #ff8989;
+      --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+    }
+    * { box-sizing: border-box }
+    html { scroll-padding-top: 26px }
+    body { margin: 0; background: #0a0d10; color: var(--copy); font: 17px/1.65 "Segoe UI", system-ui, sans-serif }
+    a { color: var(--blue); text-underline-offset: 4px }
+    a:hover, strong, h1, h2, h3 { color: var(--ink) }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px }
+    h1, h2, h3, p, figure, ol, ul, dl, dd { margin: 0 }
+    h1, h2, h3 { line-height: 1.16; text-wrap: balance }
+    h1 { font-size: clamp(2.55rem, 7vw, 5.5rem); letter-spacing: -.065em; margin: 14px 0 20px }
+    h2 { font-size: clamp(1.72rem, 3.3vw, 2.4rem); letter-spacing: -.04em; margin: 8px 0 24px }
+    h3 { font-size: 1.18rem; letter-spacing: -.015em; margin: 26px 0 8px }
+    p, dd { max-width: 74ch; text-wrap: pretty }
+    p + p { margin-top: 12px }
+    .layout { max-width: 1280px; margin: auto; padding: 0 5%; display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 7% }
+    aside { position: sticky; top: 0; align-self: start; padding: 52px 0 24px; max-height: 100vh; overflow: auto }
+    .brand, .label, nav a::before, .facts, .tag, .zoom, dialog button {
+      font: bold .78rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .085em;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-size: .88rem }
+    .sigil { width: 32px; height: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; transform: rotate(45deg) scale(.77) }
+    .sigil i:nth-child(1) { background: var(--red) }
+    .sigil i:nth-child(2) { background: var(--gold) }
+    .sigil i:nth-child(3) { background: var(--green) }
+    .sigil i:nth-child(4) { background: var(--blue) }
+    nav { counter-reset: chapters; margin-top: 38px }
+    nav a { display: block; color: var(--muted); text-decoration: none; padding: 9px 0; font-size: .94rem }
+    nav a::before { counter-increment: chapters; content: counter(chapters, decimal-leading-zero); display: inline-block; width: 34px; color: #85919f }
+    nav a[aria-current], nav a[aria-current]::before, .label { color: var(--gold) }
+    header { padding: 62px 0 44px }
+    .intro { font-size: clamp(1.18rem, 2vw, 1.43rem); line-height: 1.5; max-width: 58ch; color: #dce2e6 }
+    .facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 28px; color: var(--muted) }
+    .facts b { color: var(--ink) }
+    section { border-top: 1px solid var(--line); padding: 42px 0 48px }
+    section:last-of-type { padding-bottom: 100px }
+    .note { background: var(--panel); border-left: 3px solid var(--gold); padding: 18px 22px; margin-top: 24px }
+    .tag { display: block; color: var(--gold); margin-bottom: 6px }
+    .cycle { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; list-style: none; padding: 0; margin: 30px 0 22px }
+    .cycle li { border-top: 2px solid var(--line); padding-top: 16px; font-size: .98rem }
+    .cycle b { display: flex; gap: 12px; align-items: center; color: var(--ink); font-size: 1.06rem; margin-bottom: 8px }
+    .cycle b::before { content: ""; width: 22px; height: 22px; flex: none; border-radius: 50%; background: conic-gradient(var(--gold) var(--fill), #654b24 0); outline: 1px solid var(--gold); outline-offset: 2px }
+    .rows { margin-top: 22px }
+    .rows > div { display: grid; grid-template-columns: 25% 1fr; gap: 16px; border-top: 1px solid var(--line); padding: 15px 0 }
+    dt { font-weight: 650; color: var(--ink) }
+    .sample { color: var(--muted); font-size: .94rem }
+    .example { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--ink); font: bold 1.12rem/1.5 var(--mono); margin: 10px 0 }
+    .example b { color: var(--green) }
+    .example em { font-style: normal; color: var(--red) }
+    .plate { display: block; position: relative; width: 100%; padding: 0; background: black; border: 1px solid #38414b; cursor: zoom-in; margin: 14px 0 12px }
+    img { display: block; width: 100%; height: auto }
+    .zoom, dialog button { position: absolute; right: 10px; top: 10px; color: white; background: #090d12ee; border: 1px solid #52606e; padding: 6px 10px }
+    .zoom { top: auto; bottom: 10px }
+    .plate:hover, dialog button:hover { border-color: var(--gold) }
+    figcaption { font-size: .94rem; color: #b6c1ca }
+    figure + figure { margin-top: 38px }
+    dialog { background: #06080a; padding: 0; border: 0; width: fit-content; max-width: 96vw; max-height: 96vh }
+    dialog::backdrop { background: #000e }
+    dialog img { width: auto; max-width: 96vw; max-height: 96vh; object-fit: contain }
+    dialog button { cursor: pointer }
+    ul, .questions { padding-left: 1.35em; margin-top: 14px }
+    li + li { margin-top: 9px }
+    li::marker { color: var(--gold); font-family: var(--mono) }
+    .cycle li { margin: 0 }
+    .questions li { padding: 0 0 12px 6px }
+    .questions strong { display: block; margin-bottom: 3px }
+    @media (max-width: 900px) {
+      .layout { display: block; max-width: 810px }
+      aside { position: static; padding: 24px 0 18px; border-bottom: 1px solid var(--line); max-height: none }
+      nav { display: flex; flex-wrap: wrap; gap: 3px 18px; margin-top: 14px }
+      nav a { padding: 3px 0; font-size: .9rem }
+      nav a::before { display: none }
+      header { padding: 36px 0 }
+    }
+    @media (max-width: 600px) {
+      body { font-size: 16px }
+      .cycle, .rows > div { grid-template-columns: 1fr }
+      .rows > div { gap: 5px }
+      .note { padding: 16px }
+      section { padding: 32px 0 }
+      .zoom { font-size: .65rem; padding: 3px 5px; bottom: 4px; right: 4px }
+    }
+    @media print {
+      :root { color-scheme: light; --ink: black; --copy: #222; --line: #bbb; --gold: #764510; --blue: #145082; --muted: #444; --panel: white }
+      body { background: white; font-size: 11pt }
+      .layout { display: block; padding: 0 }
+      aside, .zoom, dialog { display: none }
+      .intro, figcaption, .example b, .example em { color: black }
+      header, section { padding: 18px 0 }
+      h2, h3 { break-after: avoid }
+      figure, .note, li, .rows > div { break-inside: avoid }
+    }
+  </style>
+</head>
+<body id="top">
+  <!-- Keep both reference images beside this file so the GDD works offline. -->
+  <div class="layout">
+    <aside>
+      <a class="brand" href="#top"><span class="sigil" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Game design</a>
+      <nav aria-label="Contents">
+        <a href="#cycle">Match cycle</a>
+        <a href="#setup">Factions &amp; bag</a>
+        <a href="#roads">Roads &amp; rivals</a>
+        <a href="#base">Base &amp; economy</a>
+        <a href="#tools">Tools &amp; codex</a>
+        <a href="#presentation">Look &amp; motion</a>
+        <a href="#references">References</a>
+        <a href="#questions">Open questions</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.1</div>
+        <h1>AncientPlace</h1>
+        <p class="intro">Pack a bag, raise an army and destroy the other three factions. Every time the circle fills, everybody acts at once. You have until then to decide if that dragon really needs a pickaxe.</p>
+        <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>10 min</b> maximum</span></div>
+      </header>
+
+      <section id="cycle">
+        <div class="label">01 &nbsp; / &nbsp; Core loop</div>
+        <h2>One clock for all four factions</h2>
+        <p>The match runs in real time. A visible disc fills as time runs out, hiding the turns underneath. Its center stays solid throughout. There are no countdown digits and no end-turn button.</p>
+        <ol class="cycle">
+          <li style="--fill:12%"><b>Draw four</b>At the start of the match and after every reset, draw four objects from your bag. They appear as cards along the bottom of the screen.</li>
+          <li style="--fill:60%"><b>Give orders</b>Drag affordable cards onto the field, assign tools and choose a road or hold troops at home. A placed object takes its world form and loses its card frame.</li>
+          <li style="--fill:100%"><b>Resolve together</b>When time hits zero, all four factions’ actions take effect simultaneously. Award resources at the reset, deal the next four cards and start filling again.</li>
+        </ol>
+        <p><strong>The decision to watch.</strong> A chest just appeared on the west road. Do you send your frogs after it, keep them home against an incoming push, or spend this cycle building up bird production?</p>
+      </section>
+
+      <section id="setup">
+        <div class="label">02 &nbsp; / &nbsp; Before the match</div>
+        <h2>Pick a side and pack the bag</h2>
+        <h3>Welcome screen</h3>
+        <p>Show the game title over a slowly panning battlefield. Fade <strong>“Press any button”</strong> in and out. A button press takes the player into setup. AncientPlace is the project’s working title.</p>
+        <h3>Faction choice</h3>
+        <p>One faction starts at each compass point. Each has a small set of exclusive cards. The player’s starting pick determines their faction, position and default color. The three remaining factions are AI-controlled. After the first win, the player can choose their faction’s color.</p>
+        <p class="sample">Mockup pairing only · <span style="color:var(--red)">North / Red</span> · <span style="color:var(--green)">West / Green</span> · <span style="color:var(--blue)">South / Blue</span> · <span style="color:var(--gold)">East / Yellow</span></p>
+        <h3>Bag building</h3>
+        <p>Choose the objects that can turn up in your hand. Any number of copies of the same object is legal. Every object has a cost to place on the field, so the mix of cheap and expensive cards determines how soon you can act.</p>
+        <div class="note"><span class="tag">Legal opening · 30 dragons</span>
+          <p>You draw four dragons. You can afford zero dragons. While you wait for enough income, three opponents have time to send birds, fish and frogs straight to your door. Keep this ridiculous bag possible.</p>
+        </div>
+      </section>
+
+      <section id="roads">
+        <div class="label">03 &nbsp; / &nbsp; Battlefield</div>
+        <h2>Three roads out of every base</h2>
+        <p>Each road leads to a different rival. Hover to highlight the route, then click to make it active. Creatures leaving the base follow that road. The player can also hold creatures inside the base while there’s room.</p>
+        <h3>Give players a reason to leave</h3>
+        <p>Chests appear at random along the roads. A quiet flank can suddenly be worth fighting over. Sending troops to claim a chest means leaving fewer at home and passing up a push along another route.</p>
+        <h3>Three opponents with different habits</h3>
+        <p>Each AI should be recognizable by what it does. The following playstyles are proposed starting points, independent of faction color.</p>
+        <dl class="rows">
+          <div><dt>Raider</dt><dd>Sends cheap combatants early. Looks for a rival that spent its opening on expensive cards.</dd></div>
+          <div><dt>Builder</dt><dd>Invests in houses and trees, holds a growing flock, then releases a large wave.</dd></div>
+          <div><dt>Opportunist</dt><dd>Switches roads to contest chests or pressure a base whose defenders just left.</dd></div>
+        </dl>
+      </section>
+
+      <section id="base">
+        <div class="label">04 &nbsp; / &nbsp; Base &amp; economy</div>
+        <h2>Make room for the next flock</h2>
+        <dl class="rows">
+          <div><dt>Birds, fish &amp; frogs</dt><dd>The opening combatants. They put pressure on rivals while bigger creatures are still out of reach.</dd></div>
+          <div><dt>Tree</dt><dd>Each placed tree produces <strong>one bird every two cycles</strong>, subject to available space at home.</dd></div>
+          <div><dt>House</dt><dd>The number of houses placed sets how many creatures can stay in the base. Production stops while the base is at or above capacity.</dd></div>
+        </dl>
+        <div class="note">
+          <span class="tag">Capacity check · two trees due together</span>
+          <div class="example"><b>9 / 10</b> + 2 birds → <em>11 / 10</em></div>
+          <p>Check capacity once for the entire cycle’s production. Both birds arrive because there was room when the cycle resolved. Keep both. Production stays paused at 11 and at 10, then becomes possible again at 9.</p>
+        </div>
+        <h3>Income and the central shop</h3>
+        <p>Resources arrive when the timer resets. Spend them to buy cards at the indestructible shop in the middle of the map. Clicking the shop shows the available cards and their prices right beside it in the world, keeping nearby fights in view. No separate shop screen opens.</p>
+        <p>Keep the purchase price and the cost of placing an object distinct in the design. Which resources pay for each, and where a purchase goes, are still open.</p>
+      </section>
+
+      <section id="tools">
+        <div class="label">05 &nbsp; / &nbsp; Creatures &amp; tools</div>
+        <h2>Who gave the dragon a pickaxe?</h2>
+        <p>Creatures can be assigned tools, including absurd combinations. The same pickaxe creates two very different stories.</p>
+        <dl class="rows">
+          <div><dt>Stickman</dt><dd>The ideal miner. When equipped and near a mineable resource, the pickaxe animates as the stickman works. Income lands at the reset.</dd></div>
+          <div><dt>Dragon</dt><dd>It accepts the pickaxe and hates the job. The longer a creature uses an unsuitable tool, the greater the chance it dies by seppuku out of frustration.</dd></div>
+        </dl>
+        <h3>Seppuku codex</h3>
+        <p>The compendium records the seppukus the player has unlocked. A disastrous assignment can still give the player something to discover.</p>
+        <div class="note"><span class="tag">Proposed codex entry · Dragon × Pickaxe</span>
+          <p><strong>“I was told there would be gold.”</strong><br>The dragon thought it was being offered a hoard. It was being offered a job.</p>
+        </div>
+      </section>
+
+      <section id="presentation">
+        <div class="label">06 &nbsp; / &nbsp; Look &amp; motion</div>
+        <h2>Let the outlines do the work</h2>
+        <p>Use a black ground so faction-colored sprite outlines carry the scene. A few tufts of grass, pebbles and subtle changes in texture can describe the land. Keep the roads wide enough for horses, cannons, golems and dragons to look at home on them.</p>
+        <h3>Camera and controls</h3>
+        <p>Make the map large enough to reward panning and zooming, compact enough for a match to finish within ten minutes. Keep the hand and timer visible as the camera moves. The shop inventory belongs to the world.</p>
+        <h3>Movement between decisions</h3>
+        <p>Use tweens instead of sprite sheets. Take inspiration from <cite>Hero’s Hour</cite> for the energy of a crowded fight. Try a short arc for each frog hop, a bob for a flying bird and a quick recoil on impact. Pivot the equipped pickaxe into the nearby resource and back.</p>
+        <p class="sample">Art to make later · A separate pickaxe sprite and resource sprites as the economy takes shape.</p>
+      </section>
+
+      <section id="references">
+        <div class="label">07 &nbsp; / &nbsp; Visual direction</div>
+        <h2>References</h2>
+        <figure>
+          <h3>01 &nbsp; AncientPlace in play</h3>
+          <button type="button" class="plate" aria-label="Enlarge the AncientPlace gameplay concept">
+            <img alt="Four outlined castles linked by broad roads around a market, with a solid timer, housing, resources, a hold control and four cards." src="ancientplace-gameplay.png">
+            <span class="zoom">↗ Enlarge</span>
+          </button>
+          <figcaption>Generated gameplay concept based on the project’s outlined sprites. Follow the blue arrows from the southern base, then compare the hand with the smaller offers by the stall. Prices, shop stock, road layout and HUD positions are illustrative.</figcaption>
+        </figure>
+        <figure>
+          <h3>02 &nbsp; Hero’s Hour in combat</h3>
+          <button type="button" class="plate" aria-label="Enlarge the Hero’s Hour combat capture">
+            <img loading="lazy" alt="Two large armies meeting across a desert battlefield in Hero’s Hour, with the battle interface along the screen edges." src="heros-hour-combat.jpg">
+            <span class="zoom">↗ Enlarge</span>
+          </button>
+          <figcaption>Look at where the two armies meet. The dense front line and the gaps behind it make the direction of the fight readable at a distance. For our game, test whether that still holds when four colors converge near the shop.</figcaption>
+          <p class="sample"><cite>Hero’s Hour</cite> by Benjamin “ThingOnItsOwn” Hauer · <a href="https://store.steampowered.com/app/1656780/Heros_Hour/">Steam store gallery</a> · <a href="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1656780/ss_098c991faca4052cca3fd2fc431061b05c284c13.1920x1080.jpg?t=1742571869">Original capture</a></p>
+        </figure>
+        <h3>What to collect next</h3>
+        <ul>
+          <li>A short combat clip to study how quickly a crowd winds up, hits and settles between cycles.</li>
+          <li>Two views of the same road at opposite zoom levels, with a dragon, a flock and a chest competing for space.</li>
+          <li>A sequence showing a tool drop, the first sign of frustration and the resulting codex entry. Check whether the joke reads without a tutorial.</li>
+        </ul>
+      </section>
+
+      <section id="questions">
+        <div class="label">08 &nbsp; / &nbsp; First review</div>
+        <h2>Open questions</h2>
+        <p>Start with the first three. They determine how much a player can do before the circle fills, whether a bad hand is recoverable and how the match ends.</p>
+        <h3>Decide before the first playable match</h3>
+        <ol class="questions">
+          <li><strong>How much time does a cycle give us?</strong>Try six seconds as a first test. That gives 100 cycles in ten minutes. Can a player read four cards, pan to a road and finish a drag? What happens to a card still under the pointer at zero?</li>
+          <li><strong>How does the bag refill?</strong>Is the bag a fixed size? Do unused cards return immediately, go to a discard pile or disappear? Can a player spend all four cards in one cycle? Decide the opening income alongside these rules so a mixed bag can usually act.</li>
+          <li><strong>What exactly destroys a faction?</strong>Does losing the main building end it, even with troops still marching? What happens if the last two bases fall together, or several survive at ten minutes?</li>
+        </ol>
+        <h3>Resolve while testing the first match</h3>
+        <ol class="questions" start="4">
+          <li><strong>Where can I place things, and what can I undo?</strong>Are drops restricted to home territory? Can I take back an order before zero? Does switching roads affect creatures already marching?</li>
+          <li><strong>What happens when paths collide?</strong>Can troops fight across the central crossing? How do they choose targets, and who takes a chest if two factions reach it on the same cycle?</li>
+          <li><strong>What keeps a small base running?</strong>How much housing and income do we start with? How much does each house add? Does a blocked tree save its next bird, and does a miner count toward the cap?</li>
+          <li><strong>How does a purchase reach the player?</strong>Can anyone shop from anywhere? Does a card enter the hand, the bag or the field? Decide how to handle two buyers picking the same offer at zero.</li>
+          <li><strong>Can players spot a bad assignment in time?</strong>Does frustration rise only while working? Can a tool be removed or reassigned, and does the risk reset? What counts as a unique codex discovery?</li>
+          <li><strong>What exactly do we pick at setup?</strong>Choose a faction and gain its whole set, or choose one exclusive card that determines the faction? After a win, how do we keep colors distinct if the player picks a rival’s color?</li>
+          <li><strong>Where does the ancient machinery come in?</strong>One possibility is a great clockwork market that drives every cycle. Its gears could move in sync with the HUD disc and give the whole battlefield a shared cue at zero.</li>
+        </ol>
+      </section>
+    </main>
+  </div>
+  <dialog aria-label="Enlarged reference">
+    <form method="dialog"><button>Close ×</button></form>
+    <img alt="">
+  </dialog>
+  <script>
+    // Document navigation and reference viewer only.
+    const chapters = [...document.querySelectorAll('main section')];
+    const links = document.querySelectorAll('nav a');
+    function markChapter() {
+      const index = chapters.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+      links.forEach((link, i) => {
+        if (i === Math.max(index, 0)) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    addEventListener('scroll', markChapter, {passive: true});
+    markChapter();
+    const viewer = document.querySelector('dialog');
+    const enlarged = viewer.querySelector('img');
+    document.querySelectorAll('.plate').forEach(button => {
+      button.onclick = () => {
+        const source = button.querySelector('img');
+        enlarged.src = source.src;
+        enlarged.alt = source.alt;
+        viewer.showModal();
+      };
+    });
+    viewer.onclick = event => { if (event.target === viewer) viewer.close() };
+  </script>
+</body>
+</html>
