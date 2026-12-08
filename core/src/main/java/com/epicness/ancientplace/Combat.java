@@ -40,13 +40,24 @@ class Combat {
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);
             if (unit.hp <= 0) marching.remove(i);
-            else if (unit.road == null) unit.owner.home.add(marching.remove(i));
         }
     }
 
-    void removeDefeated() {
+    void resolveFalls(Match match) {
         for (int i = marching.size() - 1; i >= 0; i--) {
-            if (!marching.get(i).owner.alive()) marching.remove(i);
+            Creature unit = marching.get(i);
+            if (!unit.owner.alive()) {
+                marching.remove(i);
+                continue;
+            }
+            Side destination = unit.road.to;
+            if (!unit.atWall(destination) || match.at(destination).alive()) continue;
+            Side next = null;
+            for (Faction rival : match.factions) {
+                if (rival == unit.owner || !rival.alive()) continue;
+                if (next == null || match.random.nextBoolean()) next = rival.side;
+            }
+            if (next != null) unit.crossRuins(new Road(destination, next));
         }
     }
 

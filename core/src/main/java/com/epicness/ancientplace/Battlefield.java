@@ -36,9 +36,9 @@ class Battlefield {
         shapes = art.shapes;
     }
 
-    Road pick(Match match, float x, float y) {
+    Road pick(float x, float y) {
         for (Road road : exits) {
-            if (match.at(road.to).alive() && road.contains(x, y)) return road;
+            if (road.contains(x, y)) return road;
         }
         return null;
     }

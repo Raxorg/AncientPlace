@@ -9,6 +9,7 @@ class Creature {
     int hp = HEALTH, cooldown, siegeSwings;
     Road road;
     float distance;
+    private float entryX, entryY, crossingLength;
     Creature target;
 
     void leave(Road route) {
@@ -22,6 +23,17 @@ class Creature {
         return road != null && road.to == side && distance >= road.length;
     }
 
+    void crossRuins(Road next) {
+        road = next;
+        siegeSwings = 0;
+        entryX = x;
+        entryY = y;
+        float dx = next.x(0) - x, dy = next.y(0) - y;
+        crossingLength = (float)Math.sqrt(dx * dx + dy * dy);
+        // Negative distance is inside the ruins, before the next road's gate.
+        distance = -crossingLength;
+    }
+
     void hit() {
         int damage = type.beats(target.type) ? COUNTER_DAMAGE : DAMAGE;
         if (target.hp > 0 && (target.hp -= damage) <= 0) owner.kills++;
@@ -30,9 +42,7 @@ class Creature {
 
     void advance(Faction enemy) {
         float step = (float)type.speed / HZ;
-        if (!enemy.alive()) {
-            distance = Math.max(0, distance - step);
-        } else if (atWall(enemy.side)) {
+        if (atWall(enemy.side) && enemy.alive()) {
             if (cooldown == 0) {
                 if (++siegeSwings == SIEGE_SWINGS) {
                     enemy.incoming += type.siege;
@@ -43,9 +53,14 @@ class Creature {
         } else {
             distance = Math.min(road.length, distance + step);
         }
-        x = road.x(distance);
-        y = road.y(distance);
-        if (!enemy.alive() && distance == 0) road = null;
+        if (distance < 0) {
+            float t = 1 + distance / crossingLength;
+            x = entryX + (road.x(0) - entryX) * t;
+            y = entryY + (road.y(0) - entryY) * t;
+        } else {
+            x = road.x(distance);
+            y = road.y(distance);
+        }
     }
 
     Creature(Faction owner, Card type, float x, float y) {

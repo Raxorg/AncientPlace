@@ -69,7 +69,7 @@ class Match {
         for (Opponent ai : opponents) ai.step(this);
         combat.step(this);
         applyDamage();
-        combat.removeDefeated();
+        combat.resolveFalls(this);
         for (Faction f : factions) {
             if (f.alive()) f.produce();
         }
@@ -120,7 +120,6 @@ class Match {
         Faction leader = null;
         for (Faction faction : factions) {
             if (!faction.alive()) continue;
-            if (faction.route != null && !at(faction.route.to).alive()) faction.route = null;
             survivors++;
             int score = faction.score();
             if (score > best) {

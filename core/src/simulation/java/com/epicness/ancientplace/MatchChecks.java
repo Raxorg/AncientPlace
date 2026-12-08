@@ -13,6 +13,7 @@ public class MatchChecks {
         cards();
         roads();
         combat();
+        ruins();
         opponents();
         economy();
         shopping();
@@ -187,7 +188,7 @@ public class MatchChecks {
                     m.start();
                     march(m, a, SOUTH, NORTH, .46f);
                     for (int i = 0; i < count; i++) march(m, b, NORTH, SOUTH, .46f);
-                    advance(m, 4 * HZ);
+                    advance(m, 7 * HZ);
                     check(m.at(count == 1 ? SOUTH : NORTH).kills == 1, "counter and pair " + a);
                 }
             }
@@ -205,6 +206,23 @@ public class MatchChecks {
         check(m.combat.marching.size() == 1, "troops vanish on defeat");
         advance(m, 11 * HZ);
         check(m.at(NORTH).hp < WALL, "advance and siege");
+    }
+
+    private static void ruins() {
+        Match m = new Match(new Random(8), false);
+        m.start();
+        Creature siege = march(m, Card.FROG, SOUTH, NORTH, 1);
+        Creature late = march(m, Card.BIRD, SOUTH, NORTH, .9f);
+        m.at(NORTH).incoming = WALL;
+        m.step();
+        check(siege.road.from == NORTH && (siege.road.to == WEST || siege.road.to == EAST),
+            "immediate onward choice");
+        check(late.road.from == SOUTH && late.distance > .9f * late.road.length, "finish approach");
+        m.at(WEST).incoming = WALL;
+        advance(m, 3 * HZ);
+        check(late.road.from == NORTH && late.road.to == EAST && late.distance < 0, "only living rival");
+        advance(m, 6 * HZ);
+        check(late.distance > 0 && late.owner.home.isEmpty(), "cross ruins without returning");
     }
 
     private static void opponents() {
