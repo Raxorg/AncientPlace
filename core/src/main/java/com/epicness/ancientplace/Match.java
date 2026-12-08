@@ -1,5 +1,7 @@
 package com.epicness.ancientplace;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import static com.epicness.ancientplace.Rules.*;
@@ -9,6 +11,7 @@ class Match {
     final Random random;
     final Combat combat = new Combat();
     final Shop shop = new Shop();
+    final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     int ticks;
     int redraws = REDRAWS;
@@ -50,8 +53,13 @@ class Match {
         if (ticks % CYCLE != 0) shop.resolve(this);
         for (Opponent ai : opponents) ai.step(this);
         combat.step(this);
-        resolveWalls();
+        applyDamage();
         combat.removeDefeated();
+        if ((ticks - FIRST_CHEST) % SPAWN_PERIOD == 0) spawnChest();
+        for (int i = chests.size() - 1; i >= 0; i--) {
+            if (chests.get(i).step(combat.marching)) chests.remove(i);
+        }
+        checkResult();
         if (!finished && ticks % CYCLE == 0) {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;
@@ -64,17 +72,38 @@ class Match {
         }
     }
 
-    private void resolveWalls() {
-        int survivors = 0, best = -1;
-        Faction leader = null;
+    private void spawnChest() {
+        Road chosen = null;
+        int choices = 0;
+        for (Faction a : factions) {
+            for (Faction b : factions) {
+                if (!a.alive() || !b.alive() || a.side.ordinal() >= b.side.ordinal()) continue;
+                boolean occupied = false;
+                for (Chest chest : chests) {
+                    if (chest.onRoad(a.side, b.side)) occupied = true;
+                }
+                if (!occupied && random.nextInt(++choices) == 0) chosen = new Road(a.side, b.side);
+            }
+        }
+        if (chosen != null) chests.add(new Chest(chosen, .18f + random.nextFloat() * .64f));
+    }
+
+    private void applyDamage() {
         for (Faction faction : factions) {
             faction.hp = Math.max(0, faction.hp - faction.incoming);
             faction.incoming = 0;
             if (!faction.alive()) {
                 faction.paid = null;
                 faction.home.clear();
-                continue;
             }
+        }
+    }
+
+    private void checkResult() {
+        int survivors = 0, best = -1;
+        Faction leader = null;
+        for (Faction faction : factions) {
+            if (!faction.alive()) continue;
             survivors++;
             int score = faction.score();
             if (score > best) {

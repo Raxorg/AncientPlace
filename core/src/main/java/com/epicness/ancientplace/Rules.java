@@ -12,6 +12,9 @@ final class Rules {
     // Playtest values
     static final int START_CAP = 4, HOUSE_CAP = 3, BUILD_SLOTS = 4;
     static final int OFFERS = 3;
+    static final int FIRST_CHEST = 8 * HZ, SPAWN_PERIOD = 18 * HZ;
+    static final int RADIUS = 46, CAPTURE = 7 * HZ, DECAY = 1, PAYOUT = 2;
+    static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
     static final int DISPATCH = 12, REACH = 32;
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
     static final int HEALTH = 12, DAMAGE = 3, COUNTER_DAMAGE = 4;

@@ -14,6 +14,8 @@ public class MatchChecks {
         opponents();
         economy();
         shopping();
+        chests();
+        scoring();
         System.out.println("Match checks passed");
     }
 
@@ -158,6 +160,42 @@ public class MatchChecks {
             seconds += m.ticks / HZ;
         }
         System.out.println("Mean seconds with idle South over 20 seeds: " + seconds / 20);
+    }
+
+    private static void chests() {
+        Match m = new Match(new Random(39), false);
+        m.start();
+        advance(m, FIRST_CHEST);
+        check(m.chests.size() == 1, "spawn");
+        Chest chest = new Chest(new Road(WEST, EAST), .4f);
+        march(m, Card.FISH, WEST, EAST, .8f);
+        for (int i = 0; i < 30; i++) chest.step(m.combat.marching);
+        check(chest.progress == 30 && chest.claimant == m.at(WEST), "already past");
+        march(m, Card.BIRD, EAST, WEST, .61f);
+        march(m, Card.FISH, WEST, EAST, .39f);
+        chest.step(m.combat.marching);
+        check(chest.contested && chest.progress == 30, "frozen");
+        m.combat.marching.remove(2);
+        m.combat.marching.remove(0);
+        for (int i = 0; i < 30; i++) chest.step(m.combat.marching);
+        check(chest.progress == 0 && chest.claimant == null, "erased");
+        for (int i = 1; i < CAPTURE; i++) check(!chest.step(m.combat.marching), "no early claim");
+        check(chest.step(m.combat.marching) && m.at(EAST).gold == INCOME + PAYOUT
+            && m.at(EAST).chests == 1, "reverse direction reward");
+    }
+
+    private static void scoring() {
+        Match m = new Match(new Random(39), false);
+        m.start();
+        m.ticks = LIMIT - 1;
+        Faction blue = m.at(SOUTH);
+        blue.hp = 82;
+        blue.kills = 9;
+        blue.chests = 2;
+        m.at(WEST).kills = 99;
+        m.at(WEST).incoming = WALL;
+        m.step();
+        check(m.winner == blue && blue.score() == 101 && blue.hp == 82, "GDD survivor scoring");
     }
 
     private static void walls() {

@@ -42,10 +42,7 @@ class Hud {
             if (player.paid != null) card(player.paid, mouseX, mouseY, blue);
         }
         if (match.finished) {
-            art.panel(640, 360, 380, 132, GOLD);
-            art.label(match.winner == null ? "DRAW" : match.winner.side.name() + " WINS",
-                640, 382, match.winner == null ? PAPER : color(match.winner.side), 2);
-            art.label("Enter to play again", 640, 337, PAPER, 1.2f);
+            result(match);
         } else if (!player.alive()) {
             art.label("South has fallen  /  Spectating", 640, 80, PAPER, 1.4f);
         } else if (!match.started) {
@@ -56,6 +53,26 @@ class Hud {
                 START_Y, blue);
             art.label("Click a road to send troops", BUTTON_X, REDRAW_Y, PAPER, 1);
         }
+    }
+
+    private void result(Match match) {
+        art.panel(640, 360, 580, 314, GOLD);
+        art.label(match.winner == null ? "DRAW" : match.winner.side.name() + " WINS",
+            640, 476, match.winner == null ? PAPER : color(match.winner.side), 2);
+        art.label(match.ticks == LIMIT ? "Time limit" : "Wall battle", 640, 444, MUTED, 1);
+        String[] headers = {"FACTION", "WALL", "KILLS", "CHESTS", "SCORE"};
+        for (int i = 0; i < headers.length; i++) art.label(headers[i], 430 + 105 * i, 408, PAPER, 1);
+        int y = 378;
+        for (Faction f : match.factions) {
+            Color tint = color(f.side);
+            art.label(f.side.name(), 430, y, tint, 1);
+            art.label("" + f.hp, 535, y, tint, 1);
+            art.label("" + f.kills, 640, y, tint, 1);
+            art.label("" + f.chests, 745, y, tint, 1);
+            art.label(f.alive() ? "" + f.score() : "OUT", 850, y, tint, 1);
+            y -= 30;
+        }
+        art.label("Enter to play again", 640, 239, PAPER, 1.2f);
     }
 
     private void button(String text, int y, Color tint) {

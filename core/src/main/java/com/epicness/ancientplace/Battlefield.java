@@ -1,6 +1,7 @@
 package com.epicness.ancientplace;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 import java.util.Random;
@@ -53,9 +54,25 @@ class Battlefield {
         Road active = match.at(Side.SOUTH).route;
         if (hovered != null) arrows(hovered, PAPER);
         if (active != null) arrows(active, color(Side.SOUTH));
+        for (Chest chest : match.chests) drawChest(chest);
         drawShop(match);
         for (Faction faction : match.factions) base(faction);
         for (Creature unit : match.combat.marching) drawUnit(unit, match.ticks);
+    }
+
+    private void drawChest(Chest chest) {
+        Color tint = chest.claimant == null ? GOLD : color(chest.claimant.side);
+        for (int i = 0; i < 32; i++) {
+            float angle = i * MathUtils.PI2 / 32;
+            shapes.filledCircle(chest.x + Rules.RADIUS * MathUtils.cos(angle),
+                chest.y + Rules.RADIUS * MathUtils.sin(angle), 1.6f, chest.contested ? PAPER : GOLD);
+        }
+        art.icon(art.chest, chest.x, chest.y, 31, GOLD);
+        float y = chest.y - 23;
+        shapes.filledRectangle(chest.x - 19, y, 38, 6, INK);
+        shapes.rectangle(chest.x - 19, y, 38, 6, tint, 1);
+        shapes.filledRectangle(chest.x - 18, y + 1, 36f * chest.progress / Rules.CAPTURE, 4, tint);
+        if (chest.contested) art.label("CONTESTED", chest.x, y - 12, PAPER, .8f);
     }
 
     private void drawShop(Match match) {

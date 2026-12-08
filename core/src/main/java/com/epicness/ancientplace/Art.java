@@ -24,6 +24,7 @@ class Art implements Disposable {
     private final Texture pixel;
     private final Texture sheet = new Texture(Gdx.files.internal("outline.png"), true);
     final TextureRegion castle = new TextureRegion(sheet, 497, 969, 249, 237);
+    final TextureRegion chest = new TextureRegion(sheet, 544, 531, 166, 124);
     final TextureRegion clock = new TextureRegion(sheet, 18, 965, 213, 242);
     private final TextureRegion[] cards = {
         new TextureRegion(sheet, 573, 315, 105, 82),

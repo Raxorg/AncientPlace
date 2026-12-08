@@ -16,7 +16,7 @@ class Faction {
     int houses, built;
     Card paid;
     Road route;
-    int departure, kills;
+    int departure, kills, chests;
     int hp = WALL, gold = INCOME, incoming;
 
     Faction(Side side) {
@@ -94,6 +94,6 @@ class Faction {
     }
 
     int score() {
-        return hp;
+        return hp * HP_POINTS + kills * KILL_POINTS + chests * CHEST_POINTS;
     }
 }
