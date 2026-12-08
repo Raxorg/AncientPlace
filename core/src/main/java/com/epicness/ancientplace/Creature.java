@@ -14,8 +14,8 @@ class Creature {
     void leave(Road route) {
         road = route;
         distance = 0;
-        x = road.startX;
-        y = road.startY;
+        x = road.x(0);
+        y = road.y(0);
     }
 
     boolean atWall(Side side) {

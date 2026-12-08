@@ -15,6 +15,7 @@ import java.util.Random;
 import static com.badlogic.gdx.Input.Keys.*;
 
 class BattleScreen extends ScreenAdapter {
+    private static final float OVERVIEW = 2.7f;
     private final Art art = new Art();
     private final Battlefield field = new Battlefield(art);
     private final Hud overlay = new Hud(art);
@@ -30,7 +31,11 @@ class BattleScreen extends ScreenAdapter {
     private final InputAdapter input = new InputAdapter() {
         @Override
         public boolean scrolled(float amountX, float amountY) {
-            zoom(amountY * .1f);
+            world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+            float old = camera.zoom;
+            zoom(amountY * .13f * old);
+            float factor = 1 - camera.zoom / old;
+            camera.translate((mouse.x - camera.position.x) * factor, (mouse.y - camera.position.y) * factor);
             return true;
         }
 
@@ -62,7 +67,7 @@ class BattleScreen extends ScreenAdapter {
                     world.unproject(mouse.set(x, y));
                     for (int i = 0; i < Rules.OFFERS; i++) {
                         if (Math.abs(mouse.x - Battlefield.offerX(i)) <= Battlefield.OFFER_WIDTH / 2
-                            && Math.abs(mouse.y - Battlefield.SHOP_Y) <= Battlefield.OFFER_HEIGHT / 2) {
+                            && Math.abs(mouse.y - Battlefield.offerY(i)) <= Battlefield.OFFER_HEIGHT / 2) {
                             match.shop.buy(match.at(Side.SOUTH), i);
                             return true;
                         }
@@ -113,12 +118,12 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void overview() {
-        camera.position.set(0, -68, 0);
-        camera.zoom = 1;
+        camera.position.set(0, -186, 0);
+        camera.zoom = OVERVIEW;
     }
 
     private void zoom(float change) {
-        camera.zoom = MathUtils.clamp(camera.zoom + change, .35f, 1.15f);
+        camera.zoom = MathUtils.clamp(camera.zoom + change, .42f, OVERVIEW);
     }
 
     private void moveCamera(float delta) {
@@ -131,8 +136,8 @@ class BattleScreen extends ScreenAdapter {
         if (keys.isKeyPressed(Q)) zoom(delta);
         if (keys.isKeyPressed(E)) zoom(-delta);
         if (keys.isKeyJustPressed(SPACE)) overview();
-        camera.position.x = MathUtils.clamp(camera.position.x, -550, 550);
-        camera.position.y = MathUtils.clamp(camera.position.y, -320, 280);
+        camera.position.x = MathUtils.clamp(camera.position.x, -1550, 1550);
+        camera.position.y = MathUtils.clamp(camera.position.y, -740, 700);
     }
 
     @Override
@@ -155,7 +160,7 @@ class BattleScreen extends ScreenAdapter {
         art.batch.begin();
         world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
         boolean canOrder = match.started && !match.finished && match.at(Side.SOUTH).alive();
-        field.draw(match, canOrder ? field.pick(match, mouse.x, mouse.y) : null);
+        field.draw(match, canOrder ? field.pick(match, mouse.x, mouse.y) : null, camera.zoom);
         art.batch.end();
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);

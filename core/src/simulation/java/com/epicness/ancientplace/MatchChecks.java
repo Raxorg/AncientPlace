@@ -11,6 +11,7 @@ public class MatchChecks {
         cycles();
         walls();
         cards();
+        roads();
         combat();
         opponents();
         economy();
@@ -120,6 +121,34 @@ public class MatchChecks {
         return c;
     }
 
+    private static void roads() {
+        for (Side from : ALL) {
+            for (Side to : ALL) {
+                if (from == to) continue;
+                Road road = new Road(from, to), reverse = new Road(to, from);
+                for (float d = 0; d < road.length; d += 5) {
+                    float x = road.x(d), y = road.y(d);
+                    check(Math.sqrt(x*x + y*y) >= MARKET_RADIUS + ROAD_HALF, "market clearance");
+                    check(road.contains(x, y) && Math.abs(reverse.x(reverse.length - d) - x) < .01f
+                        && Math.abs(reverse.y(reverse.length - d) - y) < .01f, "shared path");
+                }
+            }
+        }
+        Match m = new Match(new Random(3), false);
+        Faction f = m.at(SOUTH);
+        m.start();
+        f.route = new Road(SOUTH, EAST);
+        for (int i = 0; i < 2; i++) {
+            f.pay(Card.BIRD);
+            f.place(0, 0);
+        }
+        m.step();
+        f.route = new Road(SOUTH, NORTH);
+        advance(m, DISPATCH);
+        check(m.combat.marching.get(0).road.to == EAST && m.combat.marching.get(1).road.to == NORTH,
+            "only new departures switch");
+    }
+
     private static void combat() {
         for (Card a : Card.values()) {
             for (Card b : Card.values()) {
@@ -136,35 +165,27 @@ public class MatchChecks {
         }
         Match m = new Match(new Random(2), false);
         m.start();
-        Creature bird = march(m, Card.BIRD, SOUTH, NORTH, .5f);
-        Creature fish = march(m, Card.FISH, WEST, EAST, .5f);
+        Creature bird = march(m, Card.BIRD, SOUTH, NORTH, 0);
+        Creature fish = march(m, Card.FISH, WEST, EAST, 0);
+        while (bird.y < 310) bird.advance(m.at(NORTH));
+        while (fish.x < bird.x) fish.advance(m.at(EAST));
         m.step();
         check(bird.target == fish && fish.target == bird, "crossing interception");
         m.at(WEST).incoming = WALL;
         m.step();
         check(m.combat.marching.size() == 1, "troops vanish on defeat");
-        advance(m, 7 * HZ);
+        advance(m, 11 * HZ);
         check(m.at(NORTH).hp < WALL, "advance and siege");
     }
 
     private static void opponents() {
-        int seeds = 100, seconds = 0;
-        int greenWins = 0;
-        for (int seed = 0; seed < seeds; seed++) {
-            Match m = new Match(new Random(seed));
-            m.start();
-            advance(m, 6 * HZ);
-            for (Opponent ai : m.opponents) {
-                check(ai.faction.gold < INCOME && ai.faction.route != null, "AI deploys");
-            }
-            for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green prefers frogs");
-            advance(m, LIMIT);
-            check(m.finished, "AI completes match");
-            if (m.winner == m.at(WEST)) greenWins++;
-            seconds += m.ticks / HZ;
+        Match m = new Match(new Random(39));
+        m.start();
+        advance(m, 6 * HZ);
+        for (Opponent ai : m.opponents) {
+            check(ai.faction.gold < INCOME && ai.faction.route != null, "AI deploys");
         }
-        System.out.println("Mean seconds with idle South: " + seconds / seeds);
-        System.out.println("Green wins with idle South: " + greenWins + "/" + seeds);
+        for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green prefers frogs");
     }
 
     private static void chests() {

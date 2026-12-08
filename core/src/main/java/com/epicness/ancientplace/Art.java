@@ -3,6 +3,7 @@ package com.epicness.ancientplace;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -71,7 +72,10 @@ class Art implements Disposable {
         sprite.setColor(color);
         sprite.setScale(width / sprite.getWidth());
         sprite.setCenter(x, y);
+        // The atlas has transparent black around white strokes. Avoid dimming filtered edges twice.
+        batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
         sprite.draw(batch);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     void label(String text, float x, float y, Color color, float scale) {
