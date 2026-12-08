@@ -7,6 +7,7 @@ class Site {
     final float x, y;
     Card type;
     int remaining = TREE_PERIOD;
+    int cooldown;
 
     float productionProgress() {
         return 1 - remaining / (float)TREE_PERIOD;

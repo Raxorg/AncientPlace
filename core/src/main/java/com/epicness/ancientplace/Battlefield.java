@@ -1,9 +1,11 @@
 package com.epicness.ancientplace;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.MathUtils;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -13,6 +15,7 @@ import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class Battlefield {
     static final float OFFER_WIDTH = 104 * MAP_SCALE, OFFER_HEIGHT = 120 * MAP_SCALE;
+    private static final float AI_DELIVERY = .9f;
     private float scale;
 
     static int offerX(int index) {
@@ -27,6 +30,7 @@ class Battlefield {
     private final Art art;
     private final ShapeDrawer shapes;
     private final Random terrain = new Random();
+    private final List<PurchaseFlight> flights = new ArrayList<>();
     private final Road[] roads = {new Road(Side.SOUTH, Side.NORTH), new Road(Side.SOUTH, Side.WEST),
         new Road(Side.SOUTH, Side.EAST), new Road(Side.NORTH, Side.WEST),
         new Road(Side.NORTH, Side.EAST), new Road(Side.WEST, Side.EAST)};
@@ -41,6 +45,50 @@ class Battlefield {
             if (road.contains(x, y)) return road;
         }
         return null;
+    }
+
+    void clearDeliveries() {
+        flights.clear();
+    }
+
+    void animatePurchase(Card card, Side buyer, int offer) {
+        flights.add(new PurchaseFlight(card, buyer, offer));
+    }
+
+    void advanceDeliveries(float delta) {
+        for (int i = flights.size() - 1; i >= 0; i--) {
+            PurchaseFlight flight = flights.get(i);
+            flight.age += delta;
+            if (flight.age >= AI_DELIVERY) flights.remove(i);
+        }
+    }
+
+    private void drawDeliveries() {
+        for (PurchaseFlight flight : flights) {
+            float progress = flight.age / AI_DELIVERY;
+            float move = Interpolation.smooth.apply(progress);
+            float x = MathUtils.lerp(offerX(flight.offer), flight.buyer.x, move);
+            float y = MathUtils.lerp(offerY(flight.offer), flight.buyer.y, move);
+            Color tint = color(flight.buyer);
+            art.opacity = 1 - progress;
+            art.panel(x, y, OFFER_WIDTH, OFFER_HEIGHT, tint, 1.6f * scale);
+            art.cardIcon(flight.card, x, y + 10 * MAP_SCALE, 68 * MAP_SCALE, tint);
+            art.heading(flight.card.name(), x, y - 36 * MAP_SCALE, tint, 1.25f * MAP_SCALE);
+        }
+        art.opacity = 1;
+    }
+
+    private static class PurchaseFlight {
+        final Card card;
+        final Side buyer;
+        final int offer;
+        float age;
+
+        PurchaseFlight(Card card, Side buyer, int offer) {
+            this.card = card;
+            this.buyer = buyer;
+            this.offer = offer;
+        }
     }
 
     void draw(Match match, Road hovered, float zoom, Site preview, float uiOpacity) {
@@ -62,7 +110,7 @@ class Battlefield {
         Faction player = match.player;
         Road active = player.route;
         if (hovered != null) arrows(hovered, PAPER);
-        if (preview != null && player.paid == Card.TREE) {
+        if (preview != null && player.held == Card.TREE) {
             Road lane = player.lanes[preview.sector];
             road(lane, SELECTED, Rules.ROAD_HALF - 3);
             arrows(lane, GOLD);
@@ -77,14 +125,20 @@ class Battlefield {
             shapes.filledCircle(preview.x, preview.y, 31, INK);
             shapes.setColor(GOLD);
             shapes.circle(preview.x, preview.y, 31, 2 * scale);
-            art.icon(art.sprite(player.paid), preview.x, preview.y, 46, GOLD);
+            art.cardIcon(player.held, preview.x, preview.y, 46 * MAP_SCALE, GOLD);
         }
         for (Chest chest : match.chests) drawProgress(chest);
         if (uiOpacity > 0) {
             art.opacity = uiOpacity;
             for (Faction faction : match.factions) drawBaseFeedback(faction, match.cycleFraction());
             art.opacity = 1;
+            drawDeliveries();
         }
+    }
+
+    void drawEquipTarget(Creature target) {
+        shapes.setColor(GOLD);
+        shapes.circle(target.x, target.y, 23 * scale, 2 * scale);
     }
 
     // Keep the simulation on the road centerline. Show a count when allies pile up at a gate.
@@ -147,8 +201,12 @@ class Battlefield {
             Color tint = buyer != null ? color(buyer.side)
                 : match.started && !match.finished && player.canBuy(card) ? GOLD : MUTED;
             art.panel(x, y, Math.max(5, OFFER_WIDTH * flip), OFFER_HEIGHT, tint, 1.6f * scale);
-            art.icon(art.sprite(card), x, y + 16 * MAP_SCALE, 68 * MAP_SCALE, tint, flip);
-            if (flip > .75f) art.label(buyer != null ? "SOLD" : card.cost + " G", x, y - 37 * MAP_SCALE, tint, 2 * MAP_SCALE);
+            art.cardIcon(card, x, y + 10 * MAP_SCALE, 54 * MAP_SCALE, tint, flip);
+            if (flip > .75f) {
+                art.label(buyer != null ? "SOLD" : card.cost + " G", x, y + 45 * MAP_SCALE, tint, 1.45f * MAP_SCALE);
+                art.heading(card.name(), x, y - 29 * MAP_SCALE, tint, 1.12f * MAP_SCALE);
+                art.label(card.role, x, y - 47 * MAP_SCALE, tint, .85f * MAP_SCALE);
+            }
         }
         art.opacity = 1;
     }
@@ -168,10 +226,11 @@ class Battlefield {
         Color tint = color(unit.owner.side);
         float y = unit.y + bounce;
         float size = Math.max(32, scale * 21);
-        art.icon(art.sprite(unit.type), unit.x, y, size, unit.cooldown > unit.type.interval - 4 ? PAPER : tint);
-        if (unit.hp < Rules.HEALTH) {
+        art.cardIcon(unit.type, unit.x, y, size, unit.cooldown > unit.type.interval - 4 ? PAPER : tint);
+        if (unit.armed) art.cardIcon(Card.SWORD, unit.x + size * .36f, y, size * .49f, tint);
+        if (unit.hp < unit.type.health) {
             shapes.filledRectangle(unit.x - size / 2, y + size / 2, size, 3 * scale, INK);
-            shapes.filledRectangle(unit.x - size / 2, y + size / 2, size * unit.hp / Rules.HEALTH, 3 * scale, tint);
+            shapes.filledRectangle(unit.x - size / 2, y + size / 2, size * unit.hp / unit.type.health, 3 * scale, tint);
         }
     }
 
@@ -218,7 +277,10 @@ class Battlefield {
         shapes.filledCircle(side.x, side.y, 55 * MAP_SCALE, INK);
         art.icon(art.castle, side.x, side.y, 102 * MAP_SCALE, tint);
         for (Site site : faction.sites) {
-            if (site.type != null) art.icon(art.sprite(site.type), site.x, site.y, 52 * MAP_SCALE, tint);
+            if (site.type != null) {
+                boolean firing = faction.alive() && site.type == Card.TOWER && site.cooldown > Rules.TOWER_INTERVAL - 5;
+                art.cardIcon(site.type, site.x, site.y, 52 * MAP_SCALE, firing ? PAPER : tint);
+            }
             else if (faction.alive()) {
                 shapes.setColor(preview == null ? BORDER : tint);
                 shapes.circle(site.x, site.y, preview == null ? 9 : 22, 1.2f * scale);

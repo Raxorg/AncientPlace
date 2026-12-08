@@ -5,12 +5,12 @@ final class Rules {
     static final int HZ = 30;
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
-    static final int HEALTH = 24;
     static final Card[] RECRUITS = {Card.BIRD, Card.FISH, Card.FROG};
     static final int BAG_SIZE = 25, HAND = 4, MAX_REPLACEMENTS = 2;
     static final int TREE_PERIOD = 2 * CYCLE;
     static final int START_CAP = 5, HOUSE_CAP = 3, OFFERS = 4;
-    static final Card[] SHOP_POOL = {Card.HOUSE, Card.TREE};
+    static final Card[] SHOP_POOL = {Card.HOUSE, Card.TREE, Card.STICKMAN, Card.HORSE, Card.CANNON,
+        Card.GOLEM, Card.DRAGON, Card.TOWER, Card.WINDMILL};
     static final int SHOP_MIN = 4 * HZ, SHOP_MAX = 7 * HZ;
 
     // Playtest values
@@ -23,7 +23,10 @@ final class Rules {
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
     static final int DISPATCH = 12, DETECTION = 112, REACH = 32;
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
-    static final int DAMAGE = 3, COUNTER_DAMAGE = 4;
+    static final int COUNTER_DAMAGE = 4;
+    static final int EQUIP_REACH = 36;
+    static final int TOWER_REACH = 125, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ;
+    static final int WINDMILL_INCOME = 1;
     static final int SIEGE_SWINGS = 4;
     static final int[] PRESET = {6, 6, 7, 2, 4}; // bird, fish, frog, house, tree
 

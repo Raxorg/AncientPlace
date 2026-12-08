@@ -95,7 +95,7 @@ class Match {
         if (!finished && ticks % CYCLE == 0) {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;
-                faction.gold += INCOME;
+                faction.collectIncome();
                 faction.draw(random);
                 faction.recruit(random);
             }
@@ -123,9 +123,8 @@ class Match {
             faction.hp = Math.max(0, faction.hp - faction.incoming);
             faction.incoming = 0;
             if (!faction.alive()) {
-                faction.paid = null;
+                faction.clearPlacement();
                 faction.purchased = null;
-                faction.placingPurchase = false;
                 faction.route = null;
                 faction.home.clear();
             }

@@ -5,8 +5,13 @@ import java.util.Random;
 import static com.epicness.ancientplace.Rules.*;
 
 class Shop {
+    interface PurchaseListener {
+        void onPurchase(Card card, Side buyer, int offer);
+    }
+
     final Card[] stock = new Card[OFFERS];
     final Faction[] buyers = new Faction[OFFERS];
+    PurchaseListener aiPurchases;
 
     void refresh(Random random) {
         for (int i = 0; i < OFFERS; i++) {
@@ -31,7 +36,10 @@ class Shop {
             for (Opponent ai : m.opponents) {
                 if (ai.bid == i && m.random.nextInt(++count) == 0) winner = ai;
             }
-            if (winner != null && buy(winner.faction, i)) winner.placePurchase(m);
+            if (winner != null && buy(winner.faction, i)) {
+                if (aiPurchases != null) aiPurchases.onPurchase(stock[i], winner.faction.side, i);
+                winner.placePurchase(m);
+            }
         }
     }
 }

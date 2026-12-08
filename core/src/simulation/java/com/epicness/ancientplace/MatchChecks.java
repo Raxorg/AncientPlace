@@ -72,7 +72,7 @@ public class MatchChecks {
         Card first = f.hand[0] = Card.FROG;
         check(f.take(0) && f.gold == 4 - first.cost && !f.take(1), "pay once on pickup");
         advance(m, CYCLE);
-        check(f.hand[0] != null && f.paid == first, "paid across reset");
+        check(f.hand[0] != null && f.held == first, "paid across reset");
         for (int i = 0; i < f.capacity(); i++) f.home.add(new Creature(f, Card.BIRD, 0, 0));
         f.place(999, 999);
         Creature last = f.home.get(f.capacity());

@@ -43,10 +43,13 @@ class Opponent {
     }
 
     private void deploy(Match m) {
-        if (faction.paid == Card.TREE && faction.route != null) {
+        if (faction.held == Card.SWORD) {
+            Creature target = faction.unarmedStickman();
+            faction.place(target.x, target.y);
+        } else if (faction.held == Card.TREE && faction.route != null) {
             // Supply this wave's road even after a later direct order changes.
             faction.place(faction.route.x(0), faction.route.y(0));
-        } else if (faction.paid == Card.HOUSE) {
+        } else if (faction.held.building()) {
             Site site = faction.sites[m.random.nextInt(faction.sites.length)];
             faction.place(site.x, site.y);
         } else {

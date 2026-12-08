@@ -13,11 +13,11 @@ import static com.epicness.ancientplace.Rules.BAG_SIZE;
 class Setup {
     private static final Side[] COMPASS = {Side.NORTH, Side.EAST, Side.SOUTH, Side.WEST};
     private static final Card[] CARDS = Card.values();
-    private static final int FACTION_Y = 479, CARD_Y = 275;
+    private static final int FACTION_Y = 510, FIRST_CARD_Y = 337, CARD_ROW_STEP = 152, CARDS_PER_ROW = 7;
     private static final int FACTION_WIDTH = 224, FACTION_HEIGHT = 92;
-    private static final int CARD_WIDTH = 174, CARD_HEIGHT = 170;
-    private static final int COUNT_Y = 220, COUNT_OFFSET = 50, COUNT_BUTTON = 34;
-    private static final int ACTION_Y = 110, ACTION_HEIGHT = 46;
+    private static final int CARD_WIDTH = 152, CARD_HEIGHT = 140, CARD_STEP = 164;
+    private static final int COUNT_Y = 45, COUNT_OFFSET = 44, COUNT_BUTTON = 34;
+    private static final int ACTION_Y = 56, ACTION_HEIGHT = 46;
     private static final int CLEAR_X = 445, PRESET_X = 640, START_X = 835, ACTION_WIDTH = 180;
     private final Art art;
     final List<Card> bag = new ArrayList<>(BAG_SIZE);
@@ -37,8 +37,9 @@ class Setup {
         }
         for (int i = 0; i < CARDS.length; i++) {
             int center = cardX(i);
-            if (hit(x, y, center - COUNT_OFFSET, COUNT_Y, COUNT_BUTTON, COUNT_BUTTON)) bag.remove(CARDS[i]);
-            if (!complete() && hit(x, y, center + COUNT_OFFSET, COUNT_Y, COUNT_BUTTON, COUNT_BUTTON)) bag.add(CARDS[i]);
+            int countY = cardY(i) - COUNT_Y;
+            if (hit(x, y, center - COUNT_OFFSET, countY, COUNT_BUTTON, COUNT_BUTTON)) bag.remove(CARDS[i]);
+            if (!complete() && hit(x, y, center + COUNT_OFFSET, countY, COUNT_BUTTON, COUNT_BUTTON)) bag.add(CARDS[i]);
         }
         if (hit(x, y, CLEAR_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT)) bag.clear();
         if (hit(x, y, PRESET_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT)) {
@@ -50,8 +51,8 @@ class Setup {
 
     void draw() {
         art.shapes.filledRectangle(0, 0, 1280, 720, INK);
-        art.label("AncientPlace", 640, 635, PAPER, 3.7f);
-        art.label("CHOOSE YOUR FACTION", 640, 551, GOLD, 1.25f);
+        art.heading(AncientPlaceGame.TITLE, 640, 644, PAPER, 3.7f);
+        art.heading("CHOOSE YOUR FACTION", 640, 580, GOLD, 1.25f);
         for (int i = 0; i < COMPASS.length; i++) {
             Side faction = COMPASS[i];
             int x = factionX(i);
@@ -59,25 +60,27 @@ class Setup {
             art.panel(x, FACTION_Y, FACTION_WIDTH, FACTION_HEIGHT, faction == side ? color : MUTED,
                 faction == side ? 3 : 1);
             art.icon(art.castle, x - 65, FACTION_Y, 55, color);
-            art.label(faction.name(), x + 30, FACTION_Y + (faction == side ? 9 : 0), color, 1.35f);
+            art.heading(faction.name(), x + 30, FACTION_Y + (faction == side ? 9 : 0), color, 1.35f);
             if (faction == side) art.label("YOU", x + 30, FACTION_Y - 16, PAPER, .9f);
         }
-        art.label("STARTING BAG   " + bag.size() + " / " + BAG_SIZE, 640, 393, complete() ? PAPER : GOLD, 1.35f);
-        for (int i = 0; i < CARDS.length; i++) drawCard(CARDS[i], cardX(i));
+        art.heading("STARTING BAG   " + bag.size() + " / " + BAG_SIZE, 640, 433, complete() ? PAPER : GOLD, 1.35f);
+        for (int i = 0; i < CARDS.length; i++) drawCard(CARDS[i], cardX(i), cardY(i));
         button("CLEAR BAG", CLEAR_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, bag.isEmpty() ? MUTED : PAPER);
         button("BALANCED PRESET", PRESET_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, PAPER);
         button("START  /  Enter", START_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, complete() ? color(side) : MUTED);
     }
 
-    private void drawCard(Card card, int x) {
+    private void drawCard(Card card, int x, int y) {
         int count = Collections.frequency(bag, card);
         Color tint = color(side);
-        art.panel(x, CARD_Y, CARD_WIDTH, CARD_HEIGHT, count == 0 ? MUTED : tint, 1);
-        art.label(card.name() + "   " + card.cost + " G", x, 335, PAPER, 1);
-        art.icon(art.sprite(card), x, 279, 66, tint);
-        art.label("" + count, x, COUNT_Y, PAPER, 1.4f);
-        button("-", x - COUNT_OFFSET, COUNT_Y, COUNT_BUTTON, COUNT_BUTTON, count == 0 ? MUTED : PAPER);
-        button("+", x + COUNT_OFFSET, COUNT_Y, COUNT_BUTTON, COUNT_BUTTON, complete() ? MUTED : PAPER);
+        art.panel(x, y, CARD_WIDTH, CARD_HEIGHT, count == 0 ? MUTED : tint, 1);
+        art.heading(card.name(), x - 17, y + 51, PAPER, 1);
+        art.label(card.cost + " G", x + 51, y + 51, GOLD, .9f);
+        art.cardIcon(card, x, y + 15, 49, tint);
+        art.label(card.role, x, y - 18, PAPER, .9f);
+        art.label("" + count, x, y - COUNT_Y, PAPER, 1.4f);
+        button("-", x - COUNT_OFFSET, y - COUNT_Y, COUNT_BUTTON, COUNT_BUTTON, count == 0 ? MUTED : PAPER);
+        button("+", x + COUNT_OFFSET, y - COUNT_Y, COUNT_BUTTON, COUNT_BUTTON, complete() ? MUTED : PAPER);
     }
 
     private void button(String label, int x, int y, int width, int height, Color color) {
@@ -90,7 +93,12 @@ class Setup {
     }
 
     private static int cardX(int index) {
-        return 264 + index * 188;
+        int rowLength = Math.min(CARDS_PER_ROW, CARDS.length - index / CARDS_PER_ROW * CARDS_PER_ROW);
+        return 640 + (2 * (index % CARDS_PER_ROW) - rowLength + 1) * CARD_STEP / 2;
+    }
+
+    private static int cardY(int index) {
+        return FIRST_CARD_Y - index / CARDS_PER_ROW * CARD_ROW_STEP;
     }
 
     private static boolean hit(float x, float y, int centerX, int centerY, int width, int height) {

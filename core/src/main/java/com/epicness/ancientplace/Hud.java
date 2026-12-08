@@ -37,22 +37,25 @@ class Hud {
         return Math.abs(x - PURCHASE_X) <= CARD_W / 2 && Math.abs(y - HAND_Y) <= CARD_H / 2;
     }
 
-    void draw(Match match, float mouseX, float mouseY, Site preview, boolean fallback, Vector2 delivery) {
+    void draw(Match match, float mouseX, float mouseY, Site preview, boolean fallback, Creature equipTarget, Vector2 delivery) {
         Faction player = match.player;
         art.panel(110, 674, 176, 48, GOLD);
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
         art.label(player.gold + " GOLD", 110, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
-        if (lift > 0) art.label("+" + INCOME, 110, 644 - 18 * lift, GOLD, 1.1f);
+        if (lift > 0) art.label("+" + player.lastIncome, 110, 642 - 15 * lift, GOLD, 1.1f);
+        if (player.windmills > 0) {
+            art.label("INCOME " + INCOME + " + " + (player.income() - INCOME) + " / CYCLE", 110, 605, GOLD, 1);
+        }
         disc(match.cycleFraction(), match.chestWarning());
         Color factionColor = color(player.side);
-        art.label(player.side.name(), 640, 674, factionColor, 1.45f);
+        art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
         art.panel(321, 674, 206, 48, housing);
         art.label("POPULATION   " + player.population() + " / " + player.capacity(), 321, 674, housing, 1.1f);
         if (player.alive() && player.waitingBirds() > 0) {
             art.label("Birds waiting   " + player.waitingBirds(), 321, 633, GOLD, 1);
         }
-        if (preview == null) {
+        if (preview == null && player.held != Card.SWORD) {
             art.label("WASD / Right drag    Pan", 1132, 103, MUTED, 1);
             art.label("Q E / Wheel    Zoom", 1132, 75, MUTED, 1);
             art.label("Space    Overview", 1132, 47, MUTED, 1);
@@ -68,7 +71,7 @@ class Hud {
                     art.label("REPLACE", cardX(i), HAND_Y, INK, 1);
                 }
             }
-            if (player.paid != null && preview == null) card(player.paid, mouseX, mouseY, factionColor, player.placingPurchase);
+            if (player.held != null && preview == null) card(player.held, mouseX, mouseY, factionColor, player.placingPurchase);
         }
         if (match.finished) {
             result(match);
@@ -82,11 +85,15 @@ class Hud {
                 START_Y, factionColor);
             art.label("Road orders affect direct cards", BUTTON_X, HINT_Y, PAPER, 1);
             if (preview != null) {
-                String info = player.paid == Card.TREE ? "TREE  >  " + player.lanes[preview.sector].to + "  /  Permanent"
-                    : "HOUSE  /  +" + HOUSE_CAP + " housing";
+                String info = player.held == Card.TREE ? "TREE  >  " + player.lanes[preview.sector].to + "  /  Permanent"
+                    : player.held.name() + "  /  " + player.held.role;
                 art.panel(1132, 82, 270, 62, GOLD);
                 art.label(info, 1132, fallback ? 94 : 82, GOLD, 1.1f);
                 if (fallback) art.label("Sector full  /  Nearest free site", 1132, 69, PAPER, 1);
+            }
+            if (player.held == Card.SWORD) {
+                art.panel(1132, 82, 270, 62, GOLD);
+                art.label(equipTarget != null ? "RELEASE TO EQUIP" : "DROP ON AN UNARMED STICKMAN", 1132, 82, GOLD, 1);
             }
             if (player.purchased != null && delivery != null) {
                 card(player.purchased, delivery.x, delivery.y, factionColor, true);
@@ -95,7 +102,7 @@ class Hud {
     }
 
     private void drawPurchase(Faction player, boolean transferring) {
-        art.label("PURCHASE SLOT", PURCHASE_X, 156, GOLD, 1);
+        art.heading("PURCHASE SLOT", PURCHASE_X, 156, GOLD, 1);
         art.panel(PURCHASE_X, HAND_Y, CARD_W, CARD_H, MUTED);
         if (player.purchased == null || player.placingPurchase || transferring) return;
         Color tint = player.canTakePurchase() ? color(player.side) : MUTED;
@@ -104,7 +111,7 @@ class Hud {
 
     private void result(Match match) {
         art.panel(640, 360, 680, 314, GOLD);
-        art.label(match.winner == null ? "DRAW" : match.winner.side.name() + " WINS",
+        art.heading(match.winner == null ? "DRAW" : match.winner.side.name() + " WINS",
             640, 476, match.winner == null ? PAPER : color(match.winner.side), 2);
         art.label(match.ticks == LIMIT ? "Time limit" : "Wall battle", 640, 444, MUTED, 1);
         art.label("FACTION", 388, 408, PAPER, 1);
@@ -133,9 +140,10 @@ class Hud {
 
     private void card(Card card, float x, float y, Color tint, boolean prepaid) {
         art.panel(x, y, CARD_W, CARD_H, tint);
-        art.icon(art.sprite(card), x, y + 1, 65, tint);
-        art.label(card.name(), x, y - 41, tint, 1.08f);
-        art.label(prepaid ? "FREE" : card.cost + " G", x, y + 42, tint == MUTED ? MUTED : GOLD, 1);
+        art.cardIcon(card, x, y + 8, 50, tint);
+        art.heading(card.name(), x, y - 30, tint, 1);
+        art.label(card.role, x, y - 46, tint, .72f);
+        art.label(prepaid ? "FREE" : card.cost + " G", x, y + 45, tint == MUTED ? MUTED : GOLD, 1);
     }
 
     private void disc(float fraction, boolean warning) {

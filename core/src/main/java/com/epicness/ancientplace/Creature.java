@@ -6,12 +6,16 @@ class Creature {
     final Faction owner;
     final Card type;
     float x, y;
-    int hp = HEALTH, cooldown, siegeSwings;
+    int hp, cooldown, siegeSwings;
     Road road;
     float distance;
     private float entryX, entryY, crossingLength;
     Creature target;
-    boolean engaged;
+    boolean engaged, armed;
+
+    boolean canFight() {
+        return type != Card.STICKMAN || armed;
+    }
 
     float distanceSquared(float px, float py) {
         float dx = x - px, dy = y - py;
@@ -41,9 +45,12 @@ class Creature {
     }
 
     void hit() {
-        int damage = type.beats(target.type) ? COUNTER_DAMAGE : DAMAGE;
-        if (target.hp > 0 && (target.hp -= damage) <= 0) owner.kills++;
+        target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage);
         cooldown = type.interval;
+    }
+
+    void takeDamage(Faction attacker, int damage) {
+        if (hp > 0 && (hp -= damage) <= 0) attacker.kills++;
     }
 
     void advance(Faction enemy) {
@@ -72,6 +79,7 @@ class Creature {
     Creature(Faction owner, Card type, float x, float y) {
         this.owner = owner;
         this.type = type;
+        hp = type.health;
         Side base = owner.side;
         float dx = x - base.x, dy = y - base.y;
         float behind = Math.min(0, dx * base.forwardX + dy * base.forwardY);

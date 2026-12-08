@@ -15,9 +15,10 @@ class Faction {
     private final List<Creature> marching;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
-    int houses, built;
-    Card paid, purchased;
+    int houses, windmills, built, lastIncome;
+    Card held, purchased;
     boolean placingPurchase;
+    private int swordSlot = -1;
     Road route;
     int departure, kills, chests;
     int hp = WALL, gold = INCOME, incoming;
@@ -32,8 +33,9 @@ class Faction {
 
     static List<Card> preset() {
         List<Card> cards = new ArrayList<>(BAG_SIZE);
-        for (Card card : Card.values()) {
-            for (int i = 0; i < PRESET[card.ordinal()]; i++) cards.add(card);
+        Card[] original = {Card.BIRD, Card.FISH, Card.FROG, Card.HOUSE, Card.TREE};
+        for (int i = 0; i < original.length; i++) {
+            cards.addAll(Collections.nCopies(PRESET[i], original[i]));
         }
         return cards;
     }
@@ -50,6 +52,15 @@ class Faction {
 
     int capacity() {
         return START_CAP + houses * HOUSE_CAP;
+    }
+
+    int income() {
+        return INCOME + windmills * WINDMILL_INCOME;
+    }
+
+    void collectIncome() {
+        lastIncome = income();
+        gold += lastIncome;
     }
 
     int population() {
@@ -72,8 +83,9 @@ class Faction {
     }
 
     private boolean canPlace(Card card) {
-        return alive() && paid == null && card != null
-            && (card.building() ? built < sites.length : population() < capacity());
+        if (!alive() || held != null || card == null) return false;
+        if (card == Card.SWORD) return unarmedStickman() != null;
+        return card.building() ? built < sites.length : population() < capacity();
     }
 
     boolean canTake(Card card) {
@@ -81,14 +93,19 @@ class Faction {
     }
 
     boolean pay(Card card) {
-        if (!canTake(card)) return false;
-        paid = card;
+        if (card == Card.SWORD || !canTake(card)) return false;
+        held = card;
         gold -= card.cost;
         return true;
     }
 
     boolean take(int index) {
-        if (!pay(hand[index])) return false;
+        Card card = hand[index];
+        if (card == Card.SWORD) {
+            if (!canTake(card)) return false;
+            held = card;
+            swordSlot = index;
+        } else if (!pay(card)) return false;
         hand[index] = null;
         return true;
     }
@@ -99,21 +116,55 @@ class Faction {
 
     boolean takePurchase() {
         if (!canTakePurchase()) return false;
-        paid = purchased;
+        held = purchased;
         placingPurchase = true;
         return true;
     }
 
     void place(float x, float y) {
-        if (paid == null) return;
-        if (paid.building()) build(x, y);
-        else home.add(new Creature(this, paid, x, y));
+        if (held == null) return;
+        if (held == Card.SWORD) {
+            Creature target = swordTarget(x, y);
+            if (target == null || !placingPurchase && gold < held.cost) {
+                if (swordSlot >= 0) hand[swordSlot] = held;
+                clearPlacement();
+                return;
+            }
+            target.armed = true;
+            if (!placingPurchase) gold -= held.cost;
+        } else if (held.building()) build(x, y);
+        else home.add(new Creature(this, held, x, y));
         if (placingPurchase) {
             bag.add(purchased);
             purchased = null;
-            placingPurchase = false;
         }
-        paid = null;
+        clearPlacement();
+    }
+
+    void clearPlacement() {
+        held = null;
+        swordSlot = -1;
+        placingPurchase = false;
+    }
+
+    Creature unarmedStickman() {
+        for (Creature unit : home) {
+            if (!unit.canFight()) return unit;
+        }
+        return null;
+    }
+
+    Creature swordTarget(float x, float y) {
+        Creature target = null;
+        float best = EQUIP_REACH * EQUIP_REACH;
+        for (Creature unit : home) {
+            if (unit.canFight()) continue;
+            float distance = unit.distanceSquared(x, y);
+            if (distance > best) continue;
+            best = distance;
+            target = unit;
+        }
+        return target;
     }
 
     Site preview(float x, float y) {
@@ -133,9 +184,10 @@ class Faction {
     }
 
     private void build(float x, float y) {
-        preview(x, y).type = paid;
+        preview(x, y).type = held;
         built++;
-        if (paid == Card.HOUSE) {
+        if (held == Card.WINDMILL) windmills++;
+        if (held == Card.HOUSE) {
             houses++;
             releaseReady();
         }

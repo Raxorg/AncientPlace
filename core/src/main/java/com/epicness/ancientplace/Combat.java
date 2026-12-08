@@ -13,18 +13,13 @@ class Combat {
         fighters.clear();
         for (Faction f : match.factions) {
             if (f.departure > 0) f.departure--;
-            if (f.route != null && !f.home.isEmpty() && f.departure == 0) {
-                Creature unit = f.home.remove(0);
-                unit.leave(f.route);
-                marching.add(unit);
-                f.departure = DISPATCH;
-            }
+            if (f.route != null && f.departure == 0) dispatch(f);
             fighters.addAll(f.home);
         }
         fighters.addAll(marching);
         // Acquire from one snapshot, so movement and lethal hits never give first-mover immunity.
         for (Creature unit : fighters) {
-            unit.target = closest(unit);
+            unit.target = unit.canFight() ? closest(unit) : null;
             unit.engaged = unit.target != null && (unit.road == null || unit.target.road == null
                 || unit.distanceSquared(unit.target.x, unit.target.y) <= REACH * REACH);
         }
@@ -37,6 +32,7 @@ class Combat {
             }
         }
         for (Faction f : match.factions) {
+            if (f.alive()) fireTowers(f);
             for (int i = f.home.size() - 1; i >= 0; i--) {
                 if (f.home.get(i).hp <= 0) f.home.remove(i);
             }
@@ -44,6 +40,38 @@ class Combat {
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);
             if (unit.hp <= 0) marching.remove(i);
+        }
+    }
+
+    private void dispatch(Faction faction) {
+        for (int i = 0; i < faction.home.size(); i++) {
+            Creature unit = faction.home.get(i);
+            if (!unit.canFight()) continue;
+            faction.home.remove(i);
+            unit.leave(faction.route);
+            marching.add(unit);
+            faction.departure = DISPATCH;
+            return;
+        }
+    }
+
+    private void fireTowers(Faction faction) {
+        for (Site site : faction.sites) {
+            if (site.type != Card.TOWER) continue;
+            if (site.cooldown > 0 && --site.cooldown > 0) continue;
+            Creature target = null;
+            float best = TOWER_REACH * TOWER_REACH;
+            for (Creature unit : fighters) {
+                if (unit.owner == faction || unit.hp <= 0) continue;
+                float distance = unit.distanceSquared(site.x, site.y);
+                if (distance > best) continue;
+                best = distance;
+                target = unit;
+            }
+            if (target != null) {
+                target.takeDamage(faction, TOWER_DAMAGE);
+                site.cooldown = TOWER_INTERVAL;
+            }
         }
     }
 

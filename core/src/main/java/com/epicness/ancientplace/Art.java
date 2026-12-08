@@ -24,7 +24,8 @@ class Art implements Disposable {
 
     final SpriteBatch batch = new SpriteBatch();
     final ShapeDrawer shapes;
-    private final BitmapFont font = new BitmapFont();
+    private final BitmapFont regular = font("Barlow-Regular");
+    private final BitmapFont bold = font("Barlow-Bold");
     private final GlyphLayout layout = new GlyphLayout();
     private final Color faded = new Color();
     float opacity = 1;
@@ -33,10 +34,7 @@ class Art implements Disposable {
     final Sprite castle = atlas.createSprite("fortress");
     final Sprite chest = atlas.createSprite("chest");
     final Sprite clock = atlas.createSprite("ancientMachine");
-    private final Sprite[] cards = {
-        atlas.createSprite("bird"), atlas.createSprite("fish"), atlas.createSprite("frog"),
-        atlas.createSprite("house"), atlas.createSprite("tree")
-    };
+    private final Sprite[] cards = new Sprite[Card.values().length];
 
     private TextureAtlas loadAtlas() {
         TextureAtlas.TextureAtlasData data = new TextureAtlas.TextureAtlasData(
@@ -52,8 +50,14 @@ class Art implements Disposable {
         return new TextureAtlas(data);
     }
 
-    Sprite sprite(Card card) {
-        return cards[card.ordinal()];
+    void cardIcon(Card card, float x, float y, float size, Color color) {
+        cardIcon(card, x, y, size, color, 1);
+    }
+
+    void cardIcon(Card card, float x, float y, float size, Color color, float flip) {
+        Sprite sprite = cards[card.ordinal()];
+        float width = size * Math.min(1, sprite.getWidth() / sprite.getHeight());
+        icon(sprite, x, y, width, color, flip);
     }
 
     Art() {
@@ -63,8 +67,14 @@ class Art implements Disposable {
         pixel = new Texture(map);
         map.dispose();
         shapes = new ShapeDrawer(batch, new TextureRegion(pixel));
+        for (Card card : Card.values()) cards[card.ordinal()] = atlas.createSprite(card.region);
+    }
+
+    private static BitmapFont font(String name) {
+        BitmapFont font = new BitmapFont(Gdx.files.internal("fonts/" + name + ".fnt"));
         font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         font.setUseIntegerPositions(false);
+        return font;
     }
 
     static Color color(Side side) {
@@ -90,6 +100,14 @@ class Art implements Disposable {
     }
 
     void label(String text, float x, float y, Color color, float scale) {
+        text(regular, text, x, y, color, scale * .54f);
+    }
+
+    void heading(String text, float x, float y, Color color, float scale) {
+        text(bold, text, x, y, color, scale * .31f);
+    }
+
+    private void text(BitmapFont font, String text, float x, float y, Color color, float scale) {
         font.getData().setScale(scale);
         font.setColor(tint(color));
         layout.setText(font, text);
@@ -120,7 +138,8 @@ class Art implements Disposable {
     public void dispose() {
         atlas.dispose();
         pixel.dispose();
-        font.dispose();
+        regular.dispose();
+        bold.dispose();
         batch.dispose();
     }
 }
