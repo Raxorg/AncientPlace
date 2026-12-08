@@ -52,7 +52,12 @@ class Creature {
         this.owner = owner;
         this.type = type;
         Side base = owner.side;
-        this.x = Math.max(base.x - Side.HALF_WIDTH, Math.min(x, base.x + Side.HALF_WIDTH));
-        this.y = Math.max(base.y - Side.HALF_HEIGHT, Math.min(y, base.y + Side.HALF_HEIGHT));
+        float dx = x - base.x, dy = y - base.y;
+        float behind = Math.min(0, dx * base.forwardX + dy * base.forwardY);
+        dx -= behind * base.forwardX;
+        dy -= behind * base.forwardY;
+        float scale = BASE_RADIUS / Math.max(BASE_RADIUS, (float)Math.sqrt(dx * dx + dy * dy));
+        this.x = base.x + dx * scale;
+        this.y = base.y + dy * scale;
     }
 }

@@ -16,7 +16,7 @@ import java.util.Random;
 import static com.badlogic.gdx.Input.Keys.*;
 
 class BattleScreen extends ScreenAdapter {
-    private static final float OVERVIEW = 2.7f;
+    private static final float OVERVIEW = 2.78f;
     private final Art art = new Art();
     private final Sound clunk = Gdx.audio.newSound(Gdx.files.internal("market-clunk.wav"));
     private final Battlefield field = new Battlefield(art);
@@ -118,7 +118,7 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void overview() {
-        camera.position.set(0, -186, 0);
+        camera.position.set(0, -190, 0);
         camera.zoom = OVERVIEW;
     }
 

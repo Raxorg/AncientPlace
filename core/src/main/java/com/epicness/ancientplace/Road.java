@@ -12,19 +12,17 @@ class Road {
         // Mirror only the direction of travel. Rivals must meet on the same path.
         if (from.x == to.x) {
             int s = from.y > 0 ? 1 : -1;
-            int gate = from.y - s * Side.HALF_HEIGHT;
-            xs = new float[]{0, 0, 202, 269, 269, 202, 0, 0};
-            ys = new float[]{gate, s*440, s*242, s*128, -s*128, -s*242, -s*440, -gate};
+            int gate = from.y - s * Rules.BASE_RADIUS;
+            xs = new float[]{0, 120, 215, 269, 269, 215, 120, 0};
+            ys = new float[]{gate, s*325, s*240, s*128, -s*128, -s*240, -s*325, -gate};
         } else if (from.y == to.y) {
             int s = from.x > 0 ? 1 : -1;
-            int gate = from.x - s * Side.HALF_WIDTH;
+            int gate = from.x - s * Rules.BASE_RADIUS;
             xs = new float[]{gate, s*640, s*398, s*286, -s*286, -s*398, -s*640, -gate};
-            ys = new float[]{0, 0, 258, 310, 310, 258, 0, 0};
+            ys = new float[]{0, 0, 232, 267, 267, 232, 0, 0};
         } else {
-            float dx = to.x - from.x, dy = to.y - from.y;
-            float scale = 1 / Math.max(Math.abs(dx) / Side.HALF_WIDTH, Math.abs(dy) / Side.HALF_HEIGHT);
-            xs = new float[]{from.x + dx * scale, to.x - dx * scale};
-            ys = new float[]{from.y + dy * scale, to.y - dy * scale};
+            xs = new float[]{from.gateX(to), to.gateX(from)};
+            ys = new float[]{from.gateY(to), to.gateY(from)};
         }
         distances = new float[xs.length];
         for (int i = 1; i < xs.length; i++) {

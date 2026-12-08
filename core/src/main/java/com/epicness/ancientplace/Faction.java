@@ -13,7 +13,7 @@ class Faction {
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
     private final List<Creature> marching;
-    final Building[] buildings = new Building[BUILD_SLOTS];
+    final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     int houses, built;
     Card paid;
     Road route;
@@ -23,6 +23,7 @@ class Faction {
     Faction(Side side, List<Creature> marching) {
         this.side = side;
         this.marching = marching;
+        for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
         for (Card card : Card.values()) {
             for (int i = 0; i < PRESET[card.ordinal()]; i++) bag.add(card);
         }
@@ -52,7 +53,7 @@ class Faction {
 
     boolean canBuy(Card card) {
         return alive() && paid == null && card != null && gold >= card.cost
-            && (card.building() ? built < buildings.length : population() < capacity());
+            && (card.building() ? built < sites.length : population() < capacity());
     }
 
     boolean pay(Card card) {
@@ -75,19 +76,24 @@ class Faction {
         paid = null;
     }
 
-    private void build(float x, float y) {
-        int slot = -1;
+    Site preview(float x, float y) {
+        int sector = side.sector(x, y);
+        Site nearest = null;
         float best = Float.MAX_VALUE;
-        for (int i = 0; i < buildings.length; i++) {
-            if (buildings[i] != null) continue;
-            Building site = new Building(side, i, paid);
+        for (Site site : sites) {
+            if (site.type != null) continue;
+            if (nearest != null && nearest.sector == sector && site.sector != sector) continue;
             float dx = site.x - x, dy = site.y - y;
-            if (dx * dx + dy * dy < best) {
+            if (nearest == null || dx * dx + dy * dy < best || site.sector == sector && nearest.sector != sector) {
                 best = dx * dx + dy * dy;
-                slot = i;
+                nearest = site;
             }
         }
-        buildings[slot] = new Building(side, slot, paid);
+        return nearest;
+    }
+
+    private void build(float x, float y) {
+        preview(x, y).type = paid;
         built++;
         if (paid == Card.HOUSE) {
             houses++;
@@ -96,16 +102,16 @@ class Faction {
     }
 
     void produce() {
-        for (Building b : buildings) {
-            if (b != null && b.type == Card.TREE && b.remaining > 0) b.remaining--;
+        for (Site b : sites) {
+            if (b.type == Card.TREE && b.remaining > 0) b.remaining--;
         }
         releaseReady();
     }
 
     int waitingBirds() {
         int count = 0;
-        for (Building b : buildings) {
-            if (b != null && b.type == Card.TREE && b.remaining == 0) count++;
+        for (Site b : sites) {
+            if (b.type == Card.TREE && b.remaining == 0) count++;
         }
         return count;
     }
@@ -113,8 +119,8 @@ class Faction {
     private void releaseReady() {
         // One housing check for the entire batch, including birds held at zero.
         if (population() >= capacity()) return;
-        for (Building b : buildings) {
-            if (b == null || b.type != Card.TREE || b.remaining > 0) continue;
+        for (Site b : sites) {
+            if (b.type != Card.TREE || b.remaining > 0) continue;
             b.remaining = TREE_PERIOD;
             home.add(new Creature(this, Card.BIRD, b.x, b.y));
         }

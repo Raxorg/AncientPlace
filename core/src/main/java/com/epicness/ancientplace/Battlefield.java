@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Random;
 
 import static com.epicness.ancientplace.Art.*;
+import static com.epicness.ancientplace.Rules.BASE_RADIUS;
 
 class Battlefield {
     static final int OFFER_WIDTH = 104, OFFER_HEIGHT = 120;
@@ -152,9 +153,10 @@ class Battlefield {
     }
 
     private void road(Road road, Color tint, float radius) {
+        shapes.filledCircle(road.xs[0], road.ys[0], radius, tint);
         for (int i = 1; i < road.xs.length; i++) {
             shapes.line(road.xs[i - 1], road.ys[i - 1], road.xs[i], road.ys[i], tint, radius * 2);
-            if (i < road.xs.length - 1) shapes.filledCircle(road.xs[i], road.ys[i], radius, tint);
+            shapes.filledCircle(road.xs[i], road.ys[i], radius, tint);
         }
         if (tint == PATH) {
             for (float d = 0; d < road.length; d += 12) {
@@ -167,19 +169,39 @@ class Battlefield {
     private void base(Faction faction) {
         Side side = faction.side;
         Color tint = faction.alive() ? color(side) : STONE;
-        art.panel(side.x, side.y, Side.HALF_WIDTH * 2, Side.HALF_HEIGHT * 2, tint, 1.6f * scale);
-        for (int dx : new int[]{-1, 1}) {
-            for (int dy : new int[]{-1, 1}) {
-                shapes.filledRectangle(side.x + dx * Side.HALF_WIDTH - 4,
-                    side.y + dy * Side.HALF_HEIGHT - 4, 8, 8, tint);
+        float start = (float)side.angle(-.5f), span = MathUtils.PI / 3;
+        float stroke = 1.55f * scale;
+        float dx = BASE_RADIUS * side.forwardY, dy = -BASE_RADIUS * side.forwardX;
+        shapes.line(side.x - dx, side.y - dy, side.x + dx, side.y + dy, tint, stroke);
+        for (int i = 0; i < 3; i++) {
+            float angle = start + i * span;
+            shapes.setColor(i == 1 ? PATH : INK);
+            shapes.sector(side.x, side.y, BASE_RADIUS, angle, span);
+            if (i > 0) {
+                shapes.line(side.x, side.y, side.x + BASE_RADIUS * MathUtils.cos(angle),
+                    side.y + BASE_RADIUS * MathUtils.sin(angle), tint, scale);
+            }
+            shapes.setColor(tint);
+            float gap = Rules.ROAD_HALF / (float)BASE_RADIUS;
+            shapes.arc(side.x, side.y, BASE_RADIUS, angle, span / 2 - gap, stroke);
+            shapes.arc(side.x, side.y, BASE_RADIUS, angle + span / 2 + gap, span / 2 - gap, stroke);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                float post = angle + span / 2 + gap * sign;
+                shapes.filledRectangle(side.x + BASE_RADIUS * MathUtils.cos(post) - 7,
+                    side.y + BASE_RADIUS * MathUtils.sin(post) - 7, 14, 14, tint);
             }
         }
-        art.icon(art.castle, side.x, side.y, 90, tint);
-        for (Building b : faction.buildings) {
-            if (b != null) art.icon(art.sprite(b.type), b.x, b.y, 39, tint);
+        shapes.filledCircle(side.x, side.y, 55, INK);
+        art.icon(art.castle, side.x, side.y, 102, tint);
+        for (Site site : faction.sites) {
+            if (site.type != null) art.icon(art.sprite(site.type), site.x, site.y, 52, tint);
+            else if (faction.alive()) {
+                shapes.setColor(BORDER);
+                shapes.circle(site.x, site.y, 9, 1.2f * scale);
+            }
         }
         drawUnits(faction.home, 0);
-        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (50 + 13 * scale);
+        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 55 + 13 * scale);
         art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, scale);
     }
 }

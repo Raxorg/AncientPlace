@@ -5,11 +5,40 @@ enum Side {
     SOUTH(0, -630), WEST(-1485, 0), NORTH(0, 630), EAST(1485, 0);
 
     static final Side[] ALL = values();
-    static final int HALF_WIDTH = 100, HALF_HEIGHT = 46;
-    final int x, y;
+    final int x, y, forwardX, forwardY;
 
     Side(int x, int y) {
         this.x = x;
         this.y = y;
+        forwardX = -Integer.signum(x);
+        forwardY = -Integer.signum(y);
+    }
+
+    // Sectors run counterclockwise from the right edge when facing the market.
+    Side destination(int sector) {
+        return ALL[(ordinal() + 3 - sector) % 4];
+    }
+
+    int sector(Side to) {
+        return (ordinal() + 3 - to.ordinal()) & 3;
+    }
+
+    int sector(float px, float py) {
+        float across = (px - x) * forwardY - (py - y) * forwardX;
+        float in = Math.max(0, (px - x) * forwardX + (py - y) * forwardY);
+        if (Math.abs(across) * Math.sqrt(3) <= in) return 1;
+        return across > 0 ? 0 : 2;
+    }
+
+    double angle(float sector) {
+        return Math.atan2(forwardY, forwardX) + (sector - 1) * Math.PI / 3;
+    }
+
+    float gateX(Side to) {
+        return x + Rules.BASE_RADIUS * (float)Math.cos(angle(sector(to)));
+    }
+
+    float gateY(Side to) {
+        return y + Rules.BASE_RADIUS * (float)Math.sin(angle(sector(to)));
     }
 }

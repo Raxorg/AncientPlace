@@ -67,7 +67,9 @@ public class MatchChecks {
         for (int i = 0; i < f.capacity(); i++) f.home.add(new Creature(f, Card.BIRD, 0, 0));
         f.place(999, 999);
         Creature last = f.home.get(f.capacity());
-        check(last.x == SOUTH.x + HALF_WIDTH && last.y == SOUTH.y + HALF_HEIGHT, "clamp to wall");
+        check(Math.abs(Math.hypot(last.x, last.y - SOUTH.y) - BASE_RADIUS) < .01, "clamp to arc");
+        Creature behind = new Creature(f, Card.FISH, 40, -999);
+        check(behind.x == 40 && behind.y == SOUTH.y, "clamp to straight edge");
         check(!f.canBuy(Card.FISH) && f.bag.size() == 25, "overflow blocks future purchases");
     }
 
@@ -104,8 +106,10 @@ public class MatchChecks {
         check(f.waitingBirds() == 2 && f.pay(Card.HOUSE), "one waiting bird per tree");
         f.place(0, 0);
         check(f.population() == 8 && f.capacity() == 8 && f.waitingBirds() == 0, "house releases immediately");
-        check(f.pay(Card.HOUSE), "last site");
-        f.place(0, 0);
+        while (f.built < f.sites.length) {
+            check(f.pay(Card.HOUSE), "available site");
+            f.place(0, 0);
+        }
         check(!f.canBuy(Card.TREE), "no vacant site");
     }
 
@@ -192,7 +196,7 @@ public class MatchChecks {
         m.start();
         Creature bird = march(m, Card.BIRD, SOUTH, NORTH, 0);
         Creature fish = march(m, Card.FISH, WEST, EAST, 0);
-        while (bird.y < 310) bird.advance(m.at(NORTH));
+        while (bird.y < fish.road.y(fish.road.length / 2)) bird.advance(m.at(NORTH));
         while (fish.x < bird.x) fish.advance(m.at(EAST));
         m.step();
         check(bird.target == fish && fish.target == bird, "crossing interception");
@@ -226,7 +230,8 @@ public class MatchChecks {
         m.step();
         check(!m.chestWarning() && m.chests.size() == 4, "first wave at 72 seconds");
         for (Chest site : m.chests) {
-            check(Math.abs(site.x) == 742.5f && Math.abs(site.y) == 315, "diagonal midpoints");
+            check(site.road.from.x != site.road.to.x && site.road.from.y != site.road.to.y
+                && site.distance == site.road.length / 2, "diagonal midpoints");
         }
         Chest held = m.chests.get(0);
         check(held.progress == 1 && held.claimant == m.at(WEST), "immediate reverse coverage");
