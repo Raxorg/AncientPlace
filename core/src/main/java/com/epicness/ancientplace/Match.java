@@ -25,7 +25,7 @@ class Match {
 
     Match(Random random, boolean withAI) {
         this.random = random;
-        for (Side side : Side.ALL) factions[side.ordinal()] = new Faction(side);
+        for (Side side : Side.ALL) factions[side.ordinal()] = new Faction(side, combat.marching);
         opponents = withAI ? new Opponent[]{new Opponent(at(Side.WEST)), new Opponent(at(Side.NORTH)),
             new Opponent(at(Side.EAST))} : new Opponent[0];
         for (Faction faction : factions) faction.draw(random);
@@ -70,6 +70,9 @@ class Match {
         combat.step(this);
         applyDamage();
         combat.removeDefeated();
+        for (Faction f : factions) {
+            if (f.alive()) f.produce();
+        }
         if ((ticks - FIRST_CHEST) % SPAWN_PERIOD == 0) spawnChest();
         for (int i = chests.size() - 1; i >= 0; i--) {
             if (chests.get(i).step(combat.marching)) chests.remove(i);
@@ -79,7 +82,6 @@ class Match {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;
                 faction.gold += INCOME;
-                faction.produce();
                 faction.draw(random);
             }
             shop.refresh(random);

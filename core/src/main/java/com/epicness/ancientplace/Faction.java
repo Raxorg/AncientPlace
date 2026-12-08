@@ -12,6 +12,7 @@ class Faction {
     final List<Card> bag = new ArrayList<>();
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
+    private final List<Creature> marching;
     final Building[] buildings = new Building[BUILD_SLOTS];
     int houses, built;
     Card paid;
@@ -19,8 +20,9 @@ class Faction {
     int departure, kills, chests;
     int hp = WALL, gold = INCOME, incoming;
 
-    Faction(Side side) {
+    Faction(Side side, List<Creature> marching) {
         this.side = side;
+        this.marching = marching;
         for (Card card : Card.values()) {
             for (int i = 0; i < PRESET[card.ordinal()]; i++) bag.add(card);
         }
@@ -40,9 +42,17 @@ class Faction {
         return START_CAP + houses * HOUSE_CAP;
     }
 
+    int population() {
+        int count = home.size();
+        for (Creature unit : marching) {
+            if (unit.owner == this) count++;
+        }
+        return count;
+    }
+
     boolean canBuy(Card card) {
         return alive() && paid == null && card != null && gold >= card.cost
-            && (card.building() ? built < buildings.length : home.size() < capacity());
+            && (card.building() ? built < buildings.length : population() < capacity());
     }
 
     boolean pay(Card card) {
@@ -79,15 +89,34 @@ class Faction {
         }
         buildings[slot] = new Building(side, slot, paid);
         built++;
-        if (paid == Card.HOUSE) houses++;
+        if (paid == Card.HOUSE) {
+            houses++;
+            releaseReady();
+        }
     }
 
     void produce() {
-        boolean room = home.size() < capacity();
         for (Building b : buildings) {
-            if (b == null || b.type != Card.TREE || --b.remaining > 0) continue;
+            if (b != null && b.type == Card.TREE && b.remaining > 0) b.remaining--;
+        }
+        releaseReady();
+    }
+
+    int waitingBirds() {
+        int count = 0;
+        for (Building b : buildings) {
+            if (b != null && b.type == Card.TREE && b.remaining == 0) count++;
+        }
+        return count;
+    }
+
+    private void releaseReady() {
+        // One housing check for the entire batch, including birds held at zero.
+        if (population() >= capacity()) return;
+        for (Building b : buildings) {
+            if (b == null || b.type != Card.TREE || b.remaining > 0) continue;
             b.remaining = TREE_PERIOD;
-            if (room) home.add(new Creature(this, Card.BIRD, b.x, b.y));
+            home.add(new Creature(this, Card.BIRD, b.x, b.y));
         }
     }
 

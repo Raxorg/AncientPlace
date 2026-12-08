@@ -6,13 +6,13 @@ final class Rules {
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
     static final int HAND = 4, MAX_REPLACEMENTS = 2;
-    static final int TREE_PERIOD = 2;
+    static final int TREE_PERIOD = 2 * CYCLE;
+    static final int START_CAP = 5, HOUSE_CAP = 3, OFFERS = 4;
     static final int SHOP_MIN = 2 * HZ, SHOP_MAX = 5 * HZ;
 
     // Playtest values
     static final int MARKET_RADIUS = 218, ROAD_HALF = 34;
-    static final int START_CAP = 4, HOUSE_CAP = 3, BUILD_SLOTS = 4;
-    static final int OFFERS = 4;
+    static final int BUILD_SLOTS = 4;
     static final int FIRST_CHEST = 8 * HZ, SPAWN_PERIOD = 18 * HZ;
     static final int RADIUS = 46, CAPTURE = 7 * HZ, DECAY = 1, PAYOUT = 2;
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;

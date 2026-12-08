@@ -75,20 +75,38 @@ public class MatchChecks {
         Match m = new Match(new Random(4), false);
         Faction f = m.at(SOUTH);
         f.gold = 30;
-        for (Card type : new Card[]{Card.HOUSE, Card.HOUSE, Card.TREE, Card.TREE}) {
+        for (Card type : new Card[]{Card.TREE, Card.TREE}) {
             check(f.pay(type), "valid structure");
             f.place(999, 999);
         }
-        check(f.capacity() == 10 && !f.canBuy(Card.TREE), "housing and full site");
-        for (int i = 0; i < 9; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
+        check(f.capacity() == 5, "starting housing");
+        for (int i = 0; i < 4; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
         m.start();
         advance(m, 2 * CYCLE - 1);
-        check(f.home.size() == 9 && f.pay(Card.FROG), "pay before production");
+        check(f.population() == 4 && f.pay(Card.FROG), "pay before production");
         m.step();
-        check(f.home.size() == 11, "batch overflow");
+        check(f.population() == 6, "batch overflow");
         f.place(0, 0);
-        advance(m, 2 * CYCLE);
-        check(f.home.size() == 12 && !f.canBuy(Card.BIRD), "paid overflow, blocked trees");
+        f.route = new Road(SOUTH, EAST);
+        advance(m, 2 * CYCLE + HZ);
+        check(f.population() == 7 && f.home.isEmpty() && !f.canBuy(Card.BIRD)
+            && f.waitingBirds() == 2, "marchers occupy slots and trees wait");
+        for (int i = 0; i < 2; i++) m.combat.marching.get(i).hp = 0;
+        m.step();
+        check(f.population() == 5 && f.waitingBirds() == 2, "full after deaths");
+        m.combat.marching.get(0).hp = 0;
+        m.step();
+        check(f.population() == 6 && f.home.size() == 2 && f.waitingBirds() == 0, "mid-cycle batch");
+        f.route = null;
+        advance(m, TREE_PERIOD - 1);
+        check(f.waitingBirds() == 0, "waiting earned no progress");
+        m.step();
+        check(f.waitingBirds() == 2 && f.pay(Card.HOUSE), "one waiting bird per tree");
+        f.place(0, 0);
+        check(f.population() == 8 && f.capacity() == 8 && f.waitingBirds() == 0, "house releases immediately");
+        check(f.pay(Card.HOUSE), "last site");
+        f.place(0, 0);
+        check(!f.canBuy(Card.TREE), "no vacant site");
     }
 
     private static void shopping() {

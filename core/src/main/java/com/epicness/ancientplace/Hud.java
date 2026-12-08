@@ -39,8 +39,12 @@ class Hud {
         if (lift > 0) art.label("+" + INCOME, 110, 644 - 18 * lift, GOLD, 1.1f);
         disc(match.cycleFraction());
         Color blue = color(Side.SOUTH);
-        art.panel(306, 674, 176, 48, blue);
-        art.label("HOME   " + player.home.size() + " / " + player.capacity(), 306, 674, blue, 1.2f);
+        Color housing = player.population() >= player.capacity() ? GOLD : blue;
+        art.panel(321, 674, 206, 48, housing);
+        art.label("POPULATION   " + player.population() + " / " + player.capacity(), 321, 674, housing, 1.1f);
+        if (player.alive() && player.waitingBirds() > 0) {
+            art.label("Birds waiting   " + player.waitingBirds(), 321, 633, GOLD, 1);
+        }
         art.label("WASD / Right drag    Pan", 1100, 103, MUTED, 1);
         art.label("Q E / Wheel    Zoom", 1100, 75, MUTED, 1);
         art.label("Space    Overview", 1100, 47, MUTED, 1);
