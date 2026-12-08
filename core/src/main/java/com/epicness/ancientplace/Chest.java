@@ -5,15 +5,19 @@ import java.util.List;
 import static com.epicness.ancientplace.Rules.*;
 
 class Chest {
+    static final Road[] SITES = {
+        new Road(Side.SOUTH, Side.WEST), new Road(Side.SOUTH, Side.EAST),
+        new Road(Side.NORTH, Side.WEST), new Road(Side.NORTH, Side.EAST)
+    };
     final Road road;
     final float distance, x, y;
     Faction claimant;
     int progress;
     boolean contested;
 
-    Chest(Road road, float fraction) {
+    Chest(Road road) {
         this.road = road;
-        distance = road.length * fraction;
+        distance = road.length / 2;
         x = road.x(distance);
         y = road.y(distance);
     }
@@ -36,7 +40,7 @@ class Chest {
             if (c.distance >= needed && (covering == null || c.owner == claimant)) covering = c.owner;
         }
         if (contested) return false;
-        // Provisional takeover rule: a rival must let the previous claim decay first.
+        // A takeover must drain the old bar before the rival can advance.
         if (claimant != null && covering != claimant) {
             progress = Math.max(0, progress - DECAY);
             if (progress == 0) claimant = null;

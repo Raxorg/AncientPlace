@@ -73,7 +73,7 @@ class Match {
         for (Faction f : factions) {
             if (f.alive()) f.produce();
         }
-        if ((ticks - FIRST_CHEST) % SPAWN_PERIOD == 0) spawnChest();
+        if (ticks % (CHEST_CYCLES * CYCLE) == 0) refillChests();
         for (int i = chests.size() - 1; i >= 0; i--) {
             if (chests.get(i).step(combat.marching)) chests.remove(i);
         }
@@ -89,20 +89,18 @@ class Match {
         }
     }
 
-    private void spawnChest() {
-        Road chosen = null;
-        int choices = 0;
-        for (Faction a : factions) {
-            for (Faction b : factions) {
-                if (!a.alive() || !b.alive() || a.side.ordinal() >= b.side.ordinal()) continue;
-                boolean occupied = false;
-                for (Chest chest : chests) {
-                    if (chest.onRoad(a.side, b.side)) occupied = true;
-                }
-                if (!occupied && random.nextInt(++choices) == 0) chosen = new Road(a.side, b.side);
+    boolean chestWarning() {
+        return !finished && (ticks / CYCLE + 1) % CHEST_CYCLES == 0;
+    }
+
+    private void refillChests() {
+        for (Road site : Chest.SITES) {
+            boolean occupied = false;
+            for (Chest chest : chests) {
+                if (chest.road == site) occupied = true;
             }
+            if (!occupied) chests.add(new Chest(site));
         }
-        if (chosen != null) chests.add(new Chest(chosen, .18f + random.nextFloat() * .64f));
     }
 
     private void applyDamage() {

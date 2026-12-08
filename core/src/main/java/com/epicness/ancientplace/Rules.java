@@ -13,7 +13,7 @@ final class Rules {
     // Playtest values
     static final int MARKET_RADIUS = 218, ROAD_HALF = 34;
     static final int BUILD_SLOTS = 4;
-    static final int FIRST_CHEST = 8 * HZ, SPAWN_PERIOD = 18 * HZ;
+    static final int CHEST_CYCLES = 3;
     static final int RADIUS = 46, CAPTURE = 7 * HZ, DECAY = 1, PAYOUT = 2;
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
     static final int DISPATCH = 12, REACH = 32;

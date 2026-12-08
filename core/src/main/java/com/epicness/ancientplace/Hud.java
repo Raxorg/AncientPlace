@@ -37,7 +37,7 @@ class Hud {
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
         art.label(player.gold + " GOLD", 110, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
         if (lift > 0) art.label("+" + INCOME, 110, 644 - 18 * lift, GOLD, 1.1f);
-        disc(match.cycleFraction());
+        disc(match.cycleFraction(), match.chestWarning());
         Color blue = color(Side.SOUTH);
         Color housing = player.population() >= player.capacity() ? GOLD : blue;
         art.panel(321, 674, 206, 48, housing);
@@ -107,7 +107,7 @@ class Hud {
         art.label(card.cost + " G", x, y + 42, tint == MUTED ? MUTED : GOLD, 1);
     }
 
-    private void disc(float fraction) {
+    private void disc(float fraction, boolean warning) {
         float x = 1210, y = 652;
         art.gear(x, y, 39, fraction);
         art.shapes.filledCircle(x, y, 39, GOLD);
@@ -117,7 +117,8 @@ class Hud {
             float sweep = fraction * MathUtils.PI2;
             art.shapes.sector(x, y, 32, MathUtils.PI / 2 - sweep, sweep);
         }
-        art.shapes.filledCircle(x, y, 14, INK);
-        art.shapes.filledCircle(x, y, 11, GOLD);
+        art.shapes.filledCircle(x, y, warning ? 19 : 14, INK);
+        if (warning) art.icon(art.chest, x, y, 27, GOLD);
+        else art.shapes.filledCircle(x, y, 11, GOLD);
     }
 }

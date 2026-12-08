@@ -64,6 +64,7 @@ class Battlefield {
         drawShop(match);
         for (Faction faction : match.factions) base(faction);
         drawUnits(match.combat.marching, match.ticks);
+        for (Chest chest : match.chests) drawProgress(chest);
     }
 
     // Keep the simulation on the road centerline. Show a count when allies pile up at a gate.
@@ -91,18 +92,21 @@ class Battlefield {
     }
 
     private void drawChest(Chest chest) {
-        Color tint = chest.claimant == null ? GOLD : color(chest.claimant.side);
-        for (int i = 0; i < 32; i++) {
-            float angle = i * MathUtils.PI2 / 32;
+        for (int i = 0; i < 18; i++) {
+            float angle = i * MathUtils.PI2 / 18;
             shapes.filledCircle(chest.x + Rules.RADIUS * MathUtils.cos(angle),
-                chest.y + Rules.RADIUS * MathUtils.sin(angle), 1.6f, chest.contested ? PAPER : GOLD);
+                chest.y + Rules.RADIUS * MathUtils.sin(angle), 1.3f * scale, chest.contested ? PAPER : GOLD);
         }
-        art.icon(art.chest, chest.x, chest.y, 31, GOLD);
-        float y = chest.y - 23;
-        shapes.filledRectangle(chest.x - 19, y, 38, 6, INK);
-        shapes.rectangle(chest.x - 19, y, 38, 6, tint, 1);
-        shapes.filledRectangle(chest.x - 18, y + 1, 36f * chest.progress / Rules.CAPTURE, 4, tint);
-        if (chest.contested) art.label("CONTESTED", chest.x, y - 12, PAPER, .8f);
+        art.icon(art.chest, chest.x, chest.y, Math.max(31, 20 * scale), GOLD);
+    }
+
+    private void drawProgress(Chest chest) {
+        Color tint = chest.claimant == null ? GOLD : color(chest.claimant.side);
+        float y = chest.y + Rules.RADIUS + 9 * scale;
+        art.panel(chest.x, y, 46 * scale, 7 * scale, tint, scale);
+        shapes.filledRectangle(chest.x - 22 * scale, y - 2.5f * scale,
+            44 * scale * chest.progress / Rules.CAPTURE, 5 * scale, tint);
+        if (chest.contested) art.label("CONTESTED", chest.x, y + 13 * scale, PAPER, .8f * scale);
     }
 
     private void drawShop(Match match) {

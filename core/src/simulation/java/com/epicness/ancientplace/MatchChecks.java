@@ -216,14 +216,32 @@ public class MatchChecks {
     private static void chests() {
         Match m = new Match(new Random(39), false);
         m.start();
-        advance(m, FIRST_CHEST);
-        check(m.chests.size() == 1, "spawn");
-        Chest chest = new Chest(new Road(WEST, EAST), .4f);
-        march(m, Card.FISH, WEST, EAST, .8f);
+        advance(m, 2 * CYCLE - 1);
+        check(!m.chestWarning(), "plain disc");
+        m.step();
+        check(m.chestWarning(), "third cycle warning");
+        advance(m, CYCLE - 1);
+        check(m.chests.isEmpty(), "no early wave");
+        march(m, Card.FROG, WEST, SOUTH, .7f);
+        m.step();
+        check(!m.chestWarning() && m.chests.size() == 4, "first wave at 72 seconds");
+        for (Chest site : m.chests) {
+            check(Math.abs(site.x) == 742.5f && Math.abs(site.y) == 315, "diagonal midpoints");
+        }
+        Chest held = m.chests.get(0);
+        check(held.progress == 1 && held.claimant == m.at(WEST), "immediate reverse coverage");
+        m.chests.subList(1, 4).clear();
+        m.ticks = 6 * CYCLE - 1;
+        m.step();
+        check(m.chests.size() == 4 && m.chests.contains(held) && held.progress == 2, "preserve occupied site");
+
+        m.combat.marching.clear();
+        Chest chest = new Chest(new Road(WEST, NORTH));
+        march(m, Card.FISH, WEST, NORTH, .8f);
         for (int i = 0; i < 30; i++) chest.step(m.combat.marching);
         check(chest.progress == 30 && chest.claimant == m.at(WEST), "already past");
-        march(m, Card.BIRD, EAST, WEST, .61f);
-        march(m, Card.FISH, WEST, EAST, .39f);
+        march(m, Card.BIRD, NORTH, WEST, .51f);
+        march(m, Card.FISH, WEST, NORTH, .49f);
         chest.step(m.combat.marching);
         check(chest.contested && chest.progress == 30, "frozen");
         m.combat.marching.remove(2);
@@ -231,8 +249,9 @@ public class MatchChecks {
         for (int i = 0; i < 30; i++) chest.step(m.combat.marching);
         check(chest.progress == 0 && chest.claimant == null, "erased");
         for (int i = 1; i < CAPTURE; i++) check(!chest.step(m.combat.marching), "no early claim");
-        check(chest.step(m.combat.marching) && m.at(EAST).gold == INCOME + PAYOUT
-            && m.at(EAST).chests == 1, "reverse direction reward");
+        int gold = m.at(NORTH).gold;
+        check(chest.step(m.combat.marching) && m.at(NORTH).gold == gold + PAYOUT
+            && m.at(NORTH).chests == 1, "reverse direction reward");
     }
 
     private static void scoring() {
