@@ -128,7 +128,7 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.3</div>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.4</div>
         <h1>AncientPlace</h1>
         <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
@@ -141,18 +141,27 @@
         <ol class="cycle">
           <li style="--fill:12%"><b>Start with four</b>Take 4 gold and four random cards. The clock starts when you finish the opening mulligans.</li>
           <li style="--fill:60%"><b>Play at any time</b>Drop a card to place its object immediately. Play all four if you can afford them and have room. Assign tools, pick a road or hold troops at home.</li>
-          <li style="--fill:100%"><b>Refill</b>While the match continues, each reset pays 4 gold plus earned income and replaces the hand along the bottom of the screen. Attacks keep their own timing.</li>
+          <li style="--fill:100%"><b>Refill</b>Each new cycle pays 4 gold plus earned income, replaces the hand and refreshes the shared shop. Attacks keep their own timing.</li>
         </ol>
         <h3>Pay on drag, place on drop</h3>
-        <p>The same checks apply to cards in hand and at the shop. Before accepting payment, check the cost and whether the object can enter play. Gray out a creature card at the creature limit or a structure card if the base has no room for that structure. A blocked card cannot be dragged.</p>
-        <p>Pay as soon as the drag starts. There is no cancellation. On release, the card loses its frame and the object enters play immediately. If a structure lands on an occupied or invalid spot, the game finds an available spot in the base for it.</p>
+        <p>Hand and shop cards use the same checks. Gray out cards the buyer cannot afford. Also gray out creatures when the base is at or above capacity and structures when there is no room for them. A blocked card cannot be dragged.</p>
+        <p>Pay the listed resources when the drag starts. There is no cancellation. On release, the card loses its frame and the object enters play immediately.</p>
+        <dl class="rows">
+          <div><dt>Creatures</dt><dd>Drop inside the designated area or release outside it to use the nearest valid point inside. The area’s boundaries are still open. A paid creature always enters play, even if the base has filled up since payment or the drop takes it over capacity.</dd></div>
+          <div><dt>Structures</dt><dd>If the requested spot is occupied or invalid, the game finds an available spot in the base for the structure.</dd></div>
+        </dl>
         <div class="note"><span class="tag">Allowed play · Five cards across a reset</span>
           <p>Grab a frog just before the disc fills. Keep holding it as the new hand arrives, then drop it and play all four new cards if you have the gold and space. The frog is already paid for.</p>
         </div>
         <p><strong>The decision to watch.</strong> A chest just appeared on the west road. Do you send your frogs after it, keep them home against an incoming push, or spend this cycle building up bird production?</p>
         <h3>Walls and victory</h3>
         <p>Each wall starts with <strong>100 HP</strong>. Wall damage varies by attacking creature. At <strong>0 HP</strong> the faction is defeated and all its troops vanish, even on distant roads. The last faction standing wins.</p>
-        <p>If several factions survive to <strong>10 minutes</strong>, rank the survivors by a score combining <strong>remaining wall HP, enemy creatures defeated and chests captured</strong>. The weights and tie rules are still open.</p>
+        <p>If several factions survive to <strong>10 minutes</strong>, the highest score among survivors wins. Count remaining wall HP, enemy creatures defeated and chests captured. At a crossing, the creature that lands the last hit earns the kill for its faction.</p>
+        <div class="note">
+          <span class="tag">Playtest weights · Score at ten minutes</span>
+          <p><strong>1 point per remaining wall HP + 1 per enemy creature defeated + 5 per captured chest.</strong> These points affect the final ranking only. They never repair a wall.</p>
+          <p>For example, a faction with 82 HP, 9 kills and 2 chests scores <strong>101 points</strong>. It edges out a faction with an untouched wall, no kills and no chests.</p>
+        </div>
       </section>
 
       <section id="setup">
@@ -167,9 +176,9 @@
         <p>Choose <strong>exactly 25 cards</strong> on the bag customization screen or take the balanced preset. Each card represents an object with a placement cost. Fill as many slots as you like with copies of the same object.</p>
         <p>Draw four random entries from the original 25 plus all shop purchases. Each entry can appear only once per hand. To draw two frogs together, pack at least two frogs. The next draw uses the full bag again, so even the entire previous hand can recur. Playing cards leaves future odds unchanged. Buying cards changes the mix.</p>
         <h3>Opening mulligans</h3>
-        <p>Keep the first hand or take up to <strong>two mulligans</strong> before play begins. Both the match clock and the cycle disc wait until the player finishes. Even a balanced bag can draw an unaffordable hand. After the mulligans there is no safety net, so players may have to wait for income.</p>
+        <p>Keep the first hand or take up to <strong>two mulligans</strong> before play begins. Both the match clock and the cycle disc wait until the player finishes. Even a balanced bag can draw an unaffordable hand. There are no extra redraws. If the shop also has nothing affordable, wait for income.</p>
         <div class="note"><span class="tag">Legal opening · 25 dragons</span>
-          <p>You draw four dragons. You can afford zero dragons. Mulligan twice and you still have four dragons. Meanwhile, three rivals are about to send birds, fish and frogs straight to your door.</p>
+          <p>You draw four dragons. You can afford zero dragons. Mulligan twice and you still have four dragons. Better hope the shop has a cheap frog.</p>
         </div>
       </section>
 
@@ -210,11 +219,18 @@
         <div class="note">
           <span class="tag">Capacity check · two trees due together</span>
           <div class="example"><b>9 / 10</b> + 2 birds → <em>11 / 10</em></div>
-          <p>Check capacity once for the entire batch of tree production. Both birds arrive because there was room when production began. Keep both. Production stays paused at 11 and at 10, then becomes possible again at 9.</p>
+          <p>Check capacity once for the entire batch of tree production. Both birds arrive because there was room when production began. Keep both.</p>
+          <p>If you paid for a frog at 9/10 and held it through that same reset, dropping it into the base would bring the count to <strong>12/10</strong>. New creature purchases and tree production stay blocked until the count falls below capacity.</p>
         </div>
         <h3>Income and the central shop</h3>
         <p>Start with <strong>4 gold</strong> and collect <strong>4 gold in base income per cycle</strong>, plus any income from workers. The indestructible shop at the center of the map always displays its cards and prices beside the stall. No click or separate screen is needed. The shop never displays draw odds.</p>
-        <p>Drag an offer to buy it under the same cost and space checks as a hand card. Drop it to place the object immediately, even in the last seconds of a match. The purchase also adds a copy to the bag for future draws. Pay the purchase price once and the usual placement cost on each later play from hand.</p>
+        <p><strong>One price per play.</strong> Drag a shop card to pay the resources printed on it. That payment covers the first placement and adds one copy to the buyer’s bag for future draws. Drop the card to place the object immediately. Each later play from hand costs the same resources.</p>
+        <h3>Who gets the offer?</h3>
+        <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the card takes the buyer’s faction color and becomes unavailable to everyone else, even while the buyer is still dragging it.</p>
+        <dl class="rows">
+          <div><dt>First 4 seconds</dt><dd>Fresh stock appears at the start of each cycle. Only the human player can buy during the first four seconds. The grace period is invisible. At match start, count from the end of the mulligans.</dd></div>
+          <div><dt>Rest of the cycle</dt><dd>All factions can buy remaining offers. If multiple AI factions try to take the same offer at once, randomly choose one of them to buy it. Only the winner pays and receives the card.</dd></div>
+        </dl>
       </section>
 
       <section id="tools">
@@ -282,17 +298,18 @@
       <section id="questions">
         <div class="label">08 &nbsp; / &nbsp; Design review</div>
         <h2>Open questions</h2>
-        <p>The first three decisions affect scoring, purchases and placement. The playtest suggestions below are provisional.</p>
-        <h3>Decide before the first playable match</h3>
+        <h3>Rules still to settle</h3>
         <ol class="questions">
-          <li><strong>How much is each part of the score worth?</strong>How many wall HP should a chest or a defeated creature be worth? At a crossing, who gets credit for a kill? Decide how to handle tied scores and the last walls falling together.</li>
-          <li><strong>What does the shop price cover?</strong>Does the displayed price include the first placement? Which resources pay each cost? Can anyone buy from anywhere? If stock is shared, what happens when two factions grab the same offer at once?</li>
-          <li><strong>What guarantees a paid card has a place to land?</strong>Where may creatures be dropped, and what happens if the pointer is outside that area? A player can grab the last creature slot at 9/10, then hold the card while two trees produce birds. Should payment reserve that slot when checking production?</li>
+          <li><strong>Where can creatures enter play?</strong>Choose the drop area later. If it extends onto roads, check whether a player can drop behind a blocking wave or instantly establish coverage beyond a chest.</li>
+          <li><strong>What ends in a draw?</strong>How should tied leaders at ten minutes or the last walls falling together be handled?</li>
+          <li><strong>Who wins a simultaneous human and AI purchase?</strong>Once the grace period ends, what breaks a tie if both try to buy the same offer at exactly the same time?</li>
         </ol>
         <div class="note">
-          <span class="tag">Suggested playtests · Watch how the leader scores</span>
-          <p><strong>Stay home or hunt frogs?</strong> Compare a defender collecting kills at its own gate with a fish-heavy army chasing Green. Equal points for every kill could reward both more than taking down walls. Check whether the winner ever needed to attack a base.</p>
-          <p><strong>Follow the first chest.</strong> A chest gives both score and spending power. Track whether the first winner can immediately buy enough troops to secure the next chest, especially when a single deep push covers new spawns behind it.</p>
+          <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
+          <p><strong>Count the easy kills.</strong> Five frogs are worth as much as a chest. Compare defending the gate, hunting Green and joining fights late at crossings. Fast attackers may collect the last hits while another faction does most of the damage.</p>
+          <p><strong>Watch the shop at each reset.</strong> Can the player buy up the best offers before the AI gets a turn? Compare a player already watching the stall with one who has to pan back from a fight. Check how often cheap offers rescue an all-dragon opening.</p>
+          <p><strong>Follow the first chest.</strong> It grants both points and spending power. Track whether its gold lets the leader buy the next wave and claim more chests behind a single deep push.</p>
+          <p><strong>Hold the last slot.</strong> Compare dropping a creature just before tree production with holding it until just after. If waiting consistently yields an extra flock, players may feel obliged to time every drag around production.</p>
         </div>
         <h3>Resolve while testing the first match</h3>
         <ol class="questions" start="4">
