@@ -8,7 +8,7 @@ import static com.epicness.ancientplace.Rules.*;
 
 class Hud {
     static final int HAND_Y = 78, CARD_W = 104, CARD_H = 122;
-    static final int BUTTON_X = 163, START_Y = 102, REDRAW_Y = 45;
+    static final int BUTTON_X = 163, START_Y = 102, HINT_Y = 45;
     private final Art art;
 
     Hud(Art art) {
@@ -17,6 +17,14 @@ class Hud {
 
     static int cardX(int index) {
         return 640 + (2 * index - 3) * 59;
+    }
+
+    static int handSlot(float x, float y) {
+        if (Math.abs(y - HAND_Y) > CARD_H / 2) return -1;
+        for (int i = 0; i < HAND; i++) {
+            if (Math.abs(x - cardX(i)) <= CARD_W / 2) return i;
+        }
+        return -1;
     }
 
     static boolean button(float x, float y, int centerY) {
@@ -40,6 +48,11 @@ class Hud {
             for (int i = 0; i < HAND; i++) {
                 Card card = player.hand[i];
                 if (card != null) card(card, cardX(i), HAND_Y, player.canBuy(card) ? blue : MUTED);
+                if (!match.started && match.selected[i]) {
+                    art.shapes.rectangle(cardX(i) - CARD_W / 2, HAND_Y - CARD_H / 2, CARD_W, CARD_H, GOLD, 4);
+                    art.shapes.filledRectangle(cardX(i) - CARD_W / 2, HAND_Y - 13, CARD_W, 26, GOLD);
+                    art.label("REPLACE", cardX(i), HAND_Y, INK, 1);
+                }
             }
             if (player.paid != null) card(player.paid, mouseX, mouseY, blue);
         }
@@ -48,12 +61,12 @@ class Hud {
         } else if (!player.alive()) {
             art.label("South has fallen  /  Spectating", 640, 80, PAPER, 1.4f);
         } else if (!match.started) {
-            button("KEEP  /  Enter", START_Y, GOLD);
-            button("REDRAW  /  " + match.redraws + " left", REDRAW_Y, match.redraws > 0 ? blue : MUTED);
+            button((match.replacements == 0 ? "KEEP" : "REPLACE " + match.replacements) + "  /  Enter", START_Y, GOLD);
+            art.label("Select up to two cards, then start", BUTTON_X, HINT_Y, PAPER, 1);
         } else {
             button(player.route == null ? "HOLDING AT HOME" : "HOLD  /  Sending " + player.route.to,
                 START_Y, blue);
-            art.label("Click a road to send troops", BUTTON_X, REDRAW_Y, PAPER, 1);
+            art.label("Click a road to send troops", BUTTON_X, HINT_Y, PAPER, 1);
         }
     }
 

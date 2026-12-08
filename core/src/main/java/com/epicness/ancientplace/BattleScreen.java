@@ -51,20 +51,18 @@ class BattleScreen extends ScreenAdapter {
                     return true;
                 }
                 if (!match.at(Side.SOUTH).alive()) return true;
+                int slot = Hud.handSlot(mouse.x, mouse.y);
                 if (!match.started) {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) match.start();
-                    else if (Hud.button(mouse.x, mouse.y, Hud.REDRAW_Y)) match.redraw();
+                    else if (slot >= 0) match.toggle(slot);
                 } else {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) {
                         match.at(Side.SOUTH).route = null;
                         return true;
                     }
-                    for (int i = 0; i < Rules.HAND; i++) {
-                        if (Math.abs(mouse.x - Hud.cardX(i)) <= Hud.CARD_W / 2
-                            && Math.abs(mouse.y - Hud.HAND_Y) <= Hud.CARD_H / 2) {
-                            match.at(Side.SOUTH).take(i);
-                            return true;
-                        }
+                    if (slot >= 0) {
+                        match.at(Side.SOUTH).take(slot);
+                        return true;
                     }
                     world.unproject(mouse.set(x, y));
                     for (int i = 0; i < Rules.OFFERS; i++) {

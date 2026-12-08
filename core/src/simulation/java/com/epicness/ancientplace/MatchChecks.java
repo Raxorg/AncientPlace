@@ -47,13 +47,20 @@ public class MatchChecks {
         Match m = new Match(new Random(39), false);
         Faction f = m.at(SOUTH);
         check(f.bag.size() == 25, "preset size");
-        m.redraw();
-        m.redraw();
-        Card first = f.hand[0];
-        m.redraw();
-        check(m.redraws == 0 && f.hand[0] == first, "two mulligans");
+        for (int i = 0; i < f.bag.size(); i++) f.bag.set(i, i < HAND ? Card.BIRD : Card.FISH);
+        for (int i = 0; i < HAND; i++) f.hand[i] = Card.BIRD;
+        m.toggle(0);
+        m.toggle(1);
+        m.toggle(2);
+        check(m.replacements == 2 && !m.selected[2], "selection limit");
+        m.toggle(1);
+        m.toggle(3);
         m.start();
-        first = f.hand[0] = Card.FROG;
+        check(f.hand[0] == Card.FISH && f.hand[3] == Card.FISH && f.hand[1] == Card.BIRD
+            && f.hand[2] == Card.BIRD && f.bag.get(0) == Card.BIRD, "replace selected from outside hand");
+        m.toggle(1);
+        check(!m.selected[1], "opening confirmed once");
+        Card first = f.hand[0] = Card.FROG;
         check(f.take(0) && f.gold == 4 - first.cost && !f.take(1), "pay once on pickup");
         advance(m, CYCLE);
         check(f.hand[0] != null && f.paid == first, "paid across reset");

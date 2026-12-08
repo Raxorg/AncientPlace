@@ -28,10 +28,12 @@ class Faction {
 
     void draw(Random random) {
         // Shuffle entries, keeping duplicates as distinct bag slots.
-        for (int i = 0; i < HAND; i++) {
-            Collections.swap(bag, i, i + random.nextInt(bag.size() - i));
-            hand[i] = bag.get(i);
-        }
+        for (int i = 0; i < HAND; i++) hand[i] = drawEntry(random, i);
+    }
+
+    Card drawEntry(Random random, int i) {
+        Collections.swap(bag, i, i + random.nextInt(bag.size() - i));
+        return bag.get(i);
     }
 
     int capacity() {

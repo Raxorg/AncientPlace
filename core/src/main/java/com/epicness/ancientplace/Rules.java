@@ -5,7 +5,7 @@ final class Rules {
     static final int HZ = 30;
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
-    static final int HAND = 4, REDRAWS = 2;
+    static final int HAND = 4, MAX_REPLACEMENTS = 2;
     static final int TREE_PERIOD = 2;
     static final int SHOP_MIN = 2 * HZ, SHOP_MAX = 5 * HZ;
 

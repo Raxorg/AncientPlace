@@ -14,7 +14,8 @@ class Match {
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     int ticks;
-    int redraws = REDRAWS;
+    final boolean[] selected = new boolean[HAND];
+    int replacements;
     boolean started, finished;
     Faction winner;
 
@@ -31,10 +32,10 @@ class Match {
         shop.refresh(random);
     }
 
-    void redraw() {
-        if (started || redraws == 0) return;
-        at(Side.SOUTH).draw(random);
-        redraws--;
+    void toggle(int slot) {
+        if (started || (!selected[slot] && replacements == MAX_REPLACEMENTS)) return;
+        selected[slot] = !selected[slot];
+        replacements += selected[slot] ? 1 : -1;
     }
 
     Faction at(Side side) {
@@ -51,6 +52,12 @@ class Match {
 
     void start() {
         if (started) return;
+        Faction player = at(Side.SOUTH);
+        // The partial shuffle left all four opening entries at the front of the bag.
+        int next = HAND;
+        for (int i = 0; i < HAND; i++) {
+            if (selected[i]) player.hand[i] = player.drawEntry(random, next++);
+        }
         started = true;
         for (Opponent ai : opponents) ai.plan(this);
     }
