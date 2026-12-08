@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AncientPlace · Game design document</title>
+  <title>Ancient War · Game design document</title>
   <style>
     :root {
       color-scheme: dark;
@@ -62,6 +62,10 @@
     .rows > div { display: grid; grid-template-columns: 25% 1fr; gap: 16px; border-top: 1px solid var(--line); padding: 15px 0 }
     dt { font-weight: 650; color: var(--ink) }
     .sample { color: var(--muted); font-size: .94rem }
+    .table-scroll { overflow-x: auto; margin-top: 16px }
+    table { border-collapse: collapse; width: 100%; font-size: .94rem }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap }
+    th { color: var(--ink) }
     .example { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--ink); font: bold 1.12rem/1.5 var(--mono); margin: 10px 0 }
     .example b { color: var(--green) }
     .example em { font-style: normal; color: var(--red) }
@@ -126,8 +130,8 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.9</div>
-        <h1>AncientPlace</h1>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.10</div>
+        <h1>Ancient War</h1>
         <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
       </header>
@@ -143,11 +147,12 @@
           <li style="--fill:100%"><b>Refill</b>Each new cycle pays 4 gold plus earned income, replaces the four-card hand and refreshes the shared shop. The purchase slot keeps its card. Each surviving castle sends a random creature down its middle road.</li>
         </ol>
         <h3>Place on drop</h3>
-        <p>To start a drag from the hand, pay the listed cost. To start a drag from the purchase slot, use the card’s prepaid placement. Both sources require room. Gray out creatures at or above housing capacity and structures when all building sites are full. Gray out unaffordable hand cards as well.</p>
-        <p>Once a valid drag starts, its placement is committed. On release, the object enters play immediately, even across a cycle reset.</p>
+        <p>Pay when you start dragging a creature or structure from the hand. A purchase slot card is prepaid. Both sources require room. Gray out creatures at or above housing capacity, structures when every site is full, and unaffordable hand cards. Sword payment waits for a valid drop.</p>
+        <p>Once a valid creature or structure drag starts, its placement is committed. On release, the object enters play immediately, even across a cycle reset.</p>
         <dl class="rows">
           <div><dt>Creatures</dt><dd>Each faction’s drop area is <strong>inside its own walls</strong>. Release anywhere outside that area, including on a road, and the creature appears at the nearest valid point inside the area. A paid creature always enters play, even if the base has filled up since payment or the drop takes it over capacity.</dd></div>
           <div><dt>Structures</dt><dd>Snap invalid drops to an available site. Prefer the intended sector. If it is full, preview the nearest available alternative and its road before release so a paid spawner never silently changes lanes.</dd></div>
+          <div><dt>Sword</dt><dd>Release over a living, friendly unarmed stickman to equip it permanently. An invalid release returns the sword to its starting slot and spends no gold. If the hand refilled mid-drag, the returned sword takes its original slot in the new hand.</dd></div>
         </dl>
         <div class="note"><span class="tag">Allowed play · Cards across a reset</span>
           <p>Grab a frog just before the disc fills. Keep holding it as the new hand arrives, then drop it and play all four new cards if you have the gold and space. A tree bought earlier can also wait in the purchase slot until you are ready to place it.</p>
@@ -159,7 +164,7 @@
           <div><dt>Last wall standing</dt><dd>A sole surviving faction wins. If all remaining walls fall at the same time, the match ends in a <strong>draw</strong>, regardless of score.</dd></div>
           <div><dt>At 10 minutes</dt><dd>If several factions survive, the survivor with the highest score wins. A tie for first place ends the match in a <strong>draw</strong>. Neither kind of draw has a tiebreaker.</dd></div>
         </dl>
-        <p>Score each survivor on remaining wall HP, enemy creatures defeated and chests captured. At a crossing, the creature that lands the last hit earns the kill for its faction.</p>
+        <p>Score each survivor on remaining wall HP, enemy creatures defeated and chests captured. The faction that lands the last hit with a creature or tower earns the kill.</p>
         <div class="note">
           <span class="tag">Playtest weights · Score at ten minutes</span>
           <p><strong>1 point per remaining wall HP + 1 per enemy creature defeated + 5 per captured chest.</strong> These points affect the final ranking only. They never repair a wall.</p>
@@ -170,15 +175,15 @@
       <section id="setup">
         <div class="label">02 &nbsp; / &nbsp; Before the match</div>
         <h2>Pick a side and pack the bag</h2>
-        <p>The first playable setup opens at launch. Play Again returns here with the last faction and starting bag selected for editing.</p>
-        <h3>Planned welcome screen</h3>
-        <p>Show the game title over a slowly panning battlefield. Fade <strong>“Press any button”</strong> in and out. A button press takes the player into setup.</p>
+        <p>Play Again returns to setup with the last faction and starting bag selected for editing.</p>
+        <h3>Welcome screen</h3>
+        <p>Ancient War opens over a slowly panning battlefield with a gently pulsing <strong>“Press any button”</strong> prompt. A keyboard press, mouse click or touch opens setup. The opening input is consumed before setup accepts selections.</p>
         <h3>Faction choice</h3>
         <p>Choose your starting compass point and color. The AI controls the other three factions.</p>
         <p class="sample"><span style="color:var(--red)">North / Red</span> · <span style="color:var(--green)">West / Green</span> · <span style="color:var(--blue)">South / Blue</span> · <span style="color:var(--gold)">East / Yellow</span></p>
         <p>Later milestones will add five optional exclusive cards per faction and unlock custom hues after the first win. Saturation and value stay fixed. The player’s hue may match or closely resemble a rival’s.</p>
         <h3>Bag building</h3>
-        <p>The bag starts <strong>empty</strong>. Fill all <strong>25 slots</strong> with birds, fish, frogs, houses and trees, or load the balanced preset of 6 birds, 6 fish, 7 frogs, 2 houses and 4 trees. The setup shows individual counts and allows any mix, including 25 copies of one card. Start becomes available when the bag is full.</p>
+        <p>The bag starts <strong>empty</strong>. Fill all <strong>25 slots</strong> with any mix of the 13 implemented cards, or load the balanced preset of 6 birds, 6 fish, 7 frogs, 2 houses and 4 trees. Setup shows each card’s sprite, cost, role and count. Any mix is legal, including 25 copies of one card. Start becomes available when the bag is full.</p>
         <p>Draw four random entries from the original 25 plus purchased cards whose first placement succeeded. Each entry can appear only once per hand. To draw two frogs together, pack at least two frogs. The next draw uses the full bag again, so even the entire previous hand can recur. Playing a normal hand card leaves future odds unchanged.</p>
         <h3>Opening mulligan</h3>
         <p>Select <strong>zero, one or two cards</strong> from the opening hand and confirm once. Keep the unselected cards. Draw each replacement from a different one of the <strong>21 bag entries outside the opening hand</strong>. Another copy of the same card can appear. All 25 original entries return to the pool for the next cycle.</p>
@@ -197,11 +202,26 @@
         <p>At the fallen base, each creature takes a road to a surviving rival. If two roads qualify, the creature chooses one at random. If only one qualifies, it takes that road. For example, when North falls, troops arriving from South choose between West and East if both still stand.</p>
         <h3>Direct creature cards</h3>
         <p>Hover to highlight a road, then click to send troops there or use Hold to keep them home. Changes affect future departures from this group only. Neither order overrides a <a href="#sectors">spawner’s permanent road</a> or the castle’s automatic recruits.</p>
-        <p>Place the four bases equally far from the market along the compass axes, forming a square rotated 45 degrees. Use symmetric gate-to-gate roads. The four adjacent routes are shorter than either opposite route, and the two opposite routes use matching quarter-turned bypasses around the <a href="#market">market’s circular boundary</a>. Chest sites remain at the adjacent route midpoints.</p>
+        <p>The four bases are equally far from the market along the compass axes and form a square rotated 45 degrees. Every gate-to-gate road is <strong>1.5× its Milestone 4 length</strong>. The adjacent routes remain shorter than the opposite routes. The middle lanes retain matching quarter-turned bypasses around the <a href="#market">market’s circular boundary</a>. Gates, road previews and chest midpoints follow the scaled geometry. Existing creature speeds are unchanged.</p>
         <h3>Interceptions and crossings</h3>
-        <p>Birds, fish and frogs each have <strong>24 HP</strong>, double the previous 12 HP. Walls stay at 100 HP. Each creature has its own movement speed and attack cooldown. Enemies can intercept each other on a road or fight where roads cross. Creatures target the closest enemy first and must clear enemies blocking their path before advancing. Opposing waves on the same road cannot walk through each other.</p>
+        <p>Birds, fish and frogs have <strong>24 HP</strong> each. Walls have 100 HP. Road troops spot enemy marchers within <strong>112 world units</strong> and keep moving on their route until the enemy is within the existing <strong>32-unit melee reach</strong>. Enemies already in reach take priority. Opposing waves stop to fight when they meet. Held defenders still guard all their castle gates regardless of where they were placed inside the base.</p>
         <p><strong>One against one.</strong> Birds beat fish, fish beat frogs, and frogs beat birds.</p>
         <p><strong>Two against one.</strong> Two frogs can overwhelm a fish, two fish can overwhelm a bird, and two birds can overwhelm a frog. Balance other encounters through playtesting.</p>
+        <h3>New combatants · Provisional values</h3>
+        <p>Speed is in world units per second. Cooldowns are in ticks at 30 ticks per second. A creature deals its listed wall damage after four siege swings.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Card</th><th>Gold</th><th>HP</th><th>Speed</th><th>Melee damage</th><th>Cooldown</th><th>Wall damage</th><th>Role</th></tr></thead>
+            <tbody>
+              <tr><th>Stickman</th><td>1</td><td>18</td><td>50</td><td>3</td><td>30</td><td>1</td><td>Idle until armed</td></tr>
+              <tr><th>Horse</th><td>3</td><td>18</td><td>94</td><td>3</td><td>25</td><td>2</td><td>Fast cavalry for crossings and chests</td></tr>
+              <tr><th>Cannon</th><td>4</td><td>14</td><td>28</td><td>2</td><td>40</td><td>9</td><td>Slow siege with weak melee</td></tr>
+              <tr><th>Golem</th><td>4</td><td>54</td><td>30</td><td>3</td><td>34</td><td>2</td><td>Durable frontline</td></tr>
+              <tr><th>Dragon</th><td>6</td><td>40</td><td>55</td><td>7</td><td>30</td><td>7</td><td>Heavy damage to creatures and walls</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sample">The stickman’s movement and attack values apply after equipping a sword.</p>
         <h3>Defend a chest on the march</h3>
         <p>At the end of <strong>every third cycle</strong> (3, 6, 9 and so on), check the midpoint of each of the four diagonal roads at once. Place one chest at each empty midpoint, for up to four new chests. The first wave arrives after 72 seconds of play. Tune the three-cycle interval if balance requires it.</p>
         <p>If a chest is still there, skip that spawn. The existing chest keeps its capture progress and the missed spawn is lost. For example, if one chest remains at the end of cycle 6, only the other three roads get new chests.</p>
@@ -214,7 +234,7 @@
         </dl>
         <p class="sample">Playtest values · Claim after <strong>7 seconds</strong> of capture progress. A capture pays <strong>2 gold</strong> and adds <strong>5 score points</strong>.</p>
         <h3>Rival habits</h3>
-        <p>When the AI controls <strong>West / Green</strong>, it starts with a frog bag and prefers frogs for troop play, even against a fish-heavy bag. It can buy and play buildings from the market under the same rules as its rivals. A human playing Green can build any legal bag.</p>
+        <p>When the AI controls <strong>West / Green</strong>, it starts with a frog bag and prefers frogs for troop play, even against a fish-heavy bag. It can buy and deploy market cards under the same rules as its rivals. A human playing Green can build any legal bag. An AI with a sword equips a friendly unarmed stickman when it has one.</p>
         <p>These proposed tactical habits can coexist with a faction’s creature preference. A Green raider, for example, sends frogs early.</p>
         <dl class="rows">
           <div><dt>Raider</dt><dd>Sends cheap combatants early. Looks for a rival that spent its opening on expensive cards.</dd></div>
@@ -241,6 +261,8 @@
           <div><dt>Birds, fish &amp; frogs</dt><dd>The opening combatants. Watch the size and mix of an incoming wave before choosing a <a href="#roads">counter</a>.</dd></div>
           <div><dt>Housing</dt><dd>The base provides <strong>5 housing</strong> with no starting house. Each house adds <strong>3</strong>. Every living creature uses one slot until it dies, including idle stickmen, miners and troops marching or fighting away from home.</dd></div>
           <div><dt>Tree</dt><dd>Each tree produces <strong>one bird every two cycles</strong> for its sector’s road. Waiting birds keep that destination. If housing is full when a bird is due, the tree waits and releases that bird as soon as space opens, even mid-cycle. Waiting time earns no progress toward the next bird. No extra birds accumulate.</dd></div>
+          <div><dt>Tower · 3 gold</dt><dd>Occupies one site. It hits the nearest enemy creature within <strong>125 world units</strong> for <strong>3 damage</strong> with a <strong>1-second cooldown</strong>. Its faction earns credit for kills. A defeated faction’s towers stop firing.</dd></div>
+          <div><dt>Windmill · 2 gold</dt><dd>Occupies one site and adds <strong>1 gold</strong> to each subsequent cycle’s income. The economy HUD shows the bonus and the total payout at reset.</dd></div>
         </dl>
         <p>Show a production bar over each castle and tree. A castle’s bar follows the cycle clock. A tree’s bar tracks its own timer and stays full while a ready bird waits for housing.</p>
         <div class="note">
@@ -251,14 +273,14 @@
           <p>A creature whose drag began before housing filled still enters play on drop. At or above capacity, block new creature drags and keep due birds waiting.</p>
         </div>
         <h3 id="market">Income and the clockwork market</h3>
-        <p>Start with <strong>4 gold</strong> and collect <strong>4 gold in base income per cycle</strong>, plus any income from workers. Each time the market’s gears complete a turn, all four factions receive their income and new hands, and the shared shop restocks.</p>
+        <p>Start with <strong>4 gold</strong> and collect <strong>4 gold in base income per cycle</strong>, plus windmill income. Each time the market’s gears complete a turn, surviving factions receive their income and new hands, and the shared shop restocks.</p>
         <p>Place the indestructible shop at the exact center of the map. Arrange <strong>four offers</strong> around it, one above, one below, one left and one right. Show prices directly on the map without a click or separate screen. Keep draw odds hidden.</p>
         <p>Enclose the shop and all four cards in a single circular area that creatures cannot enter. Keep the entire area blocked even when an offer sells, so paths stay clear of the shop and its cards.</p>
-        <p>Stock the four offers from eligible implemented cards, currently houses and trees. The same card can appear more than once.</p>
+        <p>Stock the four offers from houses, trees, stickmen, horses, cannons, golems, dragons, towers and windmills. Repeats are allowed. Birds, fish, frogs and swords are available through bag building.</p>
         <p>Click an offer to pay immediately and move the card to your faction’s one <strong>purchase slot</strong>, separate from the four-card hand. The human player sees the card fly from the stall into that slot. A faction can buy if it can afford the offer and its slot is empty. A full slot blocks payment and leaves the offer available.</p>
-        <p>Drag the purchased card from its slot for a free first placement. Check housing and building space when the drag begins. If blocked, keep the paid card in the slot, including across cycle resets. A successful drop empties the slot and adds exactly one copy to the bag. Future draws put that copy in the regular hand at its usual play cost. AI factions use the same checks.</p>
+        <p>Drag the purchased card from its slot for a free first placement. Check housing and building space when the drag begins. If blocked, keep the paid card in the slot, including across cycle resets. A successful drop empties the slot and adds exactly one copy to the bag. A sword in a purchase slot follows the same rule and enters the bag after a successful equip. Future draws put the added copy in the regular hand at its usual play cost. AI factions use the same checks.</p>
         <h3>Who gets the offer?</h3>
-        <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the stall marks the offer sold in the buyer’s color. The offer stays claimed through the transfer animation and until restock.</p>
+        <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the stall marks the offer sold in the buyer’s color until restock. For an AI purchase, a visual copy flies toward the buyer’s base and fades out. Claiming and placing the card use the normal rules while the visual finishes independently of restock.</p>
         <dl class="rows">
           <div><dt>Fresh stock</dt><dd>At the start of every cycle, the shop refreshes and each AI rolls its own hidden delay of <strong>4 to 7 seconds</strong>. The human can buy immediately. Each AI can buy remaining offers once its delay expires. In the opening cycle, the delays start when the player confirms the opening hand.</dd></div>
           <div><dt>Purchase ties</dt><dd>If the human and one or more eligible AIs try to buy the same offer at the same instant, the <strong>human wins</strong>. If only AIs tie, choose one of them at random. Only the winner pays and receives the card.</dd></div>
@@ -266,14 +288,15 @@
       </section>
 
       <section id="tools">
-        <div class="label">05 &nbsp; / &nbsp; Creatures &amp; tools · Planned</div>
-        <h2>Who gave the dragon a pickaxe?</h2>
-        <p><strong>Tool assignments are permanent.</strong> Once you give a creature a tool, you cannot take it back or pass it to another creature. Let players discover bad combinations through play. Give no warning or reaction preview before they commit.</p>
+        <div class="label">05 &nbsp; / &nbsp; Creatures &amp; tools</div>
+        <h2>Arm a stickman</h2>
+        <p>A stickman idles inside its base and occupies one housing slot. Drop a <strong>1-gold sword</strong> within <strong>36 world units</strong> of a friendly unarmed stickman to arm the closest valid target. The sword stays visible on the unit and the assignment is permanent. The armed stickman follows the current Hold or direct road order and still occupies one housing slot.</p>
+        <h3>Planned tools and mining</h3>
         <dl class="rows">
-          <div><dt>Stickman</dt><dd>Without a tool, a stickman stays idle at the base. A sword sends it to fight. A pickaxe puts it to work mining a nearby resource, with income paid at the reset. A stickman uses one housing slot in every role, wherever it goes.</dd></div>
+          <div><dt>Stickman</dt><dd>A future pickaxe puts a stickman to work mining a nearby resource, with income paid at reset. The worker still uses one housing slot.</dd></div>
           <div><dt>Dragon</dt><dd>It accepts the pickaxe and hates the job. Like any creature with an unsuitable tool, it gains frustration every cycle, even when idle. Frustration never decreases. As it rises, so does the chance of seppuku.</dd></div>
         </dl>
-        <h3 id="discovery">Seppuku codex</h3>
+        <h3 id="discovery">Planned seppuku codex</h3>
         <p>Each unsuitable creature–tool pairing has one entry. Only a creature the player controls can unlock it. The first time that pairing leads to seppuku from frustration, show the discovery even if the creature started offscreen.</p>
         <dl class="rows">
           <div><dt>Focus</dt><dd>Pause the match and its clocks. Pan and zoom the camera to frame the creature.</dd></div>
@@ -289,6 +312,7 @@
         <div class="label">06 &nbsp; / &nbsp; Look &amp; motion</div>
         <h2>Let the outlines do the work</h2>
         <p>Use a black ground so faction-colored sprite outlines carry the scene. A few tufts of grass, pebbles and subtle changes in texture can describe the land. Keep the roads wide enough for horses, cannons, golems and dragons to look at home on them.</p>
+        <p>Use locally bundled Barlow Regular for interface labels and prices, and Barlow Bold for titles and headings. Cards and battlefield objects share the original atlas sprites.</p>
         <h3>Camera and controls</h3>
         <dl class="rows">
           <div><dt>Pan</dt><dd>Hold the right mouse button and drag, or use WASD or the arrow keys.</dd></div>
@@ -299,9 +323,9 @@
         <p>Use the <strong>ancientMachine</strong> sprite from <code>assets/game.atlas</code> as the market’s centerpiece. Turn a toothed rim around it in step with the HUD disc. At the reset, let the teeth click into place with a short mechanical clunk as the four offers flip and the income counter rises. Keep the sound audible when the camera is back at the base.</p>
         <h3>Movement between decisions</h3>
         <p>Use tweens instead of sprite sheets. Take inspiration from <cite>Hero’s Hour</cite> for the energy of a crowded fight. Frogs hop in short arcs and birds bob in flight. Fish flop like fish out of water, bending, flicking their tails and landing on their sides before the next lurch. Try a quick recoil on impact. Pivot the equipped pickaxe into the nearby resource and back.</p>
-        <h3>Every third dragon</h3>
+        <h3>Planned Easter egg · Every third dragon</h3>
         <p>Count dragon spawns across <strong>all four factions in one match</strong>. Give the third, sixth, ninth and every subsequent third dragon a goofy face with its tongue hanging out, regardless of owner. Borrow the expression of the derpy head in the three-headed dragon meme. This is the libGDX jam Easter egg chosen from the clue hidden in the previous jam’s review video.</p>
-        <p class="sample">Atlas check · The machine, chest, stickman and sword are in the atlas. A separate pickaxe sprite is still needed.</p>
+        <p class="sample">The pickaxe still needs an atlas sprite.</p>
       </section>
 
       <section id="references">
@@ -309,15 +333,15 @@
         <h2>References</h2>
         <p class="sample">These earlier concepts show the art direction. Use the semicircular bases, three building sectors, four-offer market and cycle rules above for gameplay.</p>
         <figure>
-          <h3>01 &nbsp; AncientPlace · Battlefield overview</h3>
-          <button type="button" class="plate" aria-label="Enlarge the AncientPlace gameplay concept">
+          <h3>01 &nbsp; Ancient War · Battlefield overview</h3>
+          <button type="button" class="plate" aria-label="Enlarge the Ancient War gameplay concept">
             <img alt="Four outlined castles linked by broad roads around a market, with a solid timer, housing, resources, a hold control and four cards." src="ancientplace-gameplay.png">
             <span class="zoom">↗ Enlarge</span>
           </button>
           <figcaption>Generated gameplay concept based on the project’s outlined sprites. Follow the blue arrows from the southern base, then compare the hand with the smaller offers by the stall. Prices, shop stock, road layout and HUD positions are illustrative.</figcaption>
         </figure>
         <figure>
-          <h3>02 &nbsp; AncientPlace · The southern base</h3>
+          <h3>02 &nbsp; Ancient War · The southern base</h3>
           <button type="button" class="plate" aria-label="Enlarge the southern base gameplay concept">
             <img loading="lazy" alt="Blue frogs and birds advance toward a red dragon near the clockwork shop. A stickman mines beside the southern gate while a chest waits on the right road." src="ancientplace-atlas-gameplay.png">
             <span class="zoom">↗ Enlarge</span>
@@ -342,9 +366,11 @@
         <p>The game uses the named sprite atlas, expanded battlefield, curved market bypasses and four synchronized offers. The opening mulligan replaces up to two selected cards once. Housing counts living troops across the map. Blocked trees wait and release together. The disc announces diagonal chest waves every third cycle.</p>
         <h3>Milestone 3 · Complete</h3>
         <p>Three sectors replaced the fixed building sites. Trees send birds down their sector’s road, creature health is 24 HP, and castles recruit on the middle lane. Surviving troops keep marching through fallen bases.</p>
-        <h3>Milestone 4 · Playable setup and match changes</h3>
+        <h3>Milestone 4 · Complete</h3>
         <p>Choose any compass faction and build a starting bag before the mulligan. The shop delivers cards into a persistent purchase slot. The opening camera move, production bars and chest point breakdown provide match feedback. The battlefield uses a square compass layout.</p>
-        <p class="sample">Still deferred · Welcome screen, faction exclusives, custom hues, tools, mining, discoveries, the codex and the dragon Easter egg.</p>
+        <h3>Milestone 5 · Ancient War</h3>
+        <p>The welcome screen leads to the expanded bag editor. The new cards add sword equipment, cavalry, siege, frontline troops, towers and windmill income. Longer roads, earlier enemy detection and visible AI purchases carry through to the match.</p>
+        <p class="sample">Still deferred · Faction exclusives, custom hues, broader tool compatibility, mining, discoveries, the codex and the dragon Easter egg.</p>
         <div class="note">
           <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
           <p><strong>Count the easy kills.</strong> Five frogs are worth as much as a chest. Compare defending the gate, hunting Green and joining fights late at crossings. Track how often fast attackers steal the last hit. If they dominate, try lower damage per hit for fast attackers than for slow ones and compare scores again.</p>
