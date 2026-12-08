@@ -23,10 +23,14 @@ class Combat {
         }
         fighters.addAll(marching);
         // Acquire from one snapshot, so movement and lethal hits never give first-mover immunity.
-        for (Creature unit : fighters) unit.target = closest(unit);
+        for (Creature unit : fighters) {
+            unit.target = closest(unit);
+            unit.engaged = unit.target != null && (unit.road == null || unit.target.road == null
+                || unit.distanceSquared(unit.target.x, unit.target.y) <= REACH * REACH);
+        }
         for (Creature unit : fighters) {
             if (unit.cooldown > 0) unit.cooldown--;
-            if (unit.target != null) {
+            if (unit.engaged) {
                 if (unit.cooldown == 0) unit.hit();
             } else if (unit.road != null) {
                 unit.advance(match.at(unit.road.to));
@@ -66,15 +70,16 @@ class Combat {
         float best = Float.MAX_VALUE;
         for (Creature other : fighters) {
             if (other.owner == unit.owner) continue;
-            float dx = unit.x - other.x, dy = unit.y - other.y;
-            float distance = dx * dx + dy * dy;
-            if (distance >= best) continue;
+            float distance = unit.distanceSquared(other.x, other.y);
             // A garrison guards all gates, independent of the exact drop position.
             if (unit.road == null) {
                 if (!other.atWall(unit.owner.side)) continue;
             } else if (other.road == null) {
                 if (!unit.atWall(other.owner.side)) continue;
-            } else if (distance > REACH * REACH) continue;
+            } else if (distance > DETECTION * DETECTION) continue;
+            // An enemy already within striking range takes priority over a distant target.
+            if (unit.road != null && other.road != null && distance > REACH * REACH) distance += DETECTION * DETECTION;
+            if (distance >= best) continue;
             nearest = other;
             best = distance;
         }

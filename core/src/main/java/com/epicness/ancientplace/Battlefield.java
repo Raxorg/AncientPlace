@@ -9,17 +9,18 @@ import java.util.Random;
 
 import static com.epicness.ancientplace.Art.*;
 import static com.epicness.ancientplace.Rules.BASE_RADIUS;
+import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class Battlefield {
-    static final int OFFER_WIDTH = 104, OFFER_HEIGHT = 120;
+    static final float OFFER_WIDTH = 104 * MAP_SCALE, OFFER_HEIGHT = 120 * MAP_SCALE;
     private float scale;
 
     static int offerX(int index) {
-        return index == 0 ? -140 : index == 1 ? 140 : 0;
+        return index == 0 ? (int)(-140 * MAP_SCALE) : index == 1 ? (int)(140 * MAP_SCALE) : 0;
     }
 
     static int offerY(int index) {
-        return index == 2 ? 140 : index == 3 ? -140 : 0;
+        return index == 2 ? (int)(140 * MAP_SCALE) : index == 3 ? (int)(-140 * MAP_SCALE) : 0;
     }
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
         GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a"), SELECTED = Color.valueOf("463619");
@@ -46,7 +47,8 @@ class Battlefield {
         scale = Math.max(1, zoom);
         terrain.setSeed(39);
         for (int i = 0; i < 670; i++) {
-            float x = terrain.nextInt(2100) - 1050, y = terrain.nextInt(2100) - 1050;
+            float x = (terrain.nextInt(2100) - 1050) * MAP_SCALE;
+            float y = (terrain.nextInt(2100) - 1050) * MAP_SCALE;
             if (i % 4 == 0) {
                 shapes.line(x, y, x - 6, y + 10, GRASS, 3);
                 shapes.line(x + 4, y, x + 8, y + 14, GRASS, 3);
@@ -131,8 +133,8 @@ class Battlefield {
         shapes.filledCircle(0, 0, Rules.MARKET_RADIUS, INK);
         shapes.setColor(GOLD);
         shapes.circle(0, 0, Rules.MARKET_RADIUS, 3);
-        art.gear(0, 0, 66, match.cycleFraction());
-        art.icon(art.clock, 0, 0, 83, GOLD);
+        art.gear(0, 0, 66 * MAP_SCALE, match.cycleFraction());
+        art.icon(art.clock, 0, 0, 83 * MAP_SCALE, GOLD);
         if (uiOpacity <= 0) return;
         art.opacity = uiOpacity;
         float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
@@ -145,8 +147,8 @@ class Battlefield {
             Color tint = buyer != null ? color(buyer.side)
                 : match.started && !match.finished && player.canBuy(card) ? GOLD : MUTED;
             art.panel(x, y, Math.max(5, OFFER_WIDTH * flip), OFFER_HEIGHT, tint, 1.6f * scale);
-            art.icon(art.sprite(card), x, y + 16, 68, tint, flip);
-            if (flip > .75f) art.label(buyer != null ? "SOLD" : card.cost + " G", x, y - 37, tint, 2);
+            art.icon(art.sprite(card), x, y + 16 * MAP_SCALE, 68 * MAP_SCALE, tint, flip);
+            if (flip > .75f) art.label(buyer != null ? "SOLD" : card.cost + " G", x, y - 37 * MAP_SCALE, tint, 2 * MAP_SCALE);
         }
         art.opacity = 1;
     }
@@ -161,7 +163,7 @@ class Battlefield {
     }
 
     private void drawUnit(Creature unit, int ticks) {
-        float bounce = unit.target == null && unit.road != null && unit.distance < unit.road.length
+        float bounce = !unit.engaged && unit.road != null && unit.distance < unit.road.length
             ? (float)Math.abs(Math.sin(ticks * .2f)) * (unit.type == Card.FROG ? 6 : 3) : 0;
         Color tint = color(unit.owner.side);
         float y = unit.y + bounce;
@@ -213,10 +215,10 @@ class Battlefield {
                     side.y + BASE_RADIUS * MathUtils.sin(post) - 7, 14, 14, highlight ? GOLD : tint);
             }
         }
-        shapes.filledCircle(side.x, side.y, 55, INK);
-        art.icon(art.castle, side.x, side.y, 102, tint);
+        shapes.filledCircle(side.x, side.y, 55 * MAP_SCALE, INK);
+        art.icon(art.castle, side.x, side.y, 102 * MAP_SCALE, tint);
         for (Site site : faction.sites) {
-            if (site.type != null) art.icon(art.sprite(site.type), site.x, site.y, 52, tint);
+            if (site.type != null) art.icon(art.sprite(site.type), site.x, site.y, 52 * MAP_SCALE, tint);
             else if (faction.alive()) {
                 shapes.setColor(preview == null ? BORDER : tint);
                 shapes.circle(site.x, site.y, preview == null ? 9 : 22, 1.2f * scale);
@@ -229,12 +231,12 @@ class Battlefield {
         Side side = faction.side;
         Color tint = faction.alive() ? color(side) : STONE;
         if (faction.alive()) {
-            productionBar(side.x, side.y + 62, 66, cycleProgress, tint);
+            productionBar(side.x, side.y + 62 * MAP_SCALE, 66 * MAP_SCALE, cycleProgress, tint);
             for (Site site : faction.sites) {
-                if (site.type == Card.TREE) productionBar(site.x, site.y + 36, 42, site.productionProgress(), tint);
+                if (site.type == Card.TREE) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);
             }
         }
-        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 + 12 * scale);
+        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 * MAP_SCALE + 12 * scale);
         art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, scale);
     }
 

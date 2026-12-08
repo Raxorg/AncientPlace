@@ -15,10 +15,11 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import java.util.Random;
 
 import static com.badlogic.gdx.Input.Keys.*;
+import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class BattleScreen extends ScreenAdapter {
-    private static final float OVERVIEW = 2.78f;
-    private static final float OPEN_Y = -190, BASE_ZOOM = 1.12f;
+    private static final float OVERVIEW = 2.78f * MAP_SCALE;
+    private static final float OPEN_Y = -190 * MAP_SCALE, BASE_ZOOM = 1.12f * MAP_SCALE;
     private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f, DELIVERY = .48f;
     private final Art art = new Art();
     private final Sound clunk = Gdx.audio.newSound(Gdx.files.internal("market-clunk.wav"));
@@ -153,8 +154,8 @@ class BattleScreen extends ScreenAdapter {
         introTime = introTime < 0 ? 0 : introTime + delta;
         float move = Interpolation.smooth.apply(Math.min(1, introTime / CAMERA_MOVE));
         Side side = match.player.side;
-        camera.position.set(move * (side.x + side.forwardX * 135),
-            MathUtils.lerp(OPEN_Y, side.y + side.forwardY * 135, move), 0);
+        camera.position.set(move * (side.x + side.forwardX * 135 * MAP_SCALE),
+            MathUtils.lerp(OPEN_Y, side.y + side.forwardY * 135 * MAP_SCALE, move), 0);
         camera.zoom = MathUtils.lerp(OVERVIEW, BASE_ZOOM, move);
     }
 
@@ -185,7 +186,7 @@ class BattleScreen extends ScreenAdapter {
         if (keys.isKeyPressed(Q)) zoom(delta);
         if (keys.isKeyPressed(E)) zoom(-delta);
         if (keys.isKeyJustPressed(SPACE)) overview();
-        int limit = Rules.BASE_DISTANCE + 150;
+        float limit = Rules.BASE_DISTANCE + 150 * MAP_SCALE;
         camera.position.x = MathUtils.clamp(camera.position.x, -limit, limit);
         camera.position.y = MathUtils.clamp(camera.position.y, -limit, limit);
     }

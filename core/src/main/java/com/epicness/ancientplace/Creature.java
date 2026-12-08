@@ -11,6 +11,12 @@ class Creature {
     float distance;
     private float entryX, entryY, crossingLength;
     Creature target;
+    boolean engaged;
+
+    float distanceSquared(float px, float py) {
+        float dx = x - px, dy = y - py;
+        return dx * dx + dy * dy;
+    }
 
     void leave(Road route) {
         road = route;

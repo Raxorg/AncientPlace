@@ -13,10 +13,13 @@ class Road {
             // Both middle lanes use the same bypass. Opposing traffic follows it in reverse.
             boolean vertical = from.x == 0;
             int direction = vertical ? from.forwardY : from.forwardX;
-            int gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
+            float gate = (Rules.BASE_DISTANCE - Rules.BASE_RADIUS) / Rules.MAP_SCALE;
             float[] across = {0, 120, 215, 269, 269, 215, 120, 0};
             float[] along = {-gate, -325, -240, -128, 128, 240, 325, gate};
-            for (int i = 0; i < along.length; i++) along[i] *= direction;
+            for (int i = 0; i < across.length; i++) {
+                across[i] *= Rules.MAP_SCALE;
+                along[i] *= Rules.MAP_SCALE * direction;
+            }
             xs = vertical ? across : along;
             ys = vertical ? along : across;
         } else {

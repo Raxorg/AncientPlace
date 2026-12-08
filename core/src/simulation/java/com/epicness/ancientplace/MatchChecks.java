@@ -77,7 +77,7 @@ public class MatchChecks {
         f.place(999, 999);
         Creature last = f.home.get(f.capacity());
         check(Math.abs(Math.hypot(last.x, last.y - SOUTH.y) - BASE_RADIUS) < .01, "clamp to arc");
-        Creature behind = new Creature(f, Card.FISH, 40, -999);
+        Creature behind = new Creature(f, Card.FISH, 40, SOUTH.y - 100);
         check(behind.x == 40 && behind.y == SOUTH.y, "clamp to straight edge");
         check(!f.canTake(Card.FISH) && f.bag.size() == BAG_SIZE, "overflow blocks future hand plays");
     }
@@ -260,7 +260,7 @@ public class MatchChecks {
         m.at(WEST).incoming = WALL;
         m.step();
         check(m.combat.marching.size() == 1, "troops vanish on defeat");
-        advance(m, 11 * HZ);
+        advance(m, 15 * HZ);
         check(m.at(NORTH).hp < WALL, "advance and siege");
     }
 
@@ -275,9 +275,9 @@ public class MatchChecks {
             "immediate onward choice");
         check(late.road.from == SOUTH && late.distance > .9f * late.road.length, "finish approach");
         m.at(WEST).incoming = WALL;
-        advance(m, 3 * HZ);
+        advance(m, 4 * HZ);
         check(late.road.from == NORTH && late.road.to == EAST && late.distance < 0, "only living rival");
-        advance(m, 6 * HZ);
+        advance(m, 9 * HZ);
         check(late.distance > 0 && late.owner.home.isEmpty(), "cross ruins without returning");
         m.ticks = CYCLE - 1;
         m.step();
