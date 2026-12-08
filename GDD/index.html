@@ -128,7 +128,7 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.4</div>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.5</div>
         <h1>AncientPlace</h1>
         <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
@@ -147,7 +147,7 @@
         <p>Hand and shop cards use the same checks. Gray out cards the buyer cannot afford. Also gray out creatures when the base is at or above capacity and structures when there is no room for them. A blocked card cannot be dragged.</p>
         <p>Pay the listed resources when the drag starts. There is no cancellation. On release, the card loses its frame and the object enters play immediately.</p>
         <dl class="rows">
-          <div><dt>Creatures</dt><dd>Drop inside the designated area or release outside it to use the nearest valid point inside. The area’s boundaries are still open. A paid creature always enters play, even if the base has filled up since payment or the drop takes it over capacity.</dd></div>
+          <div><dt>Creatures</dt><dd>Each faction’s drop area is <strong>inside its own walls</strong>. Release anywhere outside that area, including on a road, and the creature appears at the nearest valid point inside the area. A paid creature always enters play, even if the base has filled up since payment or the drop takes it over capacity.</dd></div>
           <div><dt>Structures</dt><dd>If the requested spot is occupied or invalid, the game finds an available spot in the base for the structure.</dd></div>
         </dl>
         <div class="note"><span class="tag">Allowed play · Five cards across a reset</span>
@@ -155,8 +155,12 @@
         </div>
         <p><strong>The decision to watch.</strong> A chest just appeared on the west road. Do you send your frogs after it, keep them home against an incoming push, or spend this cycle building up bird production?</p>
         <h3>Walls and victory</h3>
-        <p>Each wall starts with <strong>100 HP</strong>. Wall damage varies by attacking creature. At <strong>0 HP</strong> the faction is defeated and all its troops vanish, even on distant roads. The last faction standing wins.</p>
-        <p>If several factions survive to <strong>10 minutes</strong>, the highest score among survivors wins. Count remaining wall HP, enemy creatures defeated and chests captured. At a crossing, the creature that lands the last hit earns the kill for its faction.</p>
+        <p>Each wall starts with <strong>100 HP</strong>. Wall damage varies by attacking creature. Resolve simultaneous hits on walls together. At <strong>0 HP</strong> the faction is defeated and all its troops vanish, even on distant roads.</p>
+        <dl class="rows">
+          <div><dt>Last wall standing</dt><dd>A sole surviving faction wins. If all remaining walls fall at the same time, the match ends in a <strong>draw</strong>, regardless of score.</dd></div>
+          <div><dt>At 10 minutes</dt><dd>If several factions survive, the survivor with the highest score wins. A tie for first place ends the match in a <strong>draw</strong>. Neither kind of draw has a tiebreaker.</dd></div>
+        </dl>
+        <p>Score each survivor on remaining wall HP, enemy creatures defeated and chests captured. At a crossing, the creature that lands the last hit earns the kill for its faction.</p>
         <div class="note">
           <span class="tag">Playtest weights · Score at ten minutes</span>
           <p><strong>1 point per remaining wall HP + 1 per enemy creature defeated + 5 per captured chest.</strong> These points affect the final ranking only. They never repair a wall.</p>
@@ -228,8 +232,8 @@
         <h3>Who gets the offer?</h3>
         <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the card takes the buyer’s faction color and becomes unavailable to everyone else, even while the buyer is still dragging it.</p>
         <dl class="rows">
-          <div><dt>First 4 seconds</dt><dd>Fresh stock appears at the start of each cycle. Only the human player can buy during the first four seconds. The grace period is invisible. At match start, count from the end of the mulligans.</dd></div>
-          <div><dt>Rest of the cycle</dt><dd>All factions can buy remaining offers. If multiple AI factions try to take the same offer at once, randomly choose one of them to buy it. Only the winner pays and receives the card.</dd></div>
+          <div><dt>Fresh stock</dt><dd>At the start of every cycle, the shop refreshes and each AI rolls its own hidden delay of <strong>2 to 5 seconds</strong>. The human can buy immediately. Each AI can buy remaining offers once its delay expires. In the opening cycle, the delays start when mulligans end.</dd></div>
+          <div><dt>Purchase ties</dt><dd>If the human and one or more eligible AIs try to buy the same offer at the same instant, the <strong>human wins</strong>. If only AIs tie, choose one of them at random. Only the winner pays and receives the card.</dd></div>
         </dl>
       </section>
 
@@ -298,21 +302,15 @@
       <section id="questions">
         <div class="label">08 &nbsp; / &nbsp; Design review</div>
         <h2>Open questions</h2>
-        <h3>Rules still to settle</h3>
-        <ol class="questions">
-          <li><strong>Where can creatures enter play?</strong>Choose the drop area later. If it extends onto roads, check whether a player can drop behind a blocking wave or instantly establish coverage beyond a chest.</li>
-          <li><strong>What ends in a draw?</strong>How should tied leaders at ten minutes or the last walls falling together be handled?</li>
-          <li><strong>Who wins a simultaneous human and AI purchase?</strong>Once the grace period ends, what breaks a tie if both try to buy the same offer at exactly the same time?</li>
-        </ol>
         <div class="note">
           <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
           <p><strong>Count the easy kills.</strong> Five frogs are worth as much as a chest. Compare defending the gate, hunting Green and joining fights late at crossings. Fast attackers may collect the last hits while another faction does most of the damage.</p>
-          <p><strong>Watch the shop at each reset.</strong> Can the player buy up the best offers before the AI gets a turn? Compare a player already watching the stall with one who has to pan back from a fight. Check how often cheap offers rescue an all-dragon opening.</p>
+          <p><strong>Watch the shop at each reset.</strong> With three AIs, the shortest delay determines how long the human has the shop to themselves. Compare how often players secure a contested offer when watching the stall versus panning back from a fight. Check how often cheap offers rescue an all-dragon opening.</p>
           <p><strong>Follow the first chest.</strong> It grants both points and spending power. Track whether its gold lets the leader buy the next wave and claim more chests behind a single deep push.</p>
           <p><strong>Hold the last slot.</strong> Compare dropping a creature just before tree production with holding it until just after. If waiting consistently yields an extra flock, players may feel obliged to time every drag around production.</p>
         </div>
         <h3>Resolve while testing the first match</h3>
-        <ol class="questions" start="4">
+        <ol class="questions">
           <li><strong>How does a chest change hands?</strong>If the rival takes over before the old claim fades, must it erase that progress first? Try showing the capture progress separately from the dotted contest radius so a player can tell why a distant creature still counts.</li>
           <li><strong>What can I redraw?</strong>Does each opening mulligan replace the whole hand or just selected cards? Selective redraws make it easier to assemble a specific opening combination.</li>
           <li><strong>Who follows a road change?</strong>Does switching roads affect creatures already marching or only those leaving the base afterward?</li>
