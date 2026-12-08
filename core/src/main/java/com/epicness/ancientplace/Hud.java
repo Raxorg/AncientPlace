@@ -26,8 +26,10 @@ class Hud {
     void draw(Match match, float mouseX, float mouseY) {
         Faction player = match.at(Side.SOUTH);
         art.panel(110, 674, 176, 48, GOLD);
-        art.label(player.gold + " GOLD", 110, 674, GOLD, 1.4f);
-        disc(match.ticks % CYCLE / (float)CYCLE);
+        float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
+        art.label(player.gold + " GOLD", 110, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
+        if (lift > 0) art.label("+" + INCOME, 110, 644 - 18 * lift, GOLD, 1.1f);
+        disc(match.cycleFraction());
         Color blue = color(Side.SOUTH);
         art.panel(306, 674, 176, 48, blue);
         art.label("HOME   " + player.home.size() + " / " + player.capacity(), 306, 674, blue, 1.2f);
@@ -90,11 +92,7 @@ class Hud {
 
     private void disc(float fraction) {
         float x = 1210, y = 652;
-        for (int i = 0; i < 12; i++) {
-            float a = i * MathUtils.PI / 6;
-            float dx = MathUtils.cos(a), dy = MathUtils.sin(a);
-            art.shapes.line(x + dx * 37, y + dy * 37, x + dx * 44, y + dy * 44, GOLD, 8);
-        }
+        art.gear(x, y, 39, fraction);
         art.shapes.filledCircle(x, y, 39, GOLD);
         art.shapes.filledCircle(x, y, 35, INK);
         art.shapes.setColor(GOLD);

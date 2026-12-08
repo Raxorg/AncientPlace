@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
@@ -17,6 +18,7 @@ import static com.badlogic.gdx.Input.Keys.*;
 class BattleScreen extends ScreenAdapter {
     private static final float OVERVIEW = 2.7f;
     private final Art art = new Art();
+    private final Sound clunk = Gdx.audio.newSound(Gdx.files.internal("market-clunk.wav"));
     private final Battlefield field = new Battlefield(art);
     private final Hud overlay = new Hud(art);
     private Match match = new Match(new Random());
@@ -147,11 +149,13 @@ class BattleScreen extends ScreenAdapter {
             else match.start();
         }
         if (match.started && !match.finished) {
+            int cycle = match.ticks / Rules.CYCLE;
             pending += delta * Rules.HZ;
             while (pending >= 1) {
                 match.step();
                 pending--;
             }
+            if (!match.finished && match.ticks / Rules.CYCLE != cycle) clunk.play(.65f);
         }
         moveCamera(delta);
         ScreenUtils.clear(0, 0, 0, 1);
@@ -184,6 +188,7 @@ class BattleScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        clunk.dispose();
         art.dispose();
     }
 }

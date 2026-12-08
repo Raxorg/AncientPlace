@@ -41,6 +41,14 @@ class Match {
         return factions[side.ordinal()];
     }
 
+    float cycleFraction() {
+        return ticks % CYCLE / (float)CYCLE;
+    }
+
+    float sinceRefresh() {
+        return ticks < CYCLE ? Float.MAX_VALUE : (ticks % CYCLE) / (float)HZ;
+    }
+
     void start() {
         if (started) return;
         started = true;

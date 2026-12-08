@@ -109,7 +109,9 @@ class Battlefield {
         shapes.filledCircle(0, 0, Rules.MARKET_RADIUS, INK);
         shapes.setColor(GOLD);
         shapes.circle(0, 0, Rules.MARKET_RADIUS, 3);
-        art.icon(art.clock, 0, 0, 85, GOLD);
+        art.gear(0, 0, 66, match.cycleFraction());
+        art.icon(art.clock, 0, 0, 83, GOLD);
+        float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
         Faction player = match.at(Side.SOUTH);
         for (int i = 0; i < Rules.OFFERS; i++) {
             int x = offerX(i);
@@ -117,9 +119,9 @@ class Battlefield {
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
             Color tint = buyer != null ? color(buyer.side) : player.canBuy(card) ? GOLD : MUTED;
-            art.panel(x, y, OFFER_WIDTH, OFFER_HEIGHT, tint);
-            art.icon(art.sprite(card), x, y + 16, 68, tint);
-            art.label(buyer != null ? "SOLD" : card.cost + " G", x, y - 37, tint, 1.8f);
+            art.panel(x, y, Math.max(5, OFFER_WIDTH * flip), OFFER_HEIGHT, tint, 1.6f * scale);
+            art.icon(art.sprite(card), x, y + 16, 68, tint, flip);
+            if (flip > .75f) art.label(buyer != null ? "SOLD" : card.cost + " G", x, y - 37, tint, 2);
         }
     }
 
@@ -161,7 +163,7 @@ class Battlefield {
     private void base(Faction faction) {
         Side side = faction.side;
         Color tint = faction.alive() ? color(side) : STONE;
-        art.panel(side.x, side.y, Side.HALF_WIDTH * 2, Side.HALF_HEIGHT * 2, tint);
+        art.panel(side.x, side.y, Side.HALF_WIDTH * 2, Side.HALF_HEIGHT * 2, tint, 1.6f * scale);
         for (int dx : new int[]{-1, 1}) {
             for (int dy : new int[]{-1, 1}) {
                 shapes.filledRectangle(side.x + dx * Side.HALF_WIDTH - 4,

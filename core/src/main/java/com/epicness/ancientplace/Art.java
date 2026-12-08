@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
@@ -69,8 +70,12 @@ class Art implements Disposable {
     }
 
     void icon(Sprite sprite, float x, float y, float width, Color color) {
+        icon(sprite, x, y, width, color, 1);
+    }
+
+    void icon(Sprite sprite, float x, float y, float width, Color color, float flip) {
         sprite.setColor(color);
-        sprite.setScale(width / sprite.getWidth());
+        sprite.setScale(width * flip / sprite.getWidth(), width / sprite.getWidth());
         sprite.setCenter(x, y);
         // The atlas has transparent black around white strokes. Avoid dimming filtered edges twice.
         batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
@@ -86,8 +91,22 @@ class Art implements Disposable {
     }
 
     void panel(float x, float y, float w, float h, Color edge) {
+        panel(x, y, w, h, edge, 2);
+    }
+
+    void panel(float x, float y, float w, float h, Color edge, float stroke) {
         shapes.filledRectangle(x - w / 2, y - h / 2, w, h, INK);
-        shapes.rectangle(x - w / 2, y - h / 2, w, h, edge, 2);
+        shapes.rectangle(x - w / 2, y - h / 2, w, h, edge, stroke);
+    }
+
+    void gear(float x, float y, float radius, float fraction) {
+        shapes.setColor(GOLD);
+        shapes.circle(x, y, radius, radius * .07f);
+        for (int i = 0; i < 12; i++) {
+            float angle = (i / 12f - fraction) * MathUtils.PI2;
+            float dx = radius * MathUtils.cos(angle), dy = radius * MathUtils.sin(angle);
+            shapes.line(x + dx, y + dy, x + dx * 1.14f, y + dy * 1.14f, GOLD, radius * .19f);
+        }
     }
 
     @Override
