@@ -13,6 +13,7 @@ class Match {
     final Shop shop = new Shop();
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
+    final Faction player;
     int ticks;
     final boolean[] selected = new boolean[HAND];
     int replacements;
@@ -24,10 +25,23 @@ class Match {
     }
 
     Match(Random random, boolean withAI) {
+        this(random, Side.SOUTH, Faction.preset(), withAI);
+    }
+
+    Match(Random random, Side side, List<Card> bag) {
+        this(random, side, bag, true);
+    }
+
+    private Match(Random random, Side selectedSide, List<Card> bag, boolean withAI) {
         this.random = random;
-        for (Side side : Side.ALL) factions[side.ordinal()] = new Faction(side, combat.marching);
-        opponents = withAI ? new Opponent[]{new Opponent(at(Side.WEST)), new Opponent(at(Side.NORTH)),
-            new Opponent(at(Side.EAST))} : new Opponent[0];
+        opponents = new Opponent[withAI ? factions.length - 1 : 0];
+        int nextOpponent = 0;
+        for (Side side : Side.ALL) {
+            Faction faction = new Faction(side, combat.marching, side == selectedSide ? bag : Faction.preset());
+            factions[side.ordinal()] = faction;
+            if (withAI && side != selectedSide) opponents[nextOpponent++] = new Opponent(faction);
+        }
+        player = at(selectedSide);
         for (Faction faction : factions) faction.draw(random);
         shop.refresh(random);
     }
@@ -52,7 +66,6 @@ class Match {
 
     void start() {
         if (started) return;
-        Faction player = at(Side.SOUTH);
         // The partial shuffle left all four opening entries at the front of the bag.
         int next = HAND;
         for (int i = 0; i < HAND; i++) {
@@ -111,6 +124,8 @@ class Match {
             faction.incoming = 0;
             if (!faction.alive()) {
                 faction.paid = null;
+                faction.purchased = null;
+                faction.placingPurchase = false;
                 faction.route = null;
                 faction.home.clear();
             }

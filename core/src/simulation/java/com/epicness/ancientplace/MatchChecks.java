@@ -79,7 +79,7 @@ public class MatchChecks {
         check(Math.abs(Math.hypot(last.x, last.y - SOUTH.y) - BASE_RADIUS) < .01, "clamp to arc");
         Creature behind = new Creature(f, Card.FISH, 40, -999);
         check(behind.x == 40 && behind.y == SOUTH.y, "clamp to straight edge");
-        check(!f.canBuy(Card.FISH) && f.bag.size() == 25, "overflow blocks future purchases");
+        check(!f.canTake(Card.FISH) && f.bag.size() == BAG_SIZE, "overflow blocks future hand plays");
     }
 
     private static void economy() {
@@ -102,7 +102,7 @@ public class MatchChecks {
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
         advance(m, 2 * HZ);
-        check(f.population() == 8 && f.home.isEmpty() && !f.canBuy(Card.BIRD)
+        check(f.population() == 8 && f.home.isEmpty() && !f.canTake(Card.BIRD)
             && f.waitingBirds() == 2, "marchers occupy slots and trees wait");
         int deaths = 0;
         for (Creature unit : m.combat.marching) {
@@ -130,7 +130,7 @@ public class MatchChecks {
             check(f.pay(Card.HOUSE), "available site");
             f.place(0, 0);
         }
-        check(!f.canBuy(Card.TREE), "no vacant site");
+        check(!f.canTake(Card.TREE), "no vacant site");
     }
 
     private static void sites() {
@@ -167,7 +167,7 @@ public class MatchChecks {
                 check(ai.shopTick >= SHOP_MIN && ai.shopTick <= SHOP_MAX, "delay in range");
                 ai.shopTick = SHOP_MIN;
             }
-            for (int i = 0; i < OFFERS; i++) m.shop.stock[i] = Card.FISH;
+            for (int i = 0; i < OFFERS; i++) m.shop.stock[i] = Card.HOUSE;
             m.shop.resolve(m);
             check(m.shop.buyers[0] == null, "no early bids");
             m.ticks = SHOP_MIN;
@@ -177,10 +177,17 @@ public class MatchChecks {
             Faction buyer = m.shop.buyers[1];
             north |= buyer == m.at(NORTH);
             east |= buyer == m.at(EAST);
-            int remaining = INCOME - Card.FISH.cost;
-            check(player.gold == remaining && player.paid == Card.FISH && player.bag.size() == 26, "locked on pickup");
-            check(m.shop.buyers[0] == player && buyer.gold == remaining && buyer.bag.size() == 26, "winner pays once");
-            check(m.at(NORTH).gold + m.at(EAST).gold == INCOME + remaining, "loser keeps gold");
+            int remaining = INCOME - Card.HOUSE.cost;
+            check(player.gold == remaining && player.purchased == Card.HOUSE && player.bag.size() == BAG_SIZE,
+                "locked on purchase");
+            check(!m.shop.buy(player, 2) && m.shop.buyers[2] == null && player.gold == remaining, "slot blocks purchase");
+            check(m.shop.buyers[0] == player && buyer.gold == remaining && buyer.bag.size() == BAG_SIZE + 1,
+                "winning AI pays once and places");
+            check(m.at(WEST).gold + m.at(NORTH).gold + m.at(EAST).gold == 2 * INCOME + remaining, "losers keep gold");
+            check(player.takePurchase(), "purchased card can be placed");
+            player.place(0, 0);
+            check(player.purchased == null && player.gold == remaining && player.bag.size() == BAG_SIZE + 1,
+                "first placement adds one copy and costs no gold");
         }
         check(north && east, "both AI contenders can win");
     }
@@ -281,12 +288,12 @@ public class MatchChecks {
 
     private static void opponents() {
         Match m = new Match(new Random(39));
+        for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green starts with frogs");
         m.start();
         advance(m, 6 * HZ);
         for (Opponent ai : m.opponents) {
             check(ai.faction.gold < INCOME && ai.faction.route != null, "AI deploys");
         }
-        for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green prefers frogs");
     }
 
     private static void chests() {

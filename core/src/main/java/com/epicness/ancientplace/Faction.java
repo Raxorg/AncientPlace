@@ -16,19 +16,26 @@ class Faction {
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
     int houses, built;
-    Card paid;
+    Card paid, purchased;
+    boolean placingPurchase;
     Road route;
     int departure, kills, chests;
     int hp = WALL, gold = INCOME, incoming;
 
-    Faction(Side side, List<Creature> marching) {
+    Faction(Side side, List<Creature> marching, List<Card> startingBag) {
         this.side = side;
         this.marching = marching;
         for (int i = 0; i < lanes.length; i++) lanes[i] = new Road(side, side.destination(i));
         for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
+        bag.addAll(startingBag);
+    }
+
+    static List<Card> preset() {
+        List<Card> cards = new ArrayList<>(BAG_SIZE);
         for (Card card : Card.values()) {
-            for (int i = 0; i < PRESET[card.ordinal()]; i++) bag.add(card);
+            for (int i = 0; i < PRESET[card.ordinal()]; i++) cards.add(card);
         }
+        return cards;
     }
 
     void draw(Random random) {
@@ -54,12 +61,27 @@ class Faction {
     }
 
     boolean canBuy(Card card) {
-        return alive() && paid == null && card != null && gold >= card.cost
+        return alive() && purchased == null && card != null && gold >= card.cost;
+    }
+
+    boolean purchase(Card card) {
+        if (!canBuy(card)) return false;
+        gold -= card.cost;
+        purchased = card;
+        return true;
+    }
+
+    private boolean canPlace(Card card) {
+        return alive() && paid == null && card != null
             && (card.building() ? built < sites.length : population() < capacity());
     }
 
+    boolean canTake(Card card) {
+        return canPlace(card) && gold >= card.cost;
+    }
+
     boolean pay(Card card) {
-        if (!canBuy(card)) return false;
+        if (!canTake(card)) return false;
         paid = card;
         gold -= card.cost;
         return true;
@@ -71,10 +93,26 @@ class Faction {
         return true;
     }
 
+    boolean canTakePurchase() {
+        return canPlace(purchased);
+    }
+
+    boolean takePurchase() {
+        if (!canTakePurchase()) return false;
+        paid = purchased;
+        placingPurchase = true;
+        return true;
+    }
+
     void place(float x, float y) {
         if (paid == null) return;
         if (paid.building()) build(x, y);
         else home.add(new Creature(this, paid, x, y));
+        if (placingPurchase) {
+            bag.add(purchased);
+            purchased = null;
+            placingPurchase = false;
+        }
         paid = null;
     }
 
@@ -144,6 +182,10 @@ class Faction {
     }
 
     int score() {
-        return hp * HP_POINTS + kills * KILL_POINTS + chests * CHEST_POINTS;
+        return hp * HP_POINTS + kills * KILL_POINTS + chestPoints();
+    }
+
+    int chestPoints() {
+        return chests * CHEST_POINTS;
     }
 }

@@ -9,9 +9,8 @@ class Shop {
     final Faction[] buyers = new Faction[OFFERS];
 
     void refresh(Random random) {
-        Card[] pool = Card.values();
         for (int i = 0; i < OFFERS; i++) {
-            stock[i] = pool[random.nextInt(pool.length)];
+            stock[i] = SHOP_POOL[random.nextInt(SHOP_POOL.length)];
             buyers[i] = null;
         }
     }
@@ -19,9 +18,8 @@ class Shop {
     // Input pays immediately before the next simulation step. A paid offer is locked,
     // so any human input on the same step takes priority over AI bids.
     boolean buy(Faction buyer, int slot) {
-        if (buyers[slot] != null || !buyer.pay(stock[slot])) return false;
+        if (buyers[slot] != null || !buyer.purchase(stock[slot])) return false;
         buyers[slot] = buyer;
-        buyer.bag.add(stock[slot]);
         return true;
     }
 
@@ -33,9 +31,7 @@ class Shop {
             for (Opponent ai : m.opponents) {
                 if (ai.bid == i && m.random.nextInt(++count) == 0) winner = ai;
             }
-            if (winner == null) continue;
-            Faction f = winner.faction;
-            if (buy(f, i)) winner.deploy(m);
+            if (winner != null && buy(winner.faction, i)) winner.placePurchase(m);
         }
     }
 }

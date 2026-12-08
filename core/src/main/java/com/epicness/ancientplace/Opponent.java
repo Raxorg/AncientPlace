@@ -28,7 +28,6 @@ class Opponent {
         for (int i = 0; i < OFFERS; i++) {
             Card card = shop.stock[i];
             if (shop.buyers[i] != null || !faction.canBuy(card)) continue;
-            if (faction.side == Side.WEST && card != Card.FROG) continue;
             return i;
         }
         return -1;
@@ -43,8 +42,8 @@ class Opponent {
         if (target != null) faction.route = faction.lanes[faction.side.sector(target)];
     }
 
-    void deploy(Match m) {
-        if (faction.paid == Card.TREE) {
+    private void deploy(Match m) {
+        if (faction.paid == Card.TREE && faction.route != null) {
             // Supply this wave's road even after a later direct order changes.
             faction.place(faction.route.x(0), faction.route.y(0));
         } else if (faction.paid == Card.HOUSE) {
@@ -55,11 +54,23 @@ class Opponent {
         }
     }
 
+    void placePurchase(Match m) {
+        if (faction.takePurchase()) deploy(m);
+    }
+
     void step(Match m) {
         if (!faction.alive()) return;
         if (faction.route == null || !m.at(faction.route.to).alive()) chooseRoad(m);
         if (m.ticks < nextPlay) return;
         nextPlay += AI_INTERVAL;
+        placePurchase(m);
+        if (faction.side == Side.WEST) {
+            for (int i = 0; i < HAND; i++) {
+                if (faction.hand[i] != Card.FROG || !faction.take(i)) continue;
+                deploy(m);
+                return;
+            }
+        }
         for (int i = 0; i < HAND; i++) {
             if (faction.take(i)) {
                 deploy(m);

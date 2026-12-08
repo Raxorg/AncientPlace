@@ -7,10 +7,11 @@ final class Rules {
     static final int WALL = 100, INCOME = 4;
     static final int HEALTH = 24;
     static final Card[] RECRUITS = {Card.BIRD, Card.FISH, Card.FROG};
-    static final int HAND = 4, MAX_REPLACEMENTS = 2;
+    static final int BAG_SIZE = 25, HAND = 4, MAX_REPLACEMENTS = 2;
     static final int TREE_PERIOD = 2 * CYCLE;
     static final int START_CAP = 5, HOUSE_CAP = 3, OFFERS = 4;
-    static final int SHOP_MIN = 2 * HZ, SHOP_MAX = 5 * HZ;
+    static final Card[] SHOP_POOL = {Card.HOUSE, Card.TREE};
+    static final int SHOP_MIN = 4 * HZ, SHOP_MAX = 7 * HZ;
 
     // Playtest values
     static final int MARKET_RADIUS = 218, ROAD_HALF = 34;
