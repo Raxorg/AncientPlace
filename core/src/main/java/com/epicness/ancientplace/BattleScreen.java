@@ -6,6 +6,7 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -17,22 +18,29 @@ import static com.badlogic.gdx.Input.Keys.*;
 
 class BattleScreen extends ScreenAdapter {
     private static final float OVERVIEW = 2.78f;
+    private static final float OPEN_Y = -190, BASE_ZOOM = 1.12f;
+    private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f, DELIVERY = .48f;
     private final Art art = new Art();
     private final Sound clunk = Gdx.audio.newSound(Gdx.files.internal("market-clunk.wav"));
     private final Battlefield field = new Battlefield(art);
     private final Hud overlay = new Hud(art);
-    private Match match = new Match(new Random());
-    private float pending;
+    private final Setup setup = new Setup(art);
+    private final Random random = new Random();
+    private Match match;
+    private float pending, introTime, deliveryTime;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport world = new FitViewport(1280, 720, camera);
     private final FitViewport hud = new FitViewport(1280, 720);
     private final Vector2 last = new Vector2();
     private final Vector2 mouse = new Vector2();
+    private final Vector2 deliveryOrigin = new Vector2();
+    private final Vector2 deliveryPosition = new Vector2();
     private boolean panning;
 
     private final InputAdapter input = new InputAdapter() {
         @Override
         public boolean scrolled(float amountX, float amountY) {
+            if (match == null || opening()) return false;
             world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
             float old = camera.zoom;
             zoom(amountY * .13f * old);
@@ -44,36 +52,48 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
+            if (match == null) {
+                if (button != Input.Buttons.LEFT) return false;
+                hud.unproject(mouse.set(x, y));
+                if (setup.click(mouse.x, mouse.y)) startMatch();
+                return true;
+            }
+            if (opening()) return true;
             if (button == Input.Buttons.LEFT) {
                 hud.unproject(mouse.set(x, y));
                 if (match.finished) {
-                    if (Math.abs(mouse.x - 640) <= 134 && Math.abs(mouse.y - 239) <= 20) restart();
+                    if (Math.abs(mouse.x - 640) <= 134 && Math.abs(mouse.y - 239) <= 20) showSetup();
                     return true;
                 }
-                if (!match.at(Side.SOUTH).alive()) return true;
+                Faction player = match.player;
+                if (!player.alive()) return true;
                 int slot = Hud.handSlot(mouse.x, mouse.y);
                 if (!match.started) {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) match.start();
                     else if (slot >= 0) match.toggle(slot);
                 } else {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) {
-                        match.at(Side.SOUTH).route = null;
+                        player.route = null;
+                        return true;
+                    }
+                    if (Hud.purchaseSlot(mouse.x, mouse.y)) {
+                        if (deliveryTime >= DELIVERY) player.takePurchase();
                         return true;
                     }
                     if (slot >= 0) {
-                        match.at(Side.SOUTH).take(slot);
+                        player.take(slot);
                         return true;
                     }
                     world.unproject(mouse.set(x, y));
                     for (int i = 0; i < Rules.OFFERS; i++) {
                         if (Math.abs(mouse.x - Battlefield.offerX(i)) <= Battlefield.OFFER_WIDTH / 2
                             && Math.abs(mouse.y - Battlefield.offerY(i)) <= Battlefield.OFFER_HEIGHT / 2) {
-                            match.shop.buy(match.at(Side.SOUTH), i);
+                            if (match.shop.buy(player, i)) startDelivery(i);
                             return true;
                         }
                     }
-                    Road selected = field.pick(match.player, mouse.x, mouse.y);
-                    if (selected != null) match.at(Side.SOUTH).route = selected;
+                    Road selected = field.pick(player, mouse.x, mouse.y);
+                    if (selected != null) player.route = selected;
                 }
             }
             if (button == Input.Buttons.RIGHT) {
@@ -85,7 +105,7 @@ class BattleScreen extends ScreenAdapter {
 
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
-            if (panning) {
+            if (pointer == 0 && panning) {
                 float scale = camera.zoom * world.getWorldWidth() / world.getScreenWidth();
                 camera.translate((last.x - x) * scale, (y - last.y) * scale);
                 last.set(x, y);
@@ -96,9 +116,9 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean touchUp(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
-            if (button == Input.Buttons.LEFT && !match.finished) {
+            if (button == Input.Buttons.LEFT && match != null && match.started && !match.finished) {
                 world.unproject(mouse.set(x, y));
-                match.at(Side.SOUTH).place(mouse.x, mouse.y);
+                match.player.place(mouse.x, mouse.y);
             }
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
@@ -108,17 +128,46 @@ class BattleScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(input);
-        overview();
     }
 
-    private void restart() {
-        match = new Match(new Random());
+    private void startMatch() {
+        if (!setup.complete()) return;
+        match = new Match(random, setup.side, setup.bag);
         pending = 0;
-        overview();
+        deliveryTime = DELIVERY;
+        introTime = -1;
+        camera.position.set(0, OPEN_Y, 0);
+        camera.zoom = OVERVIEW;
+    }
+
+    private void showSetup() {
+        match = null;
+        panning = false;
+    }
+
+    private boolean opening() {
+        return introTime < CAMERA_MOVE + HUD_FADE;
+    }
+
+    private void animateOpening(float delta) {
+        introTime = introTime < 0 ? 0 : introTime + delta;
+        float move = Interpolation.smooth.apply(Math.min(1, introTime / CAMERA_MOVE));
+        Side side = match.player.side;
+        camera.position.set(move * (side.x + side.forwardX * 135),
+            MathUtils.lerp(OPEN_Y, side.y + side.forwardY * 135, move), 0);
+        camera.zoom = MathUtils.lerp(OVERVIEW, BASE_ZOOM, move);
+    }
+
+    private void startDelivery(int offer) {
+        world.project(deliveryOrigin.set(Battlefield.offerX(offer), Battlefield.offerY(offer)));
+        // Projection is bottom-up, while viewport unprojection accepts input coordinates.
+        deliveryOrigin.y = Gdx.graphics.getHeight() - deliveryOrigin.y;
+        hud.unproject(deliveryOrigin);
+        deliveryTime = 0;
     }
 
     private void overview() {
-        camera.position.set(0, -190, 0);
+        camera.position.set(0, 0, 0);
         camera.zoom = OVERVIEW;
     }
 
@@ -136,17 +185,31 @@ class BattleScreen extends ScreenAdapter {
         if (keys.isKeyPressed(Q)) zoom(delta);
         if (keys.isKeyPressed(E)) zoom(-delta);
         if (keys.isKeyJustPressed(SPACE)) overview();
-        camera.position.x = MathUtils.clamp(camera.position.x, -1550, 1550);
-        camera.position.y = MathUtils.clamp(camera.position.y, -740, 700);
+        int limit = Rules.BASE_DISTANCE + 150;
+        camera.position.x = MathUtils.clamp(camera.position.x, -limit, limit);
+        camera.position.y = MathUtils.clamp(camera.position.y, -limit, limit);
     }
 
     @Override
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(ENTER)) {
-            if (match.finished) restart();
-            else match.start();
+            if (match == null) startMatch();
+            else if (match.finished) showSetup();
+            else if (!opening()) match.start();
         }
+        ScreenUtils.clear(0, 0, 0, 1);
+        if (match == null) {
+            beginHud();
+            setup.draw();
+            art.batch.end();
+            return;
+        }
+
+        if (opening()) animateOpening(delta);
+        else moveCamera(delta);
+        float uiOpacity = MathUtils.clamp((introTime - CAMERA_MOVE) / HUD_FADE, 0, 1);
         if (match.started && !match.finished) {
+            deliveryTime = Math.min(DELIVERY, deliveryTime + delta);
             int cycle = match.ticks / Rules.CYCLE;
             pending += delta * Rules.HZ;
             while (pending >= 1) {
@@ -155,26 +218,37 @@ class BattleScreen extends ScreenAdapter {
             }
             if (!match.finished && match.ticks / Rules.CYCLE != cycle) clunk.play(.65f);
         }
-        moveCamera(delta);
-        ScreenUtils.clear(0, 0, 0, 1);
         world.apply();
         art.batch.setProjectionMatrix(camera.combined);
         art.batch.begin();
         world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
-        boolean canOrder = match.started && !match.finished && match.at(Side.SOUTH).alive();
-        Faction player = match.at(Side.SOUTH);
+        Faction player = match.player;
+        boolean canOrder = match.started && !match.finished && player.alive();
         Site preview = canOrder && player.paid != null && player.paid.building()
             ? player.preview(mouse.x, mouse.y) : null;
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
         Road hover = canOrder && player.paid == null ? field.pick(player, mouse.x, mouse.y) : null;
-        field.draw(match, hover, camera.zoom, preview);
+        field.draw(match, hover, camera.zoom, preview, uiOpacity);
         art.batch.end();
+        if (uiOpacity <= 0) return;
+        beginHud();
+        hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+        Vector2 delivery = null;
+        if (deliveryTime < DELIVERY) {
+            float t = Interpolation.smooth.apply(deliveryTime / DELIVERY);
+            delivery = deliveryPosition.set(MathUtils.lerp(deliveryOrigin.x, Hud.PURCHASE_X, t),
+                MathUtils.lerp(deliveryOrigin.y, Hud.HAND_Y, t));
+        }
+        art.opacity = uiOpacity;
+        overlay.draw(match, mouse.x, mouse.y, preview, fallback, delivery);
+        art.opacity = 1;
+        art.batch.end();
+    }
+
+    private void beginHud() {
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);
         art.batch.begin();
-        hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
-        overlay.draw(match, mouse.x, mouse.y, preview, fallback);
-        art.batch.end();
     }
 
     @Override

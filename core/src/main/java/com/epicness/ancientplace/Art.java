@@ -26,6 +26,8 @@ class Art implements Disposable {
     final ShapeDrawer shapes;
     private final BitmapFont font = new BitmapFont();
     private final GlyphLayout layout = new GlyphLayout();
+    private final Color faded = new Color();
+    float opacity = 1;
     private final Texture pixel;
     private final TextureAtlas atlas = loadAtlas();
     final Sprite castle = atlas.createSprite("fortress");
@@ -69,12 +71,16 @@ class Art implements Disposable {
         return COLORS[side.ordinal()];
     }
 
+    Color tint(Color color) {
+        return opacity == 1 ? color : faded.set(color.r, color.g, color.b, color.a * opacity);
+    }
+
     void icon(Sprite sprite, float x, float y, float width, Color color) {
         icon(sprite, x, y, width, color, 1);
     }
 
     void icon(Sprite sprite, float x, float y, float width, Color color, float flip) {
-        sprite.setColor(color);
+        sprite.setColor(color.r * opacity, color.g * opacity, color.b * opacity, color.a * opacity);
         sprite.setScale(width * flip / sprite.getWidth(), width / sprite.getWidth());
         sprite.setCenter(x, y);
         // The atlas has transparent black around white strokes. Avoid dimming filtered edges twice.
@@ -85,7 +91,7 @@ class Art implements Disposable {
 
     void label(String text, float x, float y, Color color, float scale) {
         font.getData().setScale(scale);
-        font.setColor(color);
+        font.setColor(tint(color));
         layout.setText(font, text);
         font.draw(batch, layout, x - layout.width / 2, y + layout.height / 2);
     }
@@ -95,17 +101,18 @@ class Art implements Disposable {
     }
 
     void panel(float x, float y, float w, float h, Color edge, float stroke) {
-        shapes.filledRectangle(x - w / 2, y - h / 2, w, h, INK);
-        shapes.rectangle(x - w / 2, y - h / 2, w, h, edge, stroke);
+        shapes.filledRectangle(x - w / 2, y - h / 2, w, h, tint(INK));
+        shapes.rectangle(x - w / 2, y - h / 2, w, h, tint(edge), stroke);
     }
 
     void gear(float x, float y, float radius, float fraction) {
-        shapes.setColor(GOLD);
+        Color tint = tint(GOLD);
+        shapes.setColor(tint);
         shapes.circle(x, y, radius, radius * .07f);
         for (int i = 0; i < 12; i++) {
             float angle = (i / 12f - fraction) * MathUtils.PI2;
             float dx = radius * MathUtils.cos(angle), dy = radius * MathUtils.sin(angle);
-            shapes.line(x + dx, y + dy, x + dx * 1.14f, y + dy * 1.14f, GOLD, radius * .19f);
+            shapes.line(x + dx, y + dy, x + dx * 1.14f, y + dy * 1.14f, tint, radius * .19f);
         }
     }
 

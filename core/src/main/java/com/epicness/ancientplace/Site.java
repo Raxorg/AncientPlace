@@ -8,6 +8,10 @@ class Site {
     Card type;
     int remaining = TREE_PERIOD;
 
+    float productionProgress() {
+        return 1 - remaining / (float)TREE_PERIOD;
+    }
+
     Site(Side side, int index) {
         sector = index / SITES_PER_SECTOR;
         int slot = index % SITES_PER_SECTOR;

@@ -42,7 +42,7 @@ class Battlefield {
         return null;
     }
 
-    void draw(Match match, Road hovered, float zoom, Site preview) {
+    void draw(Match match, Road hovered, float zoom, Site preview, float uiOpacity) {
         scale = Math.max(1, zoom);
         terrain.setSeed(39);
         for (int i = 0; i < 670; i++) {
@@ -66,8 +66,10 @@ class Battlefield {
             arrows(lane, GOLD);
         } else if (active != null) arrows(active, color(player.side));
         for (Chest chest : match.chests) drawChest(chest);
-        drawShop(match);
-        for (Faction faction : match.factions) base(faction, faction == player ? preview : null);
+        drawShop(match, uiOpacity);
+        for (Faction faction : match.factions) {
+            base(faction, faction == player ? preview : null);
+        }
         drawUnits(match.combat.marching, match.ticks);
         if (preview != null) {
             shapes.filledCircle(preview.x, preview.y, 31, INK);
@@ -76,6 +78,11 @@ class Battlefield {
             art.icon(art.sprite(player.paid), preview.x, preview.y, 46, GOLD);
         }
         for (Chest chest : match.chests) drawProgress(chest);
+        if (uiOpacity > 0) {
+            art.opacity = uiOpacity;
+            for (Faction faction : match.factions) drawBaseFeedback(faction, match.cycleFraction());
+            art.opacity = 1;
+        }
     }
 
     // Keep the simulation on the road centerline. Show a count when allies pile up at a gate.
@@ -120,12 +127,14 @@ class Battlefield {
         if (chest.contested) art.label("CONTESTED", chest.x, y + 13 * scale, PAPER, .8f * scale);
     }
 
-    private void drawShop(Match match) {
+    private void drawShop(Match match, float uiOpacity) {
         shapes.filledCircle(0, 0, Rules.MARKET_RADIUS, INK);
         shapes.setColor(GOLD);
         shapes.circle(0, 0, Rules.MARKET_RADIUS, 3);
         art.gear(0, 0, 66, match.cycleFraction());
         art.icon(art.clock, 0, 0, 83, GOLD);
+        if (uiOpacity <= 0) return;
+        art.opacity = uiOpacity;
         float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
         Faction player = match.player;
         for (int i = 0; i < Rules.OFFERS; i++) {
@@ -133,11 +142,13 @@ class Battlefield {
             int y = offerY(i);
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
-            Color tint = buyer != null ? color(buyer.side) : player.canBuy(card) ? GOLD : MUTED;
+            Color tint = buyer != null ? color(buyer.side)
+                : match.started && !match.finished && player.canBuy(card) ? GOLD : MUTED;
             art.panel(x, y, Math.max(5, OFFER_WIDTH * flip), OFFER_HEIGHT, tint, 1.6f * scale);
             art.icon(art.sprite(card), x, y + 16, 68, tint, flip);
             if (flip > .75f) art.label(buyer != null ? "SOLD" : card.cost + " G", x, y - 37, tint, 2);
         }
+        art.opacity = 1;
     }
 
     private void arrows(Road road, Color tint) {
@@ -212,7 +223,27 @@ class Battlefield {
             }
         }
         drawUnits(faction.home, 0);
-        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 55 + 13 * scale);
+    }
+
+    private void drawBaseFeedback(Faction faction, float cycleProgress) {
+        Side side = faction.side;
+        Color tint = faction.alive() ? color(side) : STONE;
+        if (faction.alive()) {
+            productionBar(side.x, side.y + 62, 66, cycleProgress, tint);
+            for (Site site : faction.sites) {
+                if (site.type == Card.TREE) productionBar(site.x, site.y + 36, 42, site.productionProgress(), tint);
+            }
+        }
+        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 + 12 * scale);
         art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, scale);
+    }
+
+    private void productionBar(float x, float y, float width, float fraction, Color tint) {
+        float height = 6 * Math.min(scale, 1.4f);
+        art.panel(x, y, width, height, tint, 1);
+        if (fraction > 0) {
+            shapes.filledRectangle(x - width / 2 + 1, y - height / 2 + 1,
+                (width - 2) * fraction, height - 2, art.tint(tint));
+        }
     }
 }
