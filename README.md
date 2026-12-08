@@ -1,20 +1,22 @@
 # AncientPlace
 
-AncientPlace is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records the rules and playtest values for draft 0.8.
+AncientPlace is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records the rules and playtest values for draft 0.9.
 
 ## Play the vertical slice
 
-Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. You control South in blue.
+Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows.
 
-1. Click up to two cards to mark them for replacement. Click again to unmark. Confirm once with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
-2. Drag from your hand or the four offers around the central machine. Pickup spends gold immediately. A market purchase also adds one copy to your bag. Releasing outside the walls snaps the drop back to your base. A paid card stays yours across a reset, even if housing fills.
-3. Click a road out of South to dispatch creatures played from cards. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
-4. Watch the disc for a chest icon. When that cycle ends, empty diagonal midpoints refill together. The first wave arrives at 72 seconds. Send troops at least halfway down the road to advance the bar. Opposing colors inside the dotted circle freeze it. A rival must drain the previous claim before taking over.
-5. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match.
+1. Pick North, East, South or West. Use the balanced preset or add any mix of birds, fish, frogs, houses and trees with the `+` and `-` buttons. Start becomes available when the bag holds 25 cards. The AI controls the other three factions.
+2. The camera moves from the opening wide view to your base and the match UI fades in. Click up to two cards to mark them for replacement. Click again to unmark. Confirm with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
+3. Drag from the four-card hand to pay for and place a card. Creature drops outside the walls snap back into your base. A valid drag stays committed across a reset, even if housing fills while you hold it.
+4. Click one of the four market offers to pay and claim it. The card flies to your separate purchase slot and waits there across resets. Drag it out for free when a placement is available. Once placed, it adds one entry to the bag at its regular play cost for future draws. An occupied slot blocks further purchases.
+5. Click a road out of your base to dispatch creatures played from cards. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
+6. Watch the disc for a chest icon. When that cycle ends, empty midpoints on the four adjacent routes refill together. The first wave arrives at 72 seconds. Send troops at least halfway down the road to advance the bar. Opposing colors inside the dotted circle freeze it. A rival must drain the previous claim before taking over.
+7. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match to edit your setup and start another match.
 
 ## Build and deploy
 
-Each semicircle faces the market. Drag a tree to preview its permanent road in gold. South’s left sector supplies West, the middle supplies North and the right supplies East. Occupied drops snap within the chosen sector first. If it fills, the preview shows the nearest alternative before release. A house adds three housing slots to the whole faction in any sector.
+The four bases form a square around the market. Each semicircle faces inward and opens onto two shorter roads to adjacent bases and a middle road to the opposite base. Drag a tree to preview its permanent road in gold. South’s left sector supplies West, the middle supplies North and the right supplies East. Occupied drops snap within the chosen sector first. If it fills, the preview shows the nearest alternative before release. A house adds three housing slots to the whole faction in any sector.
 
 On opening confirmation and at every new cycle, each surviving castle rolls a bird, fish or frog with equal chances and sends it down the middle road for free. Hold and direct road orders never affect trees or castles.
 
@@ -22,13 +24,15 @@ Creatures have 24 HP and walls have 100 HP. When a wall falls, its owner's troop
 
 ## Population and timing
 
-Every 24 seconds the market restocks, hands change and surviving factions collect four gold. Each AI waits a fresh two to five seconds before shopping. Troops keep fighting during the reset.
+Every 24 seconds the market restocks, hands change and surviving factions collect four gold. Market offers are houses and trees, with repeats allowed. Each AI waits a fresh four to seven seconds after restock before shopping. The first delay starts when the player confirms the opening hand. AI Green starts with frogs and can shop for buildings. Troops keep fighting during the reset.
 
-All living creatures count toward the starting five housing slots, including troops away from home. A tree grows one bird in two cycles (48 seconds). When full, it holds one bird until space opens. All ready trees release together, even if that puts you over capacity. Their next timer starts on release. Castle recruits arrive after ready birds, count toward population and always enter even at full housing.
+All living creatures count toward the starting five housing slots, including troops away from home. A tree grows one bird in two cycles (48 seconds). When housing is full, it holds one bird until space opens. All ready trees release together, even if that puts you over capacity. Their next timer starts on release. Castle recruits arrive after ready birds, count toward population and always enter even at full housing. Castles and trees show production progress above the building. A waiting tree keeps its bar full.
 
-## Slice choices and checks
+## Scoring and playtest values
 
-The player uses a preset 25-card bag. Each sector currently holds five buildings, for 15 per base. Chest capture currently takes seven seconds and pays two gold. The market clunk is a placeholder.
+The last surviving faction wins. At ten minutes, surviving factions score one point per remaining wall HP, one per kill and five per captured chest. Results show the chest contribution as `5 × chests captured = chest points`. Ties for the top score and simultaneous elimination of all surviving bases end in a draw.
+
+Each sector currently holds five buildings, for 15 per base. Chest capture takes seven seconds and pays two gold. The existing market clunk is a placeholder.
 
 Run `./gradlew core:check` for focused simulation checks. Tune prices and unit stats in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and the other parameters in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
