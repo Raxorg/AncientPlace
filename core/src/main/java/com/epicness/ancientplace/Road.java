@@ -9,17 +9,16 @@ class Road {
     Road(Side from, Side to) {
         this.from = from;
         this.to = to;
-        // Mirror only the direction of travel. Rivals must meet on the same path.
-        if (from.x == to.x) {
-            int s = from.y > 0 ? 1 : -1;
-            int gate = from.y - s * Rules.BASE_RADIUS;
-            xs = new float[]{0, 120, 215, 269, 269, 215, 120, 0};
-            ys = new float[]{gate, s*325, s*240, s*128, -s*128, -s*240, -s*325, -gate};
-        } else if (from.y == to.y) {
-            int s = from.x > 0 ? 1 : -1;
-            int gate = from.x - s * Rules.BASE_RADIUS;
-            xs = new float[]{gate, s*640, s*398, s*286, -s*286, -s*398, -s*640, -gate};
-            ys = new float[]{0, 0, 232, 267, 267, 232, 0, 0};
+        if (from.destination(1) == to) {
+            // Both middle lanes use the same bypass. Opposing traffic follows it in reverse.
+            boolean vertical = from.x == 0;
+            int direction = vertical ? from.forwardY : from.forwardX;
+            int gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
+            float[] across = {0, 120, 215, 269, 269, 215, 120, 0};
+            float[] along = {-gate, -325, -240, -128, 128, 240, 325, gate};
+            for (int i = 0; i < along.length; i++) along[i] *= direction;
+            xs = vertical ? across : along;
+            ys = vertical ? along : across;
         } else {
             xs = new float[]{from.gateX(to), to.gateX(from)};
             ys = new float[]{from.gateY(to), to.gateY(from)};

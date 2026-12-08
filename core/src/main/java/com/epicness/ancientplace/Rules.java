@@ -15,7 +15,7 @@ final class Rules {
 
     // Playtest values
     static final int MARKET_RADIUS = 218, ROAD_HALF = 34;
-    static final int BASE_RADIUS = 270;
+    static final int BASE_RADIUS = 270, BASE_DISTANCE = 740;
     static final int SITES_PER_SECTOR = 5;
     static final int CHEST_CYCLES = 3;
     static final int RADIUS = 46, CAPTURE = 7 * HZ, DECAY = 1, PAYOUT = 2;

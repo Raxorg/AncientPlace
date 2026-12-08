@@ -72,7 +72,7 @@ class BattleScreen extends ScreenAdapter {
                             return true;
                         }
                     }
-                    Road selected = field.pick(mouse.x, mouse.y);
+                    Road selected = field.pick(match.player, mouse.x, mouse.y);
                     if (selected != null) match.at(Side.SOUTH).route = selected;
                 }
             }
@@ -166,7 +166,7 @@ class BattleScreen extends ScreenAdapter {
         Site preview = canOrder && player.paid != null && player.paid.building()
             ? player.preview(mouse.x, mouse.y) : null;
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
-        Road hover = canOrder && player.paid == null ? field.pick(mouse.x, mouse.y) : null;
+        Road hover = canOrder && player.paid == null ? field.pick(player, mouse.x, mouse.y) : null;
         field.draw(match, hover, camera.zoom, preview);
         art.batch.end();
         hud.apply();

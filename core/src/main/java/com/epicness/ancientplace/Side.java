@@ -1,8 +1,10 @@
 package com.epicness.ancientplace;
 
-/** Compass positions in world units. South is the temporary player faction. */
+import static com.epicness.ancientplace.Rules.BASE_DISTANCE;
+
+/** Four corners of a square centered on the market. */
 enum Side {
-    SOUTH(0, -630), WEST(-1485, 0), NORTH(0, 630), EAST(1485, 0);
+    SOUTH(0, -BASE_DISTANCE), WEST(-BASE_DISTANCE, 0), NORTH(0, BASE_DISTANCE), EAST(BASE_DISTANCE, 0);
 
     static final Side[] ALL = values();
     final int x, y, forwardX, forwardY;

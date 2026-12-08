@@ -144,13 +144,13 @@ public class MatchChecks {
         }
         for (int i = 0; i < SITES_PER_SECTOR; i++) {
             check(f.pay(Card.TREE), "tree purchase");
-            Site preview = f.preview(-130, -570);
-            f.place(-130, -570);
+            Site preview = f.preview(-130, SOUTH.y + 60);
+            f.place(-130, SOUTH.y + 60);
             check(preview.sector == 2 && preview.type == Card.TREE, "prefer west");
         }
-        Site other = f.preview(-130, -570);
+        Site other = f.preview(-130, SOUTH.y + 60);
         check(other.sector == 1 && f.pay(Card.TREE), "full sector fallback");
-        f.place(-130, -570);
+        f.place(-130, SOUTH.y + 60);
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) site.remaining = 1;
         f.produce();

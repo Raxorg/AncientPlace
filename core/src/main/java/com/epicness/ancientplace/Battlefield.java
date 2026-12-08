@@ -26,9 +26,8 @@ class Battlefield {
     private final Art art;
     private final ShapeDrawer shapes;
     private final Random terrain = new Random();
-    private final Road[] exits = {new Road(Side.SOUTH, Side.NORTH), new Road(Side.SOUTH, Side.WEST),
-        new Road(Side.SOUTH, Side.EAST)};
-    private final Road[] roads = {exits[0], exits[1], exits[2], new Road(Side.NORTH, Side.WEST),
+    private final Road[] roads = {new Road(Side.SOUTH, Side.NORTH), new Road(Side.SOUTH, Side.WEST),
+        new Road(Side.SOUTH, Side.EAST), new Road(Side.NORTH, Side.WEST),
         new Road(Side.NORTH, Side.EAST), new Road(Side.WEST, Side.EAST)};
 
     Battlefield(Art art) {
@@ -36,8 +35,8 @@ class Battlefield {
         shapes = art.shapes;
     }
 
-    Road pick(float x, float y) {
-        for (Road road : exits) {
+    Road pick(Faction player, float x, float y) {
+        for (Road road : player.lanes) {
             if (road.contains(x, y)) return road;
         }
         return null;
@@ -47,7 +46,7 @@ class Battlefield {
         scale = Math.max(1, zoom);
         terrain.setSeed(39);
         for (int i = 0; i < 670; i++) {
-            float x = terrain.nextInt(3600) - 1800, y = terrain.nextInt(2100) - 1100;
+            float x = terrain.nextInt(2100) - 1050, y = terrain.nextInt(2100) - 1050;
             if (i % 4 == 0) {
                 shapes.line(x, y, x - 6, y + 10, GRASS, 3);
                 shapes.line(x + 4, y, x + 8, y + 14, GRASS, 3);
@@ -58,14 +57,14 @@ class Battlefield {
         }
         for (Road road : roads) road(road, BORDER, Rules.ROAD_HALF);
         for (Road road : roads) road(road, PATH, Rules.ROAD_HALF - 3);
-        Faction player = match.at(Side.SOUTH);
+        Faction player = match.player;
         Road active = player.route;
         if (hovered != null) arrows(hovered, PAPER);
         if (preview != null && player.paid == Card.TREE) {
             Road lane = player.lanes[preview.sector];
             road(lane, SELECTED, Rules.ROAD_HALF - 3);
             arrows(lane, GOLD);
-        } else if (active != null) arrows(active, color(Side.SOUTH));
+        } else if (active != null) arrows(active, color(player.side));
         for (Chest chest : match.chests) drawChest(chest);
         drawShop(match);
         for (Faction faction : match.factions) base(faction, faction == player ? preview : null);
@@ -128,7 +127,7 @@ class Battlefield {
         art.gear(0, 0, 66, match.cycleFraction());
         art.icon(art.clock, 0, 0, 83, GOLD);
         float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
-        Faction player = match.at(Side.SOUTH);
+        Faction player = match.player;
         for (int i = 0; i < Rules.OFFERS; i++) {
             int x = offerX(i);
             int y = offerY(i);
