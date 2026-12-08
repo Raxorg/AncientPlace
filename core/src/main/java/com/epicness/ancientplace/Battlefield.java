@@ -62,6 +62,9 @@ class Battlefield {
             }
         }
         art.icon(art.castle, side.x, side.y, 72, tint);
+        for (Creature creature : faction.home) {
+            art.icon(art.sprite(creature.type), creature.x, creature.y, 30, tint);
+        }
         float y = side.y + (side == Side.SOUTH ? -62 : 62);
         art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, 1);
     }

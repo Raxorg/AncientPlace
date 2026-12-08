@@ -24,6 +24,7 @@ class BattleScreen extends ScreenAdapter {
     private final FitViewport world = new FitViewport(1280, 720, camera);
     private final FitViewport hud = new FitViewport(1280, 720);
     private final Vector2 last = new Vector2();
+    private final Vector2 mouse = new Vector2();
     private boolean panning;
 
     private final InputAdapter input = new InputAdapter() {
@@ -35,6 +36,22 @@ class BattleScreen extends ScreenAdapter {
 
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
+            if (pointer != 0) return false;
+            if (button == Input.Buttons.LEFT && !match.finished) {
+                hud.unproject(mouse.set(x, y));
+                if (!match.started) {
+                    if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) match.start();
+                    else if (Hud.button(mouse.x, mouse.y, Hud.REDRAW_Y)) match.redraw();
+                } else {
+                    for (int i = 0; i < Rules.HAND; i++) {
+                        if (Math.abs(mouse.x - Hud.cardX(i)) <= Hud.CARD_W / 2
+                            && Math.abs(mouse.y - Hud.HAND_Y) <= Hud.CARD_H / 2) {
+                            match.at(Side.SOUTH).take(i);
+                            return true;
+                        }
+                    }
+                }
+            }
             if (button == Input.Buttons.RIGHT) {
                 last.set(x, y);
                 panning = true;
@@ -54,6 +71,11 @@ class BattleScreen extends ScreenAdapter {
 
         @Override
         public boolean touchUp(int x, int y, int pointer, int button) {
+            if (pointer != 0) return false;
+            if (button == Input.Buttons.LEFT && !match.finished) {
+                world.unproject(mouse.set(x, y));
+                match.at(Side.SOUTH).place(mouse.x, mouse.y);
+            }
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
         }
@@ -113,7 +135,8 @@ class BattleScreen extends ScreenAdapter {
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);
         art.batch.begin();
-        overlay.draw(match);
+        hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+        overlay.draw(match, mouse.x, mouse.y);
         art.batch.end();
     }
 

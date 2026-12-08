@@ -8,12 +8,20 @@ class Match {
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
     int ticks;
+    int redraws = REDRAWS;
     boolean started, finished;
     Faction winner;
 
     Match(Random random) {
         this.random = random;
         for (Side side : Side.ALL) factions[side.ordinal()] = new Faction(side);
+        for (Faction faction : factions) faction.draw(random);
+    }
+
+    void redraw() {
+        if (started || redraws == 0) return;
+        at(Side.SOUTH).draw(random);
+        redraws--;
     }
 
     Faction at(Side side) {
@@ -30,7 +38,9 @@ class Match {
         resolveWalls();
         if (!finished && ticks % CYCLE == 0) {
             for (Faction faction : factions) {
-                if (faction.alive()) faction.gold += INCOME;
+                if (!faction.alive()) continue;
+                faction.gold += INCOME;
+                faction.draw(random);
             }
         }
     }
@@ -41,7 +51,11 @@ class Match {
         for (Faction faction : factions) {
             faction.hp = Math.max(0, faction.hp - faction.incoming);
             faction.incoming = 0;
-            if (!faction.alive()) continue;
+            if (!faction.alive()) {
+                faction.paid = null;
+                faction.home.clear();
+                continue;
+            }
             survivors++;
             int score = faction.score();
             if (score > best) {

@@ -1,24 +1,46 @@
 package com.epicness.ancientplace;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 
 import static com.epicness.ancientplace.Art.*;
 import static com.epicness.ancientplace.Rules.*;
 
 class Hud {
+    static final int HAND_Y = 78, CARD_W = 104, CARD_H = 122;
+    static final int BUTTON_X = 163, START_Y = 102, REDRAW_Y = 45;
     private final Art art;
 
     Hud(Art art) {
         this.art = art;
     }
 
-    void draw(Match match) {
+    static int cardX(int index) {
+        return 640 + (2 * index - 3) * 59;
+    }
+
+    static boolean button(float x, float y, int centerY) {
+        return Math.abs(x - BUTTON_X) <= 133 && Math.abs(y - centerY) <= 22;
+    }
+
+    void draw(Match match, float mouseX, float mouseY) {
         Faction player = match.at(Side.SOUTH);
         art.panel(110, 674, 176, 48, GOLD);
         art.label(player.gold + " GOLD", 110, 674, GOLD, 1.4f);
         disc(match.ticks % CYCLE / (float)CYCLE);
-        art.label("WASD / Drag RMB    Pan       Q E / Wheel    Zoom       Space    Overview",
-            640, 22, MUTED, 1);
+        Color blue = color(Side.SOUTH);
+        art.panel(306, 674, 176, 48, blue);
+        art.label("HOME   " + player.home.size() + " / " + player.capacity(), 306, 674, blue, 1.2f);
+        art.label("WASD / Right drag    Pan", 1100, 103, MUTED, 1);
+        art.label("Q E / Wheel    Zoom", 1100, 75, MUTED, 1);
+        art.label("Space    Overview", 1100, 47, MUTED, 1);
+        if (player.alive() && !match.finished) {
+            for (int i = 0; i < HAND; i++) {
+                Card card = player.hand[i];
+                if (card != null) card(card, cardX(i), HAND_Y, player.canBuy(card) ? blue : MUTED);
+            }
+            if (player.paid != null) card(player.paid, mouseX, mouseY, blue);
+        }
         if (match.finished) {
             art.panel(640, 360, 380, 132, GOLD);
             art.label(match.winner == null ? "DRAW" : match.winner.side.name() + " WINS",
@@ -27,8 +49,21 @@ class Hud {
         } else if (!player.alive()) {
             art.label("South has fallen  /  Spectating", 640, 80, PAPER, 1.4f);
         } else if (!match.started) {
-            art.label("Press Enter to start", 640, 80, PAPER, 1.5f);
+            button("KEEP  /  Enter", START_Y, GOLD);
+            button("REDRAW  /  " + match.redraws + " left", REDRAW_Y, match.redraws > 0 ? blue : MUTED);
         }
+    }
+
+    private void button(String text, int y, Color tint) {
+        art.panel(BUTTON_X, y, 266, 44, tint);
+        art.label(text, BUTTON_X, y, tint, 1.15f);
+    }
+
+    private void card(Card card, float x, float y, Color tint) {
+        art.panel(x, y, CARD_W, CARD_H, tint);
+        art.icon(art.sprite(card), x, y + 1, 65, tint);
+        art.label(card.name(), x, y - 41, tint, 1.08f);
+        art.label(card.cost + " G", x, y + 42, tint == MUTED ? MUTED : GOLD, 1);
     }
 
     private void disc(float fraction) {

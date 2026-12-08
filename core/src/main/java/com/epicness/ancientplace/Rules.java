@@ -5,6 +5,11 @@ final class Rules {
     static final int HZ = 30;
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
+    static final int HAND = 4, REDRAWS = 2;
+
+    // Playtest values
+    static final int START_CAP = 4;
+    static final int[] PRESET = {8, 8, 9}; // bird, fish, frog
 
     private Rules() {}
 }
