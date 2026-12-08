@@ -1,22 +1,28 @@
 # AncientPlace
 
-AncientPlace is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records the design and open questions.
+AncientPlace is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records the rules and playtest values for draft 0.7.
 
 ## Play the vertical slice
 
 Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. You control South in blue.
 
-1. Redraw up to twice. Click Keep or press Enter to start the shared clock.
-2. Drag from your hand or the central shop. Pickup spends gold immediately. Releasing outside the walls snaps the drop back to your base. Holding a paid card across a reset keeps it.
-3. Click a road out of South to dispatch units. Hold keeps future departures home to defend. Birds beat fish, fish beat frogs and frogs beat birds.
-4. Send troops past a chest to claim it. Opposing colors inside its dotted circle freeze the bar.
+1. Click up to two cards to mark them for replacement. Click again to unmark. Confirm once with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
+2. Drag from your hand or the four offers around the central machine. Pickup spends gold immediately. A market purchase also adds one copy to your bag. Releasing outside the walls snaps the drop back to your base. A paid card stays yours across a reset, even if housing fills.
+3. Click a road out of South to dispatch units. Hold keeps troops at home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
+4. Watch the disc for a chest icon. When that cycle ends, empty diagonal midpoints refill together. The first wave arrives at 72 seconds. Send troops at least halfway down the road to advance the bar. Opposing colors inside the dotted circle freeze it. A rival must drain the previous claim before taking over.
 5. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match.
 
-## Playtest settings
+## Population and timing
 
-These are reversible slice choices. Redraws replace the whole hand, marching units keep their road, and surviving troops return home when their target falls. A base has four building sites and starts with four creature slots. Houses add three slots. Blocked trees skip that batch. An old chest claim must decay to zero before a rival starts claiming.
+Every 24 seconds the market restocks, hands change and surviving factions collect four gold. Each AI waits a fresh two to five seconds before shopping. Troops keep fighting during the reset.
 
-Run `./gradlew core:check` for the simulation checks and a 100-seed timing sample with South idle. Tune prices and unit stats in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and the other parameters in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
+All living creatures count toward the starting five housing slots, including troops away from home. Each house adds three slots. A tree grows one bird in two cycles (48 seconds). When full, it holds one bird until space opens. All ready trees release together, even if that puts you over capacity. Their next timer starts on release.
+
+## Slice choices and checks
+
+The player uses a preset 25-card bag. Bases have four building sites, and surviving troops return home when their target falls. Chest capture currently takes seven seconds and pays two gold. The market clunk is a placeholder.
+
+Run `./gradlew core:check` for focused simulation checks. Tune prices and unit stats in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and the other parameters in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
 ## Platforms
 
