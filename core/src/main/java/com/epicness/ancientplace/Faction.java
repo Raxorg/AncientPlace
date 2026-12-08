@@ -13,6 +13,8 @@ class Faction {
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
     Card paid;
+    Road route;
+    int departure, kills;
     int hp = WALL, gold = INCOME, incoming;
 
     Faction(Side side) {

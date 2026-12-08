@@ -51,6 +51,10 @@ class Hud {
         } else if (!match.started) {
             button("KEEP  /  Enter", START_Y, GOLD);
             button("REDRAW  /  " + match.redraws + " left", REDRAW_Y, match.redraws > 0 ? blue : MUTED);
+        } else {
+            button(player.route == null ? "HOLDING AT HOME" : "HOLD  /  Sending " + player.route.to,
+                START_Y, blue);
+            art.label("Click a road to send troops", BUTTON_X, REDRAW_Y, PAPER, 1);
         }
     }
 

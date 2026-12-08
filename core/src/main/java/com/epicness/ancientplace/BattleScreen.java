@@ -43,6 +43,10 @@ class BattleScreen extends ScreenAdapter {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) match.start();
                     else if (Hud.button(mouse.x, mouse.y, Hud.REDRAW_Y)) match.redraw();
                 } else {
+                    if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) {
+                        match.at(Side.SOUTH).route = null;
+                        return true;
+                    }
                     for (int i = 0; i < Rules.HAND; i++) {
                         if (Math.abs(mouse.x - Hud.cardX(i)) <= Hud.CARD_W / 2
                             && Math.abs(mouse.y - Hud.HAND_Y) <= Hud.CARD_H / 2) {
@@ -50,6 +54,9 @@ class BattleScreen extends ScreenAdapter {
                             return true;
                         }
                     }
+                    world.unproject(mouse.set(x, y));
+                    Road selected = field.pick(match, mouse.x, mouse.y);
+                    if (selected != null) match.at(Side.SOUTH).route = selected;
                 }
             }
             if (button == Input.Buttons.RIGHT) {
@@ -130,7 +137,8 @@ class BattleScreen extends ScreenAdapter {
         world.apply();
         art.batch.setProjectionMatrix(camera.combined);
         art.batch.begin();
-        field.draw(match);
+        world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+        field.draw(match, field.pick(match, mouse.x, mouse.y));
         art.batch.end();
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);

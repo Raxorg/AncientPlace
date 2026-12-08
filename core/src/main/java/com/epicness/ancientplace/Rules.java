@@ -9,6 +9,8 @@ final class Rules {
 
     // Playtest values
     static final int START_CAP = 4;
+    static final int DISPATCH = 12, REACH = 32;
+    static final int HEALTH = 12, DAMAGE = 3, COUNTER_DAMAGE = 4;
     static final int[] PRESET = {8, 8, 9}; // bird, fish, frog
 
     private Rules() {}

@@ -7,6 +7,7 @@ import static com.epicness.ancientplace.Rules.*;
 class Match {
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
+    final Combat combat = new Combat();
     int ticks;
     int redraws = REDRAWS;
     boolean started, finished;
@@ -35,7 +36,9 @@ class Match {
     void step() {
         if (!started || finished) return;
         ticks++;
+        combat.step(this);
         resolveWalls();
+        combat.removeDefeated();
         if (!finished && ticks % CYCLE == 0) {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;

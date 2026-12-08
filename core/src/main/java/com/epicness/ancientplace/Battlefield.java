@@ -13,13 +13,22 @@ class Battlefield {
     private final Art art;
     private final ShapeDrawer shapes;
     private final Random terrain = new Random();
+    private final Road[] exits = {new Road(Side.SOUTH, Side.NORTH), new Road(Side.SOUTH, Side.WEST),
+        new Road(Side.SOUTH, Side.EAST)};
 
     Battlefield(Art art) {
         this.art = art;
         shapes = art.shapes;
     }
 
-    void draw(Match match) {
+    Road pick(Match match, float x, float y) {
+        for (Road road : exits) {
+            if (match.at(road.to).alive() && road.contains(x, y)) return road;
+        }
+        return null;
+    }
+
+    void draw(Match match, Road hovered) {
         terrain.setSeed(39);
         for (int i = 0; i < 430; i++) {
             float x = terrain.nextInt(1700) - 850, y = terrain.nextInt(1000) - 500;
@@ -36,8 +45,32 @@ class Battlefield {
                 if (a.ordinal() < b.ordinal()) road(a, b);
             }
         }
+        Road active = match.at(Side.SOUTH).route;
+        if (hovered != null) arrows(hovered, PAPER);
+        if (active != null) arrows(active, color(Side.SOUTH));
         art.icon(art.clock, 100, 108, 56, GOLD);
         for (Faction faction : match.factions) base(faction);
+        for (Creature unit : match.combat.marching) drawUnit(unit, match.ticks);
+    }
+
+    private void arrows(Road road, Color tint) {
+        for (float d = 27; d < road.length; d += 59) {
+            float x = road.x(d - 9), y = road.y(d - 9);
+            shapes.line(x + 8 * road.dy, y - 8 * road.dx, road.x(d), road.y(d), tint, 3);
+            shapes.line(x - 8 * road.dy, y + 8 * road.dx, road.x(d), road.y(d), tint, 3);
+        }
+    }
+
+    private void drawUnit(Creature unit, int ticks) {
+        float bounce = unit.target == null && unit.road != null && unit.distance < unit.road.length
+            ? (float)Math.abs(Math.sin(ticks * .2f)) * (unit.type == Card.FROG ? 6 : 3) : 0;
+        Color tint = color(unit.owner.side);
+        float y = unit.y + bounce;
+        art.icon(art.sprite(unit.type), unit.x, y, 32, unit.cooldown > unit.type.interval - 4 ? PAPER : tint);
+        if (unit.hp < Rules.HEALTH) {
+            shapes.filledRectangle(unit.x - 13, y + 13, 26, 3, INK);
+            shapes.filledRectangle(unit.x - 13, y + 13, 26f * unit.hp / Rules.HEALTH, 3, tint);
+        }
     }
 
     private void road(Side a, Side b) {
@@ -63,7 +96,7 @@ class Battlefield {
         }
         art.icon(art.castle, side.x, side.y, 72, tint);
         for (Creature creature : faction.home) {
-            art.icon(art.sprite(creature.type), creature.x, creature.y, 30, tint);
+            drawUnit(creature, 0);
         }
         float y = side.y + (side == Side.SOUTH ? -62 : 62);
         art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, 1);

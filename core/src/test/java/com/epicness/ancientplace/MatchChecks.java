@@ -10,6 +10,7 @@ public class MatchChecks {
         cycles();
         walls();
         cards();
+        combat();
         System.out.println("Match checks passed");
     }
 
@@ -53,6 +54,43 @@ public class MatchChecks {
         Creature last = f.home.get(f.capacity());
         check(last.x == SOUTH.x + HALF_WIDTH && last.y == SOUTH.y + HALF_HEIGHT, "clamp to wall");
         check(!f.take(0) && f.bag.size() == 25, "overflow blocks future purchases");
+    }
+
+    private static Creature march(Match m, Card card, Side from, Side to, float fraction) {
+        Creature c = new Creature(m.at(from), card, from.x, from.y);
+        c.leave(new Road(from, to));
+        c.distance = c.road.length * fraction;
+        c.x = c.road.x(c.distance);
+        c.y = c.road.y(c.distance);
+        m.combat.marching.add(c);
+        return c;
+    }
+
+    private static void combat() {
+        for (Card a : Card.values()) {
+            for (Card b : Card.values()) {
+                if (!a.beats(b)) continue;
+                for (int count = 1; count <= 2; count++) {
+                    Match m = new Match(new Random(1));
+                    m.start();
+                    march(m, a, SOUTH, NORTH, .46f);
+                    for (int i = 0; i < count; i++) march(m, b, NORTH, SOUTH, .46f);
+                    advance(m, 4 * HZ);
+                    check(m.at(count == 1 ? SOUTH : NORTH).kills == 1, "counter and pair " + a);
+                }
+            }
+        }
+        Match m = new Match(new Random(2));
+        m.start();
+        Creature bird = march(m, Card.BIRD, SOUTH, NORTH, .5f);
+        Creature fish = march(m, Card.FISH, WEST, EAST, .5f);
+        m.step();
+        check(bird.target == fish && fish.target == bird, "crossing interception");
+        m.at(WEST).incoming = WALL;
+        m.step();
+        check(m.combat.marching.size() == 1, "troops vanish on defeat");
+        advance(m, 5 * HZ);
+        check(m.at(NORTH).hp < WALL, "advance and siege");
     }
 
     private static void walls() {
