@@ -6,7 +6,7 @@ class Creature {
     final Faction owner;
     final Card type;
     float x, y;
-    int hp = HEALTH, cooldown;
+    int hp = HEALTH, cooldown, siegeSwings;
     Road road;
     float distance;
     Creature target;
@@ -34,7 +34,10 @@ class Creature {
             distance = Math.max(0, distance - step);
         } else if (atWall(enemy.side)) {
             if (cooldown == 0) {
-                enemy.incoming += type.siege;
+                if (++siegeSwings == SIEGE_SWINGS) {
+                    enemy.incoming += type.siege;
+                    siegeSwings = 0;
+                }
                 cooldown = type.interval;
             }
         } else {

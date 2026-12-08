@@ -11,6 +11,7 @@ public class MatchChecks {
         walls();
         cards();
         combat();
+        opponents();
         System.out.println("Match checks passed");
     }
 
@@ -23,7 +24,7 @@ public class MatchChecks {
     }
 
     private static void cycles() {
-        Match m = new Match(new Random(39));
+        Match m = new Match(new Random(39), false);
         advance(m, CYCLE);
         check(m.ticks == 0, "opening waits");
         m.start();
@@ -37,7 +38,7 @@ public class MatchChecks {
     }
 
     private static void cards() {
-        Match m = new Match(new Random(39));
+        Match m = new Match(new Random(39), false);
         Faction f = m.at(SOUTH);
         check(f.bag.size() == 25, "preset size");
         m.redraw();
@@ -71,7 +72,7 @@ public class MatchChecks {
             for (Card b : Card.values()) {
                 if (!a.beats(b)) continue;
                 for (int count = 1; count <= 2; count++) {
-                    Match m = new Match(new Random(1));
+                    Match m = new Match(new Random(1), false);
                     m.start();
                     march(m, a, SOUTH, NORTH, .46f);
                     for (int i = 0; i < count; i++) march(m, b, NORTH, SOUTH, .46f);
@@ -80,7 +81,7 @@ public class MatchChecks {
                 }
             }
         }
-        Match m = new Match(new Random(2));
+        Match m = new Match(new Random(2), false);
         m.start();
         Creature bird = march(m, Card.BIRD, SOUTH, NORTH, .5f);
         Creature fish = march(m, Card.FISH, WEST, EAST, .5f);
@@ -89,8 +90,25 @@ public class MatchChecks {
         m.at(WEST).incoming = WALL;
         m.step();
         check(m.combat.marching.size() == 1, "troops vanish on defeat");
-        advance(m, 5 * HZ);
+        advance(m, 7 * HZ);
         check(m.at(NORTH).hp < WALL, "advance and siege");
+    }
+
+    private static void opponents() {
+        int seconds = 0;
+        for (int seed = 0; seed < 20; seed++) {
+            Match m = new Match(new Random(seed));
+            m.start();
+            advance(m, 6 * HZ);
+            for (Opponent ai : m.opponents) {
+                check(ai.faction.gold < INCOME && ai.faction.route != null, "AI deploys");
+            }
+            for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green prefers frogs");
+            advance(m, LIMIT);
+            check(m.finished, "AI completes match");
+            seconds += m.ticks / HZ;
+        }
+        System.out.println("Mean seconds with idle South over 20 seeds: " + seconds / 20);
     }
 
     private static void walls() {

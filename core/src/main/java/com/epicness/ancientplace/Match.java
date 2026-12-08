@@ -8,14 +8,21 @@ class Match {
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
     final Combat combat = new Combat();
+    final Opponent[] opponents;
     int ticks;
     int redraws = REDRAWS;
     boolean started, finished;
     Faction winner;
 
     Match(Random random) {
+        this(random, true);
+    }
+
+    Match(Random random, boolean withAI) {
         this.random = random;
         for (Side side : Side.ALL) factions[side.ordinal()] = new Faction(side);
+        opponents = withAI ? new Opponent[]{new Opponent(at(Side.WEST)), new Opponent(at(Side.NORTH)),
+            new Opponent(at(Side.EAST))} : new Opponent[0];
         for (Faction faction : factions) faction.draw(random);
     }
 
@@ -30,12 +37,15 @@ class Match {
     }
 
     void start() {
+        if (started) return;
         started = true;
+        for (Opponent ai : opponents) ai.plan(this);
     }
 
     void step() {
         if (!started || finished) return;
         ticks++;
+        for (Opponent ai : opponents) ai.step(this);
         combat.step(this);
         resolveWalls();
         combat.removeDefeated();
@@ -45,6 +55,7 @@ class Match {
                 faction.gold += INCOME;
                 faction.draw(random);
             }
+            for (Opponent ai : opponents) ai.plan(this);
         }
     }
 
