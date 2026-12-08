@@ -6,14 +6,17 @@ final class Rules {
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
     static final int HAND = 4, REDRAWS = 2;
+    static final int TREE_PERIOD = 2;
+    static final int SHOP_MIN = 2 * HZ, SHOP_MAX = 5 * HZ;
 
     // Playtest values
-    static final int START_CAP = 4;
+    static final int START_CAP = 4, HOUSE_CAP = 3, BUILD_SLOTS = 4;
+    static final int OFFERS = 3;
     static final int DISPATCH = 12, REACH = 32;
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
     static final int HEALTH = 12, DAMAGE = 3, COUNTER_DAMAGE = 4;
     static final int SIEGE_SWINGS = 4;
-    static final int[] PRESET = {8, 8, 9}; // bird, fish, frog
+    static final int[] PRESET = {6, 6, 7, 2, 4}; // bird, fish, frog, house, tree
 
     private Rules() {}
 }

@@ -55,6 +55,13 @@ class BattleScreen extends ScreenAdapter {
                         }
                     }
                     world.unproject(mouse.set(x, y));
+                    for (int i = 0; i < Rules.OFFERS; i++) {
+                        if (Math.abs(mouse.x - Battlefield.offerX(i)) <= Battlefield.OFFER_WIDTH / 2
+                            && Math.abs(mouse.y - Battlefield.SHOP_Y) <= Battlefield.OFFER_HEIGHT / 2) {
+                            match.shop.buy(match.at(Side.SOUTH), i);
+                            return true;
+                        }
+                    }
                     Road selected = field.pick(match, mouse.x, mouse.y);
                     if (selected != null) match.at(Side.SOUTH).route = selected;
                 }

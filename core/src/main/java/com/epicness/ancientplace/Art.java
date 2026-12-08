@@ -28,7 +28,9 @@ class Art implements Disposable {
     private final TextureRegion[] cards = {
         new TextureRegion(sheet, 573, 315, 105, 82),
         new TextureRegion(sheet, 815, 323, 114, 70),
-        new TextureRegion(sheet, 1054, 102, 114, 81)
+        new TextureRegion(sheet, 1054, 102, 114, 81),
+        new TextureRegion(sheet, 530, 716, 185, 181),
+        new TextureRegion(sheet, 295, 489, 177, 166)
     };
 
     TextureRegion sprite(Card card) {

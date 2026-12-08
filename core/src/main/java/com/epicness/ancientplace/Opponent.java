@@ -6,6 +6,7 @@ import static com.epicness.ancientplace.Rules.*;
 class Opponent {
     final Faction faction;
     private int nextPlay;
+    int shopTick, bid;
 
     Opponent(Faction faction) {
         this.faction = faction;
@@ -18,6 +19,19 @@ class Opponent {
         if (!faction.alive()) return;
         chooseRoad(m);
         nextPlay = m.ticks + AI_FIRST;
+        shopTick = m.ticks + SHOP_MIN + m.random.nextInt(SHOP_MAX - SHOP_MIN + 1);
+    }
+
+    int chooseOffer(Shop shop, int ticks) {
+        if (ticks < shopTick || !faction.alive()) return -1;
+        shopTick += AI_INTERVAL;
+        for (int i = 0; i < OFFERS; i++) {
+            Card card = shop.stock[i];
+            if (shop.buyers[i] != null || !faction.canBuy(card)) continue;
+            if (faction.side == Side.WEST && card != Card.FROG) continue;
+            return i;
+        }
+        return -1;
     }
 
     private void chooseRoad(Match m) {

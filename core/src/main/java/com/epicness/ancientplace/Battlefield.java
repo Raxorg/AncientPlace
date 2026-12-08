@@ -8,6 +8,11 @@ import java.util.Random;
 import static com.epicness.ancientplace.Art.*;
 
 class Battlefield {
+    static final int SHOP_Y = 63, OFFER_WIDTH = 48, OFFER_HEIGHT = 62;
+
+    static int offerX(int index) {
+        return 113 + 54 * index;
+    }
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
         GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a");
     private final Art art;
@@ -48,9 +53,24 @@ class Battlefield {
         Road active = match.at(Side.SOUTH).route;
         if (hovered != null) arrows(hovered, PAPER);
         if (active != null) arrows(active, color(Side.SOUTH));
-        art.icon(art.clock, 100, 108, 56, GOLD);
+        drawShop(match);
         for (Faction faction : match.factions) base(faction);
         for (Creature unit : match.combat.marching) drawUnit(unit, match.ticks);
+    }
+
+    private void drawShop(Match match) {
+        art.icon(art.clock, 57, SHOP_Y + 9, 46, GOLD);
+        art.label("SHOP", 57, SHOP_Y - 25, GOLD, .86f);
+        Faction player = match.at(Side.SOUTH);
+        for (int i = 0; i < Rules.OFFERS; i++) {
+            int x = offerX(i);
+            Faction buyer = match.shop.buyers[i];
+            Card card = match.shop.stock[i];
+            Color tint = buyer != null ? color(buyer.side) : player.canBuy(card) ? GOLD : MUTED;
+            art.panel(x, SHOP_Y, OFFER_WIDTH, OFFER_HEIGHT, tint);
+            art.icon(art.sprite(card), x, SHOP_Y + 8, 31, tint);
+            art.label(buyer != null ? "SOLD" : card.cost + " G", x, SHOP_Y - 19, tint, .86f);
+        }
     }
 
     private void arrows(Road road, Color tint) {
@@ -95,6 +115,9 @@ class Battlefield {
             }
         }
         art.icon(art.castle, side.x, side.y, 72, tint);
+        for (Building b : faction.buildings) {
+            if (b != null) art.icon(art.sprite(b.type), b.x, b.y, 39, tint);
+        }
         for (Creature creature : faction.home) {
             drawUnit(creature, 0);
         }

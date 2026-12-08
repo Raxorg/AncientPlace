@@ -12,6 +12,8 @@ class Faction {
     final List<Card> bag = new ArrayList<>();
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
+    final Building[] buildings = new Building[BUILD_SLOTS];
+    int houses, built;
     Card paid;
     Road route;
     int departure, kills;
@@ -33,26 +35,58 @@ class Faction {
     }
 
     int capacity() {
-        return START_CAP;
+        return START_CAP + houses * HOUSE_CAP;
     }
 
     boolean canBuy(Card card) {
-        return alive() && paid == null && card != null && gold >= card.cost && home.size() < capacity();
+        return alive() && paid == null && card != null && gold >= card.cost
+            && (card.building() ? built < buildings.length : home.size() < capacity());
     }
 
-    boolean take(int index) {
-        Card card = hand[index];
+    boolean pay(Card card) {
         if (!canBuy(card)) return false;
         paid = card;
         gold -= card.cost;
+        return true;
+    }
+
+    boolean take(int index) {
+        if (!pay(hand[index])) return false;
         hand[index] = null;
         return true;
     }
 
     void place(float x, float y) {
         if (paid == null) return;
-        home.add(new Creature(this, paid, x, y));
+        if (paid.building()) build(x, y);
+        else home.add(new Creature(this, paid, x, y));
         paid = null;
+    }
+
+    private void build(float x, float y) {
+        int slot = -1;
+        float best = Float.MAX_VALUE;
+        for (int i = 0; i < buildings.length; i++) {
+            if (buildings[i] != null) continue;
+            Building site = new Building(side, i, paid);
+            float dx = site.x - x, dy = site.y - y;
+            if (dx * dx + dy * dy < best) {
+                best = dx * dx + dy * dy;
+                slot = i;
+            }
+        }
+        buildings[slot] = new Building(side, slot, paid);
+        built++;
+        if (paid == Card.HOUSE) houses++;
+    }
+
+    void produce() {
+        boolean room = home.size() < capacity();
+        for (Building b : buildings) {
+            if (b == null || b.type != Card.TREE || --b.remaining > 0) continue;
+            b.remaining = TREE_PERIOD;
+            if (room) home.add(new Creature(this, Card.BIRD, b.x, b.y));
+        }
     }
 
     boolean alive() {

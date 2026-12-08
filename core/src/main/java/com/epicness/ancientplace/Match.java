@@ -8,6 +8,7 @@ class Match {
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
     final Combat combat = new Combat();
+    final Shop shop = new Shop();
     final Opponent[] opponents;
     int ticks;
     int redraws = REDRAWS;
@@ -24,6 +25,7 @@ class Match {
         opponents = withAI ? new Opponent[]{new Opponent(at(Side.WEST)), new Opponent(at(Side.NORTH)),
             new Opponent(at(Side.EAST))} : new Opponent[0];
         for (Faction faction : factions) faction.draw(random);
+        shop.refresh(random);
     }
 
     void redraw() {
@@ -45,6 +47,7 @@ class Match {
     void step() {
         if (!started || finished) return;
         ticks++;
+        if (ticks % CYCLE != 0) shop.resolve(this);
         for (Opponent ai : opponents) ai.step(this);
         combat.step(this);
         resolveWalls();
@@ -53,8 +56,10 @@ class Match {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;
                 faction.gold += INCOME;
+                faction.produce();
                 faction.draw(random);
             }
+            shop.refresh(random);
             for (Opponent ai : opponents) ai.plan(this);
         }
     }

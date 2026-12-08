@@ -12,6 +12,8 @@ public class MatchChecks {
         cards();
         combat();
         opponents();
+        economy();
+        shopping();
         System.out.println("Match checks passed");
     }
 
@@ -47,6 +49,7 @@ public class MatchChecks {
         m.redraw();
         check(m.redraws == 0 && f.hand[0] == first, "two mulligans");
         m.start();
+        first = f.hand[0] = Card.FROG;
         check(f.take(0) && f.gold == 4 - first.cost && !f.take(1), "pay once on pickup");
         advance(m, CYCLE);
         check(f.hand[0] != null && f.paid == first, "paid across reset");
@@ -54,7 +57,53 @@ public class MatchChecks {
         f.place(999, 999);
         Creature last = f.home.get(f.capacity());
         check(last.x == SOUTH.x + HALF_WIDTH && last.y == SOUTH.y + HALF_HEIGHT, "clamp to wall");
-        check(!f.take(0) && f.bag.size() == 25, "overflow blocks future purchases");
+        check(!f.canBuy(Card.FISH) && f.bag.size() == 25, "overflow blocks future purchases");
+    }
+
+    private static void economy() {
+        Match m = new Match(new Random(4), false);
+        Faction f = m.at(SOUTH);
+        f.gold = 30;
+        for (Card type : new Card[]{Card.HOUSE, Card.HOUSE, Card.TREE, Card.TREE}) {
+            check(f.pay(type), "valid structure");
+            f.place(999, 999);
+        }
+        check(f.capacity() == 10 && !f.canBuy(Card.TREE), "housing and full site");
+        for (int i = 0; i < 9; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
+        m.start();
+        advance(m, 2 * CYCLE - 1);
+        check(f.home.size() == 9 && f.pay(Card.FROG), "pay before production");
+        m.step();
+        check(f.home.size() == 11, "batch overflow");
+        f.place(0, 0);
+        advance(m, 2 * CYCLE);
+        check(f.home.size() == 12 && !f.canBuy(Card.BIRD), "paid overflow, blocked trees");
+    }
+
+    private static void shopping() {
+        boolean north = false, east = false;
+        for (int seed = 0; seed < 20; seed++) {
+            Match m = new Match(new Random(seed));
+            m.start();
+            for (Opponent ai : m.opponents) {
+                check(ai.shopTick >= SHOP_MIN && ai.shopTick <= SHOP_MAX, "delay in range");
+                ai.shopTick = SHOP_MIN;
+            }
+            for (int i = 0; i < OFFERS; i++) m.shop.stock[i] = Card.FISH;
+            m.shop.resolve(m);
+            check(m.shop.buyers[0] == null, "no early bids");
+            m.ticks = SHOP_MIN;
+            Faction player = m.at(SOUTH);
+            check(m.shop.buy(player, 0), "human wins same step");
+            m.shop.resolve(m);
+            Faction buyer = m.shop.buyers[1];
+            north |= buyer == m.at(NORTH);
+            east |= buyer == m.at(EAST);
+            check(player.gold == 2 && player.paid == Card.FISH && player.bag.size() == 26, "locked on pickup");
+            check(m.shop.buyers[0] == player && buyer.gold == 2 && buyer.bag.size() == 26, "winner pays once");
+            check(m.at(NORTH).gold + m.at(EAST).gold == 6, "loser keeps gold");
+        }
+        check(north && east, "both AI contenders can win");
     }
 
     private static Creature march(Match m, Card card, Side from, Side to, float fraction) {
