@@ -57,7 +57,7 @@ class Combat {
                 if (rival == unit.owner || !rival.alive()) continue;
                 if (next == null || match.random.nextBoolean()) next = rival.side;
             }
-            if (next != null) unit.crossRuins(new Road(destination, next));
+            if (next != null) unit.marchToGate(new Road(destination, next));
         }
     }
 

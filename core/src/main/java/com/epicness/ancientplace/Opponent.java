@@ -40,7 +40,19 @@ class Opponent {
         for (Faction rival : m.factions) {
             if (rival != faction && rival.alive() && m.random.nextInt(++choices) == 0) target = rival.side;
         }
-        if (target != null) faction.route = new Road(faction.side, target);
+        if (target != null) faction.route = faction.lanes[faction.side.sector(target)];
+    }
+
+    void deploy(Match m) {
+        if (faction.paid == Card.TREE) {
+            // Supply this wave's road even after a later direct order changes.
+            faction.place(faction.route.x(0), faction.route.y(0));
+        } else if (faction.paid == Card.HOUSE) {
+            Site site = faction.sites[m.random.nextInt(faction.sites.length)];
+            faction.place(site.x, site.y);
+        } else {
+            faction.place(faction.side.x, faction.side.y);
+        }
     }
 
     void step(Match m) {
@@ -50,7 +62,7 @@ class Opponent {
         nextPlay += AI_INTERVAL;
         for (int i = 0; i < HAND; i++) {
             if (faction.take(i)) {
-                faction.place(faction.side.x, faction.side.y);
+                deploy(m);
                 break;
             }
         }

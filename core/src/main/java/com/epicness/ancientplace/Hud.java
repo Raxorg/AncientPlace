@@ -31,7 +31,7 @@ class Hud {
         return Math.abs(x - BUTTON_X) <= 133 && Math.abs(y - centerY) <= 22;
     }
 
-    void draw(Match match, float mouseX, float mouseY) {
+    void draw(Match match, float mouseX, float mouseY, Site preview, boolean fallback) {
         Faction player = match.at(Side.SOUTH);
         art.panel(110, 674, 176, 48, GOLD);
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
@@ -45,9 +45,11 @@ class Hud {
         if (player.alive() && player.waitingBirds() > 0) {
             art.label("Birds waiting   " + player.waitingBirds(), 321, 633, GOLD, 1);
         }
-        art.label("WASD / Right drag    Pan", 1100, 103, MUTED, 1);
-        art.label("Q E / Wheel    Zoom", 1100, 75, MUTED, 1);
-        art.label("Space    Overview", 1100, 47, MUTED, 1);
+        if (preview == null) {
+            art.label("WASD / Right drag    Pan", 1100, 103, MUTED, 1);
+            art.label("Q E / Wheel    Zoom", 1100, 75, MUTED, 1);
+            art.label("Space    Overview", 1100, 47, MUTED, 1);
+        }
         if (player.alive() && !match.finished) {
             for (int i = 0; i < HAND; i++) {
                 Card card = player.hand[i];
@@ -58,7 +60,7 @@ class Hud {
                     art.label("REPLACE", cardX(i), HAND_Y, INK, 1);
                 }
             }
-            if (player.paid != null) card(player.paid, mouseX, mouseY, blue);
+            if (player.paid != null && preview == null) card(player.paid, mouseX, mouseY, blue);
         }
         if (match.finished) {
             result(match);
@@ -68,9 +70,16 @@ class Hud {
             button((match.replacements == 0 ? "KEEP" : "REPLACE " + match.replacements) + "  /  Enter", START_Y, GOLD);
             art.label("Select up to two cards, then start", BUTTON_X, HINT_Y, PAPER, 1);
         } else {
-            button(player.route == null ? "HOLDING AT HOME" : "HOLD  /  Sending " + player.route.to,
+            button(player.route == null ? "DIRECT  /  HOLDING" : "HOLD  /  Direct to " + player.route.to,
                 START_Y, blue);
-            art.label("Click a road to send troops", BUTTON_X, HINT_Y, PAPER, 1);
+            art.label("Road orders affect direct cards", BUTTON_X, HINT_Y, PAPER, 1);
+            if (preview != null) {
+                String info = player.paid == Card.TREE ? "TREE  >  " + player.lanes[preview.sector].to + "  /  Permanent"
+                    : "HOUSE  /  +" + HOUSE_CAP + " housing";
+                art.panel(1080, 82, 310, 62, GOLD);
+                art.label(info, 1080, fallback ? 94 : 82, GOLD, 1.1f);
+                if (fallback) art.label("Sector full  /  Nearest free site", 1080, 69, PAPER, 1);
+            }
         }
     }
 

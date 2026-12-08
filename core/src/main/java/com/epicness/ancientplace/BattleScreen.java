@@ -162,13 +162,18 @@ class BattleScreen extends ScreenAdapter {
         art.batch.begin();
         world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
         boolean canOrder = match.started && !match.finished && match.at(Side.SOUTH).alive();
-        field.draw(match, canOrder ? field.pick(mouse.x, mouse.y) : null, camera.zoom);
+        Faction player = match.at(Side.SOUTH);
+        Site preview = canOrder && player.paid != null && player.paid.building()
+            ? player.preview(mouse.x, mouse.y) : null;
+        boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
+        Road hover = canOrder && player.paid == null ? field.pick(mouse.x, mouse.y) : null;
+        field.draw(match, hover, camera.zoom, preview);
         art.batch.end();
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);
         art.batch.begin();
         hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
-        overlay.draw(match, mouse.x, mouse.y);
+        overlay.draw(match, mouse.x, mouse.y, preview, fallback);
         art.batch.end();
     }
 

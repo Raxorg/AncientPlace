@@ -35,7 +35,7 @@ class Shop {
             }
             if (winner == null) continue;
             Faction f = winner.faction;
-            if (buy(f, i)) f.place(f.side.x, f.side.y);
+            if (buy(f, i)) winner.deploy(m);
         }
     }
 }

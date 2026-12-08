@@ -12,6 +12,7 @@ public class MatchChecks {
         walls();
         cards();
         roads();
+        sites();
         combat();
         ruins();
         opponents();
@@ -99,7 +100,7 @@ public class MatchChecks {
         check(f.population() == 5 && f.waitingBirds() == 2, "full after deaths");
         m.combat.marching.get(0).hp = 0;
         m.step();
-        check(f.population() == 6 && f.home.size() == 2 && f.waitingBirds() == 0, "mid-cycle batch");
+        check(f.population() == 6 && f.home.isEmpty() && f.waitingBirds() == 0, "mid-cycle batch");
         f.route = null;
         advance(m, TREE_PERIOD - 1);
         check(f.waitingBirds() == 0, "waiting earned no progress");
@@ -112,6 +113,31 @@ public class MatchChecks {
             f.place(0, 0);
         }
         check(!f.canBuy(Card.TREE), "no vacant site");
+    }
+
+    private static void sites() {
+        Match m = new Match(new Random(4), false);
+        Faction f = m.at(SOUTH);
+        f.gold = 40;
+        for (Faction base : m.factions) {
+            for (Site site : base.sites) {
+                check(base.side.sector(site.x, site.y) == site.sector, "rotated site");
+            }
+        }
+        for (int i = 0; i < SITES_PER_SECTOR; i++) {
+            check(f.pay(Card.TREE), "tree purchase");
+            Site preview = f.preview(-130, -570);
+            f.place(-130, -570);
+            check(preview.sector == 2 && preview.type == Card.TREE, "prefer west");
+        }
+        Site other = f.preview(-130, -570);
+        check(other.sector == 1 && f.pay(Card.TREE), "full sector fallback");
+        f.place(-130, -570);
+        f.route = new Road(SOUTH, EAST);
+        for (Site site : f.sites) site.remaining = 1;
+        f.produce();
+        check(m.combat.marching.size() == 6 && m.combat.marching.get(0).road.to == NORTH
+            && m.combat.marching.get(5).road.to == WEST, "trees ignore direct orders");
     }
 
     private static void shopping() {

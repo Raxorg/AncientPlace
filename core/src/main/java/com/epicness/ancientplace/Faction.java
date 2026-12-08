@@ -14,6 +14,7 @@ class Faction {
     final List<Creature> home = new ArrayList<>();
     private final List<Creature> marching;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
+    final Road[] lanes = new Road[3];
     int houses, built;
     Card paid;
     Road route;
@@ -23,6 +24,7 @@ class Faction {
     Faction(Side side, List<Creature> marching) {
         this.side = side;
         this.marching = marching;
+        for (int i = 0; i < lanes.length; i++) lanes[i] = new Road(side, side.destination(i));
         for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
         for (Card card : Card.values()) {
             for (int i = 0; i < PRESET[card.ordinal()]; i++) bag.add(card);
@@ -122,8 +124,14 @@ class Faction {
         for (Site b : sites) {
             if (b.type != Card.TREE || b.remaining > 0) continue;
             b.remaining = TREE_PERIOD;
-            home.add(new Creature(this, Card.BIRD, b.x, b.y));
+            send(Card.BIRD, b.x, b.y, lanes[b.sector]);
         }
+    }
+
+    private void send(Card card, float x, float y, Road lane) {
+        Creature unit = new Creature(this, card, x, y);
+        unit.marchToGate(lane);
+        marching.add(unit);
     }
 
     boolean alive() {

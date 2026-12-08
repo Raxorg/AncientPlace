@@ -23,14 +23,14 @@ class Creature {
         return road != null && road.to == side && distance >= road.length;
     }
 
-    void crossRuins(Road next) {
+    void marchToGate(Road next) {
         road = next;
         siegeSwings = 0;
         entryX = x;
         entryY = y;
         float dx = next.x(0) - x, dy = next.y(0) - y;
         crossingLength = (float)Math.sqrt(dx * dx + dy * dy);
-        // Negative distance is inside the ruins, before the next road's gate.
+        // Negative distance is inside a base, before the next road's gate.
         distance = -crossingLength;
     }
 

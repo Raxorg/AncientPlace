@@ -22,7 +22,7 @@ class Battlefield {
         return index == 2 ? 140 : index == 3 ? -140 : 0;
     }
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
-        GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a");
+        GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a"), SELECTED = Color.valueOf("463619");
     private final Art art;
     private final ShapeDrawer shapes;
     private final Random terrain = new Random();
@@ -43,7 +43,7 @@ class Battlefield {
         return null;
     }
 
-    void draw(Match match, Road hovered, float zoom) {
+    void draw(Match match, Road hovered, float zoom, Site preview) {
         scale = Math.max(1, zoom);
         terrain.setSeed(39);
         for (int i = 0; i < 670; i++) {
@@ -58,13 +58,24 @@ class Battlefield {
         }
         for (Road road : roads) road(road, BORDER, Rules.ROAD_HALF);
         for (Road road : roads) road(road, PATH, Rules.ROAD_HALF - 3);
-        Road active = match.at(Side.SOUTH).route;
+        Faction player = match.at(Side.SOUTH);
+        Road active = player.route;
         if (hovered != null) arrows(hovered, PAPER);
-        if (active != null) arrows(active, color(Side.SOUTH));
+        if (preview != null && player.paid == Card.TREE) {
+            Road lane = player.lanes[preview.sector];
+            road(lane, SELECTED, Rules.ROAD_HALF - 3);
+            arrows(lane, GOLD);
+        } else if (active != null) arrows(active, color(Side.SOUTH));
         for (Chest chest : match.chests) drawChest(chest);
         drawShop(match);
-        for (Faction faction : match.factions) base(faction);
+        for (Faction faction : match.factions) base(faction, faction == player ? preview : null);
         drawUnits(match.combat.marching, match.ticks);
+        if (preview != null) {
+            shapes.filledCircle(preview.x, preview.y, 31, INK);
+            shapes.setColor(GOLD);
+            shapes.circle(preview.x, preview.y, 31, 2 * scale);
+            art.icon(art.sprite(player.paid), preview.x, preview.y, 46, GOLD);
+        }
         for (Chest chest : match.chests) drawProgress(chest);
     }
 
@@ -166,7 +177,7 @@ class Battlefield {
         }
     }
 
-    private void base(Faction faction) {
+    private void base(Faction faction, Site preview) {
         Side side = faction.side;
         Color tint = faction.alive() ? color(side) : STONE;
         float start = (float)side.angle(-.5f), span = MathUtils.PI / 3;
@@ -175,20 +186,21 @@ class Battlefield {
         shapes.line(side.x - dx, side.y - dy, side.x + dx, side.y + dy, tint, stroke);
         for (int i = 0; i < 3; i++) {
             float angle = start + i * span;
-            shapes.setColor(i == 1 ? PATH : INK);
+            boolean highlight = preview != null && preview.sector == i;
+            shapes.setColor(highlight ? SELECTED : i == 1 ? PATH : INK);
             shapes.sector(side.x, side.y, BASE_RADIUS, angle, span);
             if (i > 0) {
                 shapes.line(side.x, side.y, side.x + BASE_RADIUS * MathUtils.cos(angle),
                     side.y + BASE_RADIUS * MathUtils.sin(angle), tint, scale);
             }
-            shapes.setColor(tint);
+            shapes.setColor(highlight ? GOLD : tint);
             float gap = Rules.ROAD_HALF / (float)BASE_RADIUS;
             shapes.arc(side.x, side.y, BASE_RADIUS, angle, span / 2 - gap, stroke);
             shapes.arc(side.x, side.y, BASE_RADIUS, angle + span / 2 + gap, span / 2 - gap, stroke);
             for (int sign = -1; sign <= 1; sign += 2) {
                 float post = angle + span / 2 + gap * sign;
                 shapes.filledRectangle(side.x + BASE_RADIUS * MathUtils.cos(post) - 7,
-                    side.y + BASE_RADIUS * MathUtils.sin(post) - 7, 14, 14, tint);
+                    side.y + BASE_RADIUS * MathUtils.sin(post) - 7, 14, 14, highlight ? GOLD : tint);
             }
         }
         shapes.filledCircle(side.x, side.y, 55, INK);
@@ -196,8 +208,8 @@ class Battlefield {
         for (Site site : faction.sites) {
             if (site.type != null) art.icon(art.sprite(site.type), site.x, site.y, 52, tint);
             else if (faction.alive()) {
-                shapes.setColor(BORDER);
-                shapes.circle(site.x, site.y, 9, 1.2f * scale);
+                shapes.setColor(preview == null ? BORDER : tint);
+                shapes.circle(site.x, site.y, preview == null ? 9 : 22, 1.2f * scale);
             }
         }
         drawUnits(faction.home, 0);
