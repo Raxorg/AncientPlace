@@ -5,6 +5,7 @@ import java.util.Random;
 import static com.epicness.ancientplace.Rules.*;
 import static com.epicness.ancientplace.Side.*;
 
+/** Seeded simulation checks, invoked by Gradle's matchChecks task. */
 public class MatchChecks {
     public static void main(String[] args) {
         cycles();

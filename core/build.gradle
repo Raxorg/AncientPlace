@@ -7,7 +7,7 @@ dependencies {
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
   api "com.crashinvaders.vfx:gdx-vfx-core:$gdxVfxCoreVersion"
   api "com.crashinvaders.vfx:gdx-vfx-effects:$gdxVfxEffectsVersion"
-  api "com.github.Raxorg:Fundamentals:$fundamentalsVersion"
+  api "com.github.raxorg:fundamentals:$fundamentalsVersion"
   api "space.earlygrey:shapedrawer:$shapeDrawerVersion"
 
   if(enableGraalNative == 'true') {
@@ -19,10 +19,18 @@ jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+// Dependency-free simulation checks run without a test framework or a GL context.
+sourceSets {
+  simulation {
+    compileClasspath += sourceSets.main.output
+    runtimeClasspath += sourceSets.main.output
+  }
+}
+
 tasks.register('matchChecks', JavaExec) {
   group = 'verification'
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
+  dependsOn simulationClasses
+  classpath = sourceSets.simulation.runtimeClasspath
   mainClass = 'com.epicness.ancientplace.MatchChecks'
 }
-check.dependsOn matchChecks
+test.dependsOn matchChecks
