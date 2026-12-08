@@ -7,7 +7,9 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import space.earlygrey.shapedrawer.ShapeDrawer;
@@ -23,27 +25,34 @@ class Art implements Disposable {
     private final BitmapFont font = new BitmapFont();
     private final GlyphLayout layout = new GlyphLayout();
     private final Texture pixel;
-    // WebGL 1 cannot mipmap the non-power-of-two reference sheet.
-    private final boolean mipmaps = Gdx.app.getType() == Application.ApplicationType.Desktop;
-    private final Texture sheet = new Texture(Gdx.files.internal("outline.png"), mipmaps);
-    final TextureRegion castle = new TextureRegion(sheet, 497, 969, 249, 237);
-    final TextureRegion chest = new TextureRegion(sheet, 544, 531, 166, 124);
-    final TextureRegion clock = new TextureRegion(sheet, 18, 965, 213, 242);
-    private final TextureRegion[] cards = {
-        new TextureRegion(sheet, 573, 315, 105, 82),
-        new TextureRegion(sheet, 815, 323, 114, 70),
-        new TextureRegion(sheet, 1054, 102, 114, 81),
-        new TextureRegion(sheet, 530, 716, 185, 181),
-        new TextureRegion(sheet, 295, 489, 177, 166)
+    private final TextureAtlas atlas = loadAtlas();
+    final Sprite castle = atlas.createSprite("fortress");
+    final Sprite chest = atlas.createSprite("chest");
+    final Sprite clock = atlas.createSprite("ancientMachine");
+    private final Sprite[] cards = {
+        atlas.createSprite("bird"), atlas.createSprite("fish"), atlas.createSprite("frog"),
+        atlas.createSprite("house"), atlas.createSprite("tree")
     };
 
-    TextureRegion sprite(Card card) {
+    private TextureAtlas loadAtlas() {
+        TextureAtlas.TextureAtlasData data = new TextureAtlas.TextureAtlasData(
+            Gdx.files.internal("game.atlas"), Gdx.files.internal(""), false);
+        // Keep fine outlines visible at overview scale. WebGL 1 needs power-of-two mipmaps.
+        if (Gdx.app.getType() == Application.ApplicationType.Desktop) {
+            for (TextureAtlas.TextureAtlasData.Page page : data.getPages()) {
+                page.useMipMaps = true;
+                page.minFilter = Texture.TextureFilter.MipMapLinearLinear;
+                page.magFilter = Texture.TextureFilter.Nearest;
+            }
+        }
+        return new TextureAtlas(data);
+    }
+
+    Sprite sprite(Card card) {
         return cards[card.ordinal()];
     }
 
     Art() {
-        sheet.setFilter(mipmaps ? Texture.TextureFilter.MipMapLinearLinear : Texture.TextureFilter.Linear,
-            Texture.TextureFilter.Linear);
         Pixmap map = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         map.setColor(Color.WHITE);
         map.fill();
@@ -58,11 +67,11 @@ class Art implements Disposable {
         return COLORS[side.ordinal()];
     }
 
-    void icon(TextureRegion region, float x, float y, float width, Color color) {
-        float height = width * region.getRegionHeight() / region.getRegionWidth();
-        batch.setColor(color);
-        batch.draw(region, x - width / 2, y - height / 2, width, height);
-        batch.setColor(Color.WHITE);
+    void icon(Sprite sprite, float x, float y, float width, Color color) {
+        sprite.setColor(color);
+        sprite.setScale(width / sprite.getWidth());
+        sprite.setCenter(x, y);
+        sprite.draw(batch);
     }
 
     void label(String text, float x, float y, Color color, float scale) {
@@ -79,7 +88,7 @@ class Art implements Disposable {
 
     @Override
     public void dispose() {
-        sheet.dispose();
+        atlas.dispose();
         pixel.dispose();
         font.dispose();
         batch.dispose();
