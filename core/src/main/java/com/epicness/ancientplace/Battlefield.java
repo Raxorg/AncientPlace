@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
+import java.util.List;
 import java.util.Random;
 
 import static com.epicness.ancientplace.Art.*;
@@ -57,7 +58,30 @@ class Battlefield {
         for (Chest chest : match.chests) drawChest(chest);
         drawShop(match);
         for (Faction faction : match.factions) base(faction);
-        for (Creature unit : match.combat.marching) drawUnit(unit, match.ticks);
+        drawUnits(match.combat.marching, match.ticks);
+    }
+
+    // Keep the simulation on the road centerline. Show a count when allies pile up at a gate.
+    private void drawUnits(List<Creature> units, int ticks) {
+        for (int i = 0; i < units.size(); i++) {
+            Creature unit = units.get(i);
+            int count = 1;
+            for (int j = 0; j < units.size(); j++) {
+                Creature other = units.get(j);
+                if (other == unit || other.owner != unit.owner || other.x != unit.x || other.y != unit.y) continue;
+                if (j < i) {
+                    count = 0;
+                    break;
+                }
+                count++;
+            }
+            if (count == 0) continue;
+            drawUnit(unit, ticks);
+            if (count > 1) {
+                shapes.filledCircle(unit.x + 16, unit.y + 10, 10, color(unit.owner.side));
+                art.label("" + count, unit.x + 16, unit.y + 10, INK, .95f);
+            }
+        }
     }
 
     private void drawChest(Chest chest) {
@@ -135,9 +159,7 @@ class Battlefield {
         for (Building b : faction.buildings) {
             if (b != null) art.icon(art.sprite(b.type), b.x, b.y, 39, tint);
         }
-        for (Creature creature : faction.home) {
-            drawUnit(creature, 0);
-        }
+        drawUnits(faction.home, 0);
         float y = side.y + (side == Side.SOUTH ? -62 : 62);
         art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, 1);
     }

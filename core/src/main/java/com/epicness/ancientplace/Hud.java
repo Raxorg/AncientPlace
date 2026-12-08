@@ -72,7 +72,8 @@ class Hud {
             art.label(f.alive() ? "" + f.score() : "OUT", 850, y, tint, 1);
             y -= 30;
         }
-        art.label("Enter to play again", 640, 239, PAPER, 1.2f);
+        art.panel(640, 239, 268, 40, GOLD);
+        art.label("PLAY AGAIN  /  Enter", 640, 239, PAPER, 1.1f);
     }
 
     private void button(String text, int y, Color tint) {

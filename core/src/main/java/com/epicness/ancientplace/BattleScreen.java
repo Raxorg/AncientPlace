@@ -37,8 +37,13 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
-            if (button == Input.Buttons.LEFT && !match.finished) {
+            if (button == Input.Buttons.LEFT) {
                 hud.unproject(mouse.set(x, y));
+                if (match.finished) {
+                    if (Math.abs(mouse.x - 640) <= 134 && Math.abs(mouse.y - 239) <= 20) restart();
+                    return true;
+                }
+                if (!match.at(Side.SOUTH).alive()) return true;
                 if (!match.started) {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) match.start();
                     else if (Hud.button(mouse.x, mouse.y, Hud.REDRAW_Y)) match.redraw();
@@ -101,6 +106,12 @@ class BattleScreen extends ScreenAdapter {
         overview();
     }
 
+    private void restart() {
+        match = new Match(new Random());
+        pending = 0;
+        overview();
+    }
+
     private void overview() {
         camera.position.set(0, -68, 0);
         camera.zoom = 1;
@@ -127,10 +138,8 @@ class BattleScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(ENTER)) {
-            if (match.finished) {
-                match = new Match(new Random());
-                overview();
-            } else match.start();
+            if (match.finished) restart();
+            else match.start();
         }
         if (match.started && !match.finished) {
             pending += delta * Rules.HZ;
@@ -145,7 +154,8 @@ class BattleScreen extends ScreenAdapter {
         art.batch.setProjectionMatrix(camera.combined);
         art.batch.begin();
         world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
-        field.draw(match, field.pick(match, mouse.x, mouse.y));
+        boolean canOrder = match.started && !match.finished && match.at(Side.SOUTH).alive();
+        field.draw(match, canOrder ? field.pick(match, mouse.x, mouse.y) : null);
         art.batch.end();
         hud.apply();
         art.batch.setProjectionMatrix(hud.getCamera().combined);

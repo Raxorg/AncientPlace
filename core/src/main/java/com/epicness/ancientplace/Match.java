@@ -94,6 +94,7 @@ class Match {
             faction.incoming = 0;
             if (!faction.alive()) {
                 faction.paid = null;
+                faction.route = null;
                 faction.home.clear();
             }
         }
@@ -104,6 +105,7 @@ class Match {
         Faction leader = null;
         for (Faction faction : factions) {
             if (!faction.alive()) continue;
+            if (faction.route != null && !at(faction.route.to).alive()) faction.route = null;
             survivors++;
             int score = faction.score();
             if (score > best) {

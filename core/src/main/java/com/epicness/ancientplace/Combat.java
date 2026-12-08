@@ -12,7 +12,6 @@ class Combat {
     void step(Match match) {
         fighters.clear();
         for (Faction f : match.factions) {
-            if (f.route != null && !match.at(f.route.to).alive()) f.route = null;
             if (f.departure > 0) f.departure--;
             if (f.route != null && !f.home.isEmpty() && f.departure == 0) {
                 Creature unit = f.home.remove(0);

@@ -1,5 +1,6 @@
 package com.epicness.ancientplace;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -22,7 +23,9 @@ class Art implements Disposable {
     private final BitmapFont font = new BitmapFont();
     private final GlyphLayout layout = new GlyphLayout();
     private final Texture pixel;
-    private final Texture sheet = new Texture(Gdx.files.internal("outline.png"), true);
+    // WebGL 1 cannot mipmap the non-power-of-two reference sheet.
+    private final boolean mipmaps = Gdx.app.getType() == Application.ApplicationType.Desktop;
+    private final Texture sheet = new Texture(Gdx.files.internal("outline.png"), mipmaps);
     final TextureRegion castle = new TextureRegion(sheet, 497, 969, 249, 237);
     final TextureRegion chest = new TextureRegion(sheet, 544, 531, 166, 124);
     final TextureRegion clock = new TextureRegion(sheet, 18, 965, 213, 242);
@@ -39,7 +42,8 @@ class Art implements Disposable {
     }
 
     Art() {
-        sheet.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+        sheet.setFilter(mipmaps ? Texture.TextureFilter.MipMapLinearLinear : Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear);
         Pixmap map = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         map.setColor(Color.WHITE);
         map.fill();
