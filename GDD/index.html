@@ -190,8 +190,12 @@
       <section id="roads">
         <div class="label">03 &nbsp; / &nbsp; Battlefield</div>
         <h2>Three roads out of every base</h2>
-        <p>Each road leads to a different rival. The <strong>middle lane</strong> connects opposite castles, North to South and West to East. The two outer roads lead to adjacent rivals. Marching troops stay on their original road.</p>
-        <p><strong>Direct creature cards.</strong> Hover to highlight a road, then click to send troops there or use Hold to keep them home. Changes affect future departures from this group only. Neither order overrides a <a href="#sectors">spawner’s permanent road</a> or the castle’s automatic recruits.</p>
+        <p>Each road leads to a different rival. The <strong>middle lane</strong> connects opposite castles, North to South and West to East. The two outer roads lead to adjacent rivals. Marching troops stay on their assigned road until they reach the destination base.</p>
+        <h3>Marching through a fallen base</h3>
+        <p>When a wall falls, only the defeated faction’s troops vanish. <strong>Surviving troops keep moving forward.</strong> Those already at the fallen base continue immediately. Those still approaching finish their march before choosing the next road. They never turn back toward home.</p>
+        <p>At the fallen base, each creature takes a road to a surviving rival. If two roads qualify, the creature chooses one at random. If only one qualifies, it takes that road. For example, when North falls, troops arriving from South choose between West and East if both still stand.</p>
+        <h3>Direct creature cards</h3>
+        <p>Hover to highlight a road, then click to send troops there or use Hold to keep them home. Changes affect future departures from this group only. Neither order overrides a <a href="#sectors">spawner’s permanent road</a> or the castle’s automatic recruits.</p>
         <p>With the market at (0, 0), place North at (0, 630), South at (0, −630), West at (−1485, 0) and East at (1485, 0). Route paths around the <a href="#market">market’s circular boundary</a>, including roads between opposite bases.</p>
         <h3>Interceptions and crossings</h3>
         <p>Birds, fish and frogs each have <strong>24 HP</strong>, double the previous 12 HP. Walls stay at 100 HP. Each creature has its own movement speed and attack cooldown. Enemies can intercept each other on a road or fight where roads cross. Creatures target the closest enemy first and must clear enemies blocking their path before advancing. Opposing waves on the same road cannot walk through each other.</p>
@@ -227,9 +231,9 @@
         <p><strong>Placement fixes the route for the lifetime of the spawner.</strong> A tree in South’s western sector sends every bird toward West. A tree in the middle sends its birds toward North. Both continue independently when the player selects East for directly played creatures. Houses add housing to the whole faction wherever they stand.</p>
         <h3>One recruit per castle per cycle</h3>
         <p>Every surviving base automatically produces <strong>one random creature each 24-second cycle</strong> and sends it toward the opposite castle on the middle lane. This costs no card or gold. The same rule applies to the player and all three opponents.</p>
-        <div class="note"><span class="tag">Provisional defaults for milestone 3</span>
+        <div class="note"><span class="tag">Confirmed recruitment rules</span>
           <p>Spawn the first recruit when the opening hand is confirmed, then one at each new cycle. Stop at match end. Roll independently for each castle with equal chances for a bird, fish or frog, including for Green.</p>
-          <p>Resolve ready trees first. To guarantee one recruit per cycle, let the castle recruit enter even at full housing and count it toward population. This can delay purchases and tree production. If a spawner or castle loses its target because the rival wall falls, keep its new troops home to defend without reassigning the road.</p>
+          <p>Resolve ready trees first. The castle recruit enters even at full housing and counts toward population. This can delay purchases and tree production. Spawners and castles keep sending new troops down their assigned road even after the destination falls. Those troops choose their next road upon arrival.</p>
         </div>
         <h3>Housing and production</h3>
         <dl class="rows">
