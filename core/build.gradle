@@ -7,6 +7,7 @@ dependencies {
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
   api "com.crashinvaders.vfx:gdx-vfx-core:$gdxVfxCoreVersion"
   api "com.crashinvaders.vfx:gdx-vfx-effects:$gdxVfxEffectsVersion"
+  api "com.github.Raxorg:Fundamentals:$fundamentalsVersion"
   api "space.earlygrey:shapedrawer:$shapeDrawerVersion"
 
   if(enableGraalNative == 'true') {

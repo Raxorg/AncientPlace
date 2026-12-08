@@ -16,6 +16,7 @@
   <inherits name="com.crashinvaders.vfx.GdxVfxCore" />
   <inherits name="com.crashinvaders.vfx.GdxVfxEffects" />
   <inherits name="com.crashinvaders.vfx.GdxVfxGwt" />
+  <inherits name="com.epicness.Fundamentals" />
   <inherits name="com.epicness.ancientplace.AncientPlaceGame" />
   <inherits name="space.earlygrey.shapedrawer" />
 

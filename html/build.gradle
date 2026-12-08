@@ -62,6 +62,7 @@ dependencies {
   implementation "com.crashinvaders.vfx:gdx-vfx-core:$gdxVfxCoreVersion:sources"
   implementation "com.crashinvaders.vfx:gdx-vfx-effects:$gdxVfxEffectsVersion:sources"
   implementation "com.crashinvaders.vfx:gdx-vfx-gwt:$gdxVfxCoreVersion:sources"
+  implementation "com.github.Raxorg:Fundamentals:$fundamentalsVersion:sources"
   implementation "com.google.jsinterop:jsinterop-annotations:2.1.0:sources"
   implementation "space.earlygrey:shapedrawer:$shapeDrawerVersion:sources"
   implementation project(':core')
