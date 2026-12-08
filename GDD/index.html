@@ -126,7 +126,7 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.7</div>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.8</div>
         <h1>AncientPlace</h1>
         <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
@@ -139,15 +139,15 @@
         <p>A full ten-minute match lasts <strong>25 cycles</strong>. Movement, attacks, damage and chest capture continue through every reset. A <a href="#discovery">first-time codex discovery</a> pauses play and both clocks until the player clicks to resume.</p>
         <ol class="cycle">
           <li style="--fill:12%"><b>Start with four</b>Take 4 gold and four random cards. Keep your hand or replace up to two cards, then start the clock.</li>
-          <li style="--fill:60%"><b>Play at any time</b>Drop a card to place its object immediately. Play all four if you can afford them and have room. Assign tools, pick a road or hold troops at home.</li>
-          <li style="--fill:100%"><b>Refill</b>Each new cycle pays 4 gold plus earned income, replaces the hand and refreshes the shared shop. Attacks keep their own timing.</li>
+          <li style="--fill:60%"><b>Play at any time</b>Drop a card to place its object immediately. Play all four if you can afford them and have room. Pick a road for direct deployments or build a spawner to supply one road permanently.</li>
+          <li style="--fill:100%"><b>Refill</b>Each new cycle pays 4 gold plus earned income, replaces the hand and refreshes the shared shop. Each surviving castle sends a random creature down its middle road.</li>
         </ol>
         <h3>Pay on drag, place on drop</h3>
         <p>Hand and shop cards use the same checks. Gray out cards the buyer cannot afford. Also gray out creatures when the faction’s living population is at or above its housing capacity and structures when there is no room for them. A blocked card cannot be dragged.</p>
         <p>Pay the listed resources when the drag starts. There is no cancellation. On release, the card loses its frame and the object enters play immediately.</p>
         <dl class="rows">
           <div><dt>Creatures</dt><dd>Each faction’s drop area is <strong>inside its own walls</strong>. Release anywhere outside that area, including on a road, and the creature appears at the nearest valid point inside the area. A paid creature always enters play, even if the base has filled up since payment or the drop takes it over capacity.</dd></div>
-          <div><dt>Structures</dt><dd>If the requested spot is occupied or invalid, the game finds an available spot in the base for the structure.</dd></div>
+          <div><dt>Structures</dt><dd>Snap invalid drops to an available site. Prefer the intended sector. If it is full, preview the nearest available alternative and its road before release so a paid spawner never silently changes lanes.</dd></div>
         </dl>
         <div class="note"><span class="tag">Allowed play · Five cards across a reset</span>
           <p>Grab a frog just before the disc fills. Keep holding it as the new hand arrives, then drop it and play all four new cards if you have the gold and space. The frog is already paid for.</p>
@@ -190,10 +190,11 @@
       <section id="roads">
         <div class="label">03 &nbsp; / &nbsp; Battlefield</div>
         <h2>Three roads out of every base</h2>
-        <p>Each road leads to a different rival. Hover to highlight the route, then click to make it active. A switch affects <strong>only creatures leaving after the switch</strong>. Those already marching stay on their original road. The player can also hold troops inside the base.</p>
-        <p>Triple every base-to-base distance from the prototype. With the market at (0, 0), place North at (0, 630), South at (0, −630), West at (−1485, 0) and East at (1485, 0). Route paths around the <a href="#market">market’s circular boundary</a>, including roads between opposite bases.</p>
+        <p>Each road leads to a different rival. The <strong>middle lane</strong> connects opposite castles, North to South and West to East. The two outer roads lead to adjacent rivals. Marching troops stay on their original road.</p>
+        <p><strong>Direct creature cards.</strong> Hover to highlight a road, then click to send troops there or use Hold to keep them home. Changes affect future departures from this group only. Neither order overrides a <a href="#sectors">spawner’s permanent road</a> or the castle’s automatic recruits.</p>
+        <p>With the market at (0, 0), place North at (0, 630), South at (0, −630), West at (−1485, 0) and East at (1485, 0). Route paths around the <a href="#market">market’s circular boundary</a>, including roads between opposite bases.</p>
         <h3>Interceptions and crossings</h3>
-        <p>Each creature has its own movement speed and attack cooldown. Enemies can intercept each other on a road or fight where roads cross. Creatures target the closest enemy first and must clear enemies blocking their path before advancing. Opposing waves on the same road cannot walk through each other.</p>
+        <p>Birds, fish and frogs each have <strong>24 HP</strong>, double the previous 12 HP. Walls stay at 100 HP. Each creature has its own movement speed and attack cooldown. Enemies can intercept each other on a road or fight where roads cross. Creatures target the closest enemy first and must clear enemies blocking their path before advancing. Opposing waves on the same road cannot walk through each other.</p>
         <p><strong>One against one.</strong> Birds beat fish, fish beat frogs, and frogs beat birds.</p>
         <p><strong>Two against one.</strong> Two frogs can overwhelm a fish, two fish can overwhelm a bird, and two birds can overwhelm a frog. Balance other encounters through playtesting.</p>
         <h3>Defend a chest on the march</h3>
@@ -220,10 +221,21 @@
       <section id="base">
         <div class="label">04 &nbsp; / &nbsp; Base &amp; economy</div>
         <h2>Make room for the next flock</h2>
+        <h3 id="sectors">Choose a road by building near it</h3>
+        <p>Give every base a large <strong>semicircular building area</strong> facing the battlefield. The castle sits at the center of the full imaginary circle, halfway along the straight edge. Rotate the layout for each faction so the arc faces the market.</p>
+        <p>Divide the semicircle into <strong>three clearly marked sectors</strong>, one per outgoing road. Give each sector space for multiple structures. Keep boundaries and road entrances readable after construction. While dragging a spawner, highlight the destination sector and trace its road to the rival.</p>
+        <p><strong>Placement fixes the route for the lifetime of the spawner.</strong> A tree in South’s western sector sends every bird toward West. A tree in the middle sends its birds toward North. Both continue independently when the player selects East for directly played creatures. Houses add housing to the whole faction wherever they stand.</p>
+        <h3>One recruit per castle per cycle</h3>
+        <p>Every surviving base automatically produces <strong>one random creature each 24-second cycle</strong> and sends it toward the opposite castle on the middle lane. This costs no card or gold. The same rule applies to the player and all three opponents.</p>
+        <div class="note"><span class="tag">Provisional defaults for milestone 3</span>
+          <p>Spawn the first recruit when the opening hand is confirmed, then one at each new cycle. Stop at match end. Roll independently for each castle with equal chances for a bird, fish or frog, including for Green.</p>
+          <p>Resolve ready trees first. To guarantee one recruit per cycle, let the castle recruit enter even at full housing and count it toward population. This can delay purchases and tree production. If a spawner or castle loses its target because the rival wall falls, keep its new troops home to defend without reassigning the road.</p>
+        </div>
+        <h3>Housing and production</h3>
         <dl class="rows">
           <div><dt>Birds, fish &amp; frogs</dt><dd>The opening combatants. Watch the size and mix of an incoming wave before choosing a <a href="#roads">counter</a>.</dd></div>
           <div><dt>Housing</dt><dd>The base provides <strong>5 housing</strong> with no starting house. Each house adds <strong>3</strong>. Every living creature uses one slot until it dies, including idle stickmen, miners and troops marching or fighting away from home.</dd></div>
-          <div><dt>Tree</dt><dd>Each tree produces <strong>one bird every two cycles</strong>. If housing is full when a bird is due, the tree waits and releases that bird as soon as space opens, even mid-cycle. Waiting time earns no progress toward the next bird. No extra birds accumulate.</dd></div>
+          <div><dt>Tree</dt><dd>Each tree produces <strong>one bird every two cycles</strong> for its sector’s road. Waiting birds keep that destination. If housing is full when a bird is due, the tree waits and releases that bird as soon as space opens, even mid-cycle. Waiting time earns no progress toward the next bird. No extra birds accumulate.</dd></div>
         </dl>
         <div class="note">
           <span class="tag">Capacity check · Two trees, one free slot</span>
@@ -287,7 +299,7 @@
       <section id="references">
         <div class="label">07 &nbsp; / &nbsp; Visual direction</div>
         <h2>References</h2>
-        <p class="sample">These earlier concepts show the art direction. Use the updated base spacing, four-card market layout and cycle clock rules above for gameplay.</p>
+        <p class="sample">These earlier concepts show the art direction. Use the semicircular bases, three building sectors, four-offer market and cycle rules above for gameplay.</p>
         <figure>
           <h3>01 &nbsp; AncientPlace · Battlefield overview</h3>
           <button type="button" class="plate" aria-label="Enlarge the AncientPlace gameplay concept">
@@ -318,14 +330,11 @@
       <section id="questions">
         <div class="label">08 &nbsp; / &nbsp; Changes &amp; playtests</div>
         <h2>Design review</h2>
-        <h3>Overrides and prototype differences</h3>
-        <dl class="rows">
-          <div><dt>Setup</dt><dd>The prototype starts with a preset and allows two full redraws. Start empty, keep the preset optional and allow a single selection of up to two cards. Similar faction hues are allowed after a win, even if outlines become harder to distinguish.</dd></div>
-          <div><dt>Base</dt><dd>Starting housing rises from 4 to 5. Count all living creatures across the map. Marching out used to free housing in the prototype. Keep the shared capacity check for ready trees, but let blocked trees save their due bird.</dd></div>
-          <div><dt>Map and market</dt><dd>Triple the original spacing. Replace the prototype’s three offers with four around the central machine. Straight routes through the center must bend around the shop.</dd></div>
-          <div><dt>Chests</dt><dd>Replace the prototype’s single random-road spawn at 8 seconds and every 18 seconds thereafter with four fixed diagonal midpoints checked every third cycle. Occupied sites keep their capture timers.</dd></div>
-          <div><dt>Discoveries</dt><dd>A new pairing on the player’s side interrupts the continuous match, even offscreen. Time spent reading the entry does not count against the ten-minute limit.</dd></div>
-        </dl>
+        <h3>Milestone 2 · Implemented in the playable slice</h3>
+        <p>The game uses the named sprite atlas, expanded battlefield, curved market bypasses and four synchronized offers. The opening mulligan replaces up to two selected cards once. Housing counts living troops across the map. Blocked trees wait and release together. The disc announces diagonal chest waves every third cycle.</p>
+        <h3>Milestone 3 · Next changes</h3>
+        <p>Replace the four fixed building sites with three spacious sectors in a semicircle. Bind each spawner to its sector’s road, double creature health to 24 HP and add the automatic middle-lane recruit. Keep the existing South player and preset bag for this milestone.</p>
+        <p class="sample">Still deferred · Faction and bag setup, exclusive cards, tools, mining, discoveries, the codex and the dragon Easter egg remain part of the design.</p>
         <div class="note">
           <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
           <p><strong>Count the easy kills.</strong> Five frogs are worth as much as a chest. Compare defending the gate, hunting Green and joining fights late at crossings. Track how often fast attackers steal the last hit. If they dominate, try lower damage per hit for fast attackers than for slow ones and compare scores again.</p>
