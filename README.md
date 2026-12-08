@@ -1,8 +1,22 @@
 # AncientPlace
 
-A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
+AncientPlace is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records the design and open questions.
 
-This project was generated with a template including simple application launchers and a main class extending `Game` that sets the first screen.
+## Play the vertical slice
+
+Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. You control South in blue.
+
+1. Redraw up to twice. Click Keep or press Enter to start the shared clock.
+2. Drag from your hand or the central shop. Pickup spends gold immediately. Releasing outside the walls snaps the drop back to your base. Holding a paid card across a reset keeps it.
+3. Click a road out of South to dispatch units. Hold keeps future departures home to defend. Birds beat fish, fish beat frogs and frogs beat birds.
+4. Send troops past a chest to claim it. Opposing colors inside its dotted circle freeze the bar.
+5. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match.
+
+## Playtest settings
+
+These are reversible slice choices. Redraws replace the whole hand, marching units keep their road, and surviving troops return home when their target falls. A base has four building sites and starts with four creature slots. Houses add three slots. Blocked trees skip that batch. An old chest claim must decay to zero before a rival starts claiming.
+
+Run `./gradlew core:check` for the simulation checks and a 100-seed timing sample with South idle. Tune prices and unit stats in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and the other parameters in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
 ## Platforms
 

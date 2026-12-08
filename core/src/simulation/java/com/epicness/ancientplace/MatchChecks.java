@@ -102,9 +102,10 @@ public class MatchChecks {
             Faction buyer = m.shop.buyers[1];
             north |= buyer == m.at(NORTH);
             east |= buyer == m.at(EAST);
-            check(player.gold == 2 && player.paid == Card.FISH && player.bag.size() == 26, "locked on pickup");
-            check(m.shop.buyers[0] == player && buyer.gold == 2 && buyer.bag.size() == 26, "winner pays once");
-            check(m.at(NORTH).gold + m.at(EAST).gold == 6, "loser keeps gold");
+            int remaining = INCOME - Card.FISH.cost;
+            check(player.gold == remaining && player.paid == Card.FISH && player.bag.size() == 26, "locked on pickup");
+            check(m.shop.buyers[0] == player && buyer.gold == remaining && buyer.bag.size() == 26, "winner pays once");
+            check(m.at(NORTH).gold + m.at(EAST).gold == INCOME + remaining, "loser keeps gold");
         }
         check(north && east, "both AI contenders can win");
     }
@@ -147,8 +148,9 @@ public class MatchChecks {
     }
 
     private static void opponents() {
-        int seconds = 0;
-        for (int seed = 0; seed < 20; seed++) {
+        int seeds = 100, seconds = 0;
+        int greenWins = 0;
+        for (int seed = 0; seed < seeds; seed++) {
             Match m = new Match(new Random(seed));
             m.start();
             advance(m, 6 * HZ);
@@ -158,9 +160,11 @@ public class MatchChecks {
             for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green prefers frogs");
             advance(m, LIMIT);
             check(m.finished, "AI completes match");
+            if (m.winner == m.at(WEST)) greenWins++;
             seconds += m.ticks / HZ;
         }
-        System.out.println("Mean seconds with idle South over 20 seeds: " + seconds / 20);
+        System.out.println("Mean seconds with idle South: " + seconds / seeds);
+        System.out.println("Green wins with idle South: " + greenWins + "/" + seeds);
     }
 
     private static void chests() {
