@@ -128,25 +128,31 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.2</div>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.3</div>
         <h1>AncientPlace</h1>
-        <p class="intro">Pack a bag, raise an army and bring down three rival walls. If time runs out, the wall with the most HP wins. Every 24 seconds the circle fills and everybody acts at once. Does that dragon really need a pickaxe?</p>
+        <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
       </header>
 
       <section id="cycle">
         <div class="label">01 &nbsp; / &nbsp; Core loop</div>
-        <h2>One clock for all four factions</h2>
-        <p>The match runs in real time. A disc fills over <strong>24 seconds</strong> and its center stays solid throughout. There are no countdown digits and no end-turn button. A full ten-minute match lasts exactly <strong>25 cycles</strong>.</p>
+        <h2>Fight continuously, draw every 24 seconds</h2>
+        <p>All four factions share a <strong>24-second</strong> cycle. A disc fills around a solid center, with no countdown digits or end-turn button. A full ten-minute match lasts <strong>25 cycles</strong>. Movement, attacks, damage and chest capture run continuously through every reset.</p>
         <ol class="cycle">
-          <li style="--fill:12%"><b>Draw four</b>Start with 4 gold. Each cycle, draw four random cards from the full bag. The new hand replaces the previous one along the bottom of the screen.</li>
-          <li style="--fill:60%"><b>Give orders</b>Drag cards onto the field, assign tools and choose a road or hold troops at home. You can play all four if you can afford them.</li>
-          <li style="--fill:100%"><b>Resolve together</b>At zero, all surviving factions’ orders take effect simultaneously. If the match continues, award resources, deal the next hand and start filling again.</li>
+          <li style="--fill:12%"><b>Start with four</b>Take 4 gold and four random cards. The clock starts when you finish the opening mulligans.</li>
+          <li style="--fill:60%"><b>Play at any time</b>Drop a card to place its object immediately. Play all four if you can afford them and have room. Assign tools, pick a road or hold troops at home.</li>
+          <li style="--fill:100%"><b>Refill</b>While the match continues, each reset pays 4 gold plus earned income and replaces the hand along the bottom of the screen. Attacks keep their own timing.</li>
         </ol>
-        <p><strong>Pay when the drag starts.</strong> A paid card stays under the pointer through a reset, even as the next four arrive. Finish the drop without paying again. A placed object loses its frame and takes its world form.</p>
+        <h3>Pay on drag, place on drop</h3>
+        <p>The same checks apply to cards in hand and at the shop. Before accepting payment, check the cost and whether the object can enter play. Gray out a creature card at the creature limit or a structure card if the base has no room for that structure. A blocked card cannot be dragged.</p>
+        <p>Pay as soon as the drag starts. There is no cancellation. On release, the card loses its frame and the object enters play immediately. If a structure lands on an occupied or invalid spot, the game finds an available spot in the base for it.</p>
+        <div class="note"><span class="tag">Allowed play · Five cards across a reset</span>
+          <p>Grab a frog just before the disc fills. Keep holding it as the new hand arrives, then drop it and play all four new cards if you have the gold and space. The frog is already paid for.</p>
+        </div>
         <p><strong>The decision to watch.</strong> A chest just appeared on the west road. Do you send your frogs after it, keep them home against an incoming push, or spend this cycle building up bird production?</p>
         <h3>Walls and victory</h3>
-        <p>Each faction has a wall with hit points (HP). When its wall reaches <strong>0 HP</strong>, the faction is defeated and all its troops vanish, even on distant roads. The last faction standing wins. If several survive to <strong>10 minutes</strong>, the faction with the most wall HP remaining wins.</p>
+        <p>Each wall starts with <strong>100 HP</strong>. Wall damage varies by attacking creature. At <strong>0 HP</strong> the faction is defeated and all its troops vanish, even on distant roads. The last faction standing wins.</p>
+        <p>If several factions survive to <strong>10 minutes</strong>, rank the survivors by a score combining <strong>remaining wall HP, enemy creatures defeated and chests captured</strong>. The weights and tie rules are still open.</p>
       </section>
 
       <section id="setup">
@@ -158,10 +164,12 @@
         <p>One faction starts at each compass point. Each has a small set of exclusive cards. The player’s starting pick determines their faction, position and default color. The three remaining factions are AI-controlled. After the first win, the player can choose their faction’s color.</p>
         <p class="sample">Mockup pairing only · <span style="color:var(--red)">North / Red</span> · <span style="color:var(--green)">West / Green</span> · <span style="color:var(--blue)">South / Blue</span> · <span style="color:var(--gold)">East / Yellow</span></p>
         <h3>Bag building</h3>
-        <p>Before the match, choose <strong>exactly 25 cards</strong> for your starting bag. Each card represents an object with a placement cost. You can fill as many of the 25 slots as you like with copies of the same object.</p>
-        <p>Every cycle draws from the original 25 cards plus every card bought so far. Played and unused cards are equally eligible again, so even the entire previous hand can recur. Playing a card never changes the odds of drawing it next cycle. Buying a card changes the mix.</p>
+        <p>Choose <strong>exactly 25 cards</strong> on the bag customization screen or take the balanced preset. Each card represents an object with a placement cost. Fill as many slots as you like with copies of the same object.</p>
+        <p>Draw four random entries from the original 25 plus all shop purchases. Each entry can appear only once per hand. To draw two frogs together, pack at least two frogs. The next draw uses the full bag again, so even the entire previous hand can recur. Playing cards leaves future odds unchanged. Buying cards changes the mix.</p>
+        <h3>Opening mulligans</h3>
+        <p>Keep the first hand or take up to <strong>two mulligans</strong> before play begins. Both the match clock and the cycle disc wait until the player finishes. Even a balanced bag can draw an unaffordable hand. After the mulligans there is no safety net, so players may have to wait for income.</p>
         <div class="note"><span class="tag">Legal opening · 25 dragons</span>
-          <p>You draw four dragons. You can afford zero dragons. While you wait for enough income, three opponents have time to send birds, fish and frogs straight to your door. Keep this ridiculous bag possible.</p>
+          <p>You draw four dragons. You can afford zero dragons. Mulligan twice and you still have four dragons. Meanwhile, three rivals are about to send birds, fish and frogs straight to your door.</p>
         </div>
       </section>
 
@@ -169,11 +177,20 @@
         <div class="label">03 &nbsp; / &nbsp; Battlefield</div>
         <h2>Three roads out of every base</h2>
         <p>Each road leads to a different rival. Hover to highlight the route, then click to make it active. Creatures leaving the base follow that road. The player can also hold creatures inside the base while there’s room.</p>
+        <h3>Interceptions and crossings</h3>
+        <p>Each creature has its own movement speed and attack cooldown. Enemies can intercept each other on a road or fight where roads cross. Creatures target the closest enemy first and must clear enemies blocking their path before advancing. Opposing waves on the same road cannot walk through each other.</p>
+        <p><strong>One against one.</strong> Birds beat fish, fish beat frogs, and frogs beat birds.</p>
+        <p><strong>Two against one.</strong> Two frogs can overwhelm a fish, two fish can overwhelm a bird, and two birds can overwhelm a frog. Balance other encounters through playtesting.</p>
         <h3>Defend a chest on the march</h3>
-        <p>Chests appear at random along the roads. Defend a chest for <strong>7 seconds</strong> to claim it. This duration is a starting point for balance tests. Creatures keep marching past the chest.</p>
-        <p>Measure progress along that road from each faction’s own base. A faction defends the chest while at least one of its creatures is at the chest or farther down the road toward the rival. A frog can pass the chest and keep the claim going. If a second frog has already crossed when the first falls, coverage continues.</p>
+        <p>Chests appear at random along the roads. Creatures keep moving past them. A dotted circle around each chest marks the area where enemies can contest it.</p>
+        <dl class="rows">
+          <div><dt>Advance</dt><dd>Capture progresses while at least one friendly creature is at or beyond the chest on that road, measured from its own base. A creature already past the spot when the chest appears counts immediately.</dd></div>
+          <div><dt>Freeze</dt><dd>When creatures from opposing factions are both inside the circle, freeze capture progress. They can fight over the chest without either wave passing through the other.</dd></div>
+          <div><dt>Decay</dt><dd>When the claiming faction loses coverage, its progress gradually returns to neutral. Another friendly creature at or beyond the chest keeps coverage intact.</dd></div>
+        </dl>
+        <p class="sample">Playtest values · Claim after <strong>7 seconds</strong> of capture progress. Award <strong>gold</strong> for now. Tune the radius, decay rate and payout in playtests.</p>
         <h3>Rival habits</h3>
-        <p>When the player leaves <strong>Green</strong> to the AI, it uses as many frogs as possible. Green refers to the faction with that default color, even if the player changes colors after a win. A human playing Green can build any legal bag.</p>
+        <p>When the player leaves <strong>Green</strong> to the AI, it uses as many frogs as possible, even against a fish-heavy bag. That weakness is intentional. Green refers to the faction with that default color, even if the player changes colors after a win. A human playing Green can build any legal bag.</p>
         <p>These proposed tactical habits can coexist with a faction’s creature preference. A Green raider, for example, sends frogs early.</p>
         <dl class="rows">
           <div><dt>Raider</dt><dd>Sends cheap combatants early. Looks for a rival that spent its opening on expensive cards.</dd></div>
@@ -186,18 +203,18 @@
         <div class="label">04 &nbsp; / &nbsp; Base &amp; economy</div>
         <h2>Make room for the next flock</h2>
         <dl class="rows">
-          <div><dt>Birds, fish &amp; frogs</dt><dd>Birds defeat fish, fish defeat frogs, and frogs defeat birds. Watch which creatures a rival sends before committing to a road.</dd></div>
+          <div><dt>Birds, fish &amp; frogs</dt><dd>The opening combatants. Watch the size and mix of an incoming wave before choosing a <a href="#roads">counter</a>.</dd></div>
           <div><dt>Tree</dt><dd>Each placed tree produces <strong>one bird every two cycles</strong>, subject to available space at home.</dd></div>
           <div><dt>House</dt><dd>The number of houses placed sets how many creatures can stay in the base. Production stops while the base is at or above capacity.</dd></div>
         </dl>
         <div class="note">
           <span class="tag">Capacity check · two trees due together</span>
           <div class="example"><b>9 / 10</b> + 2 birds → <em>11 / 10</em></div>
-          <p>Check capacity once for the entire cycle’s production. Both birds arrive because there was room when the cycle resolved. Keep both. Production stays paused at 11 and at 10, then becomes possible again at 9.</p>
+          <p>Check capacity once for the entire batch of tree production. Both birds arrive because there was room when production began. Keep both. Production stays paused at 11 and at 10, then becomes possible again at 9.</p>
         </div>
         <h3>Income and the central shop</h3>
-        <p>Opening income is <strong>4 gold</strong>. Further income arrives at each reset. The indestructible shop in the middle of the map always displays its cards and prices beside the stall. Pan to the shop to inspect the offers without clicking it or opening a separate screen.</p>
-        <p>Buying a card adds it to the bag for future draws. Pay the purchase price once, then pay the placement cost each time you play that card. Which resources pay for each cost is still open.</p>
+        <p>Start with <strong>4 gold</strong> and collect <strong>4 gold in base income per cycle</strong>, plus any income from workers. The indestructible shop at the center of the map always displays its cards and prices beside the stall. No click or separate screen is needed. The shop never displays draw odds.</p>
+        <p>Drag an offer to buy it under the same cost and space checks as a hand card. Drop it to place the object immediately, even in the last seconds of a match. The purchase also adds a copy to the bag for future draws. Pay the purchase price once and the usual placement cost on each later play from hand.</p>
       </section>
 
       <section id="tools">
@@ -223,7 +240,7 @@
         <dl class="rows">
           <div><dt>Pan</dt><dd>Hold the right mouse button and drag, or use WASD or the arrow keys.</dd></div>
           <div><dt>Zoom</dt><dd>Use the scroll wheel or Q and E to zoom out for an overview and back in for placement.</dd></div>
-          <div><dt>Hand and timer</dt><dd>Keep both on screen as the camera moves. Use the player’s current color for the frame and artwork of all four cards in hand. Shop offers stay beside the stall in the world.</dd></div>
+          <div><dt>Hand and timer</dt><dd>Keep both on screen as the camera moves. Use the player’s current color for the frame and artwork of playable cards in hand. Gray out blocked cards in the hand and shop. Shop offers stay beside the stall in the world.</dd></div>
         </dl>
         <h3>Movement between decisions</h3>
         <p>Use tweens instead of sprite sheets. Take inspiration from <cite>Hero’s Hour</cite> for the energy of a crowded fight. Frogs hop in short arcs and birds bob in flight. Fish flop like fish out of water, bending, flicking their tails and landing on their sides before the next lurch. Try a quick recoil on impact. Pivot the equipped pickaxe into the nearby resource and back.</p>
@@ -260,42 +277,33 @@
           <figcaption>Look at where the two armies meet. The dense front line and the gaps behind it make the direction of the fight readable at a distance. For our game, test whether that still holds when four colors converge near the shop.</figcaption>
           <p class="sample"><cite>Hero’s Hour</cite> by Benjamin “ThingOnItsOwn” Hauer · <a href="https://store.steampowered.com/app/1656780/Heros_Hour/">Steam store gallery</a> · <a href="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1656780/ss_098c991faca4052cca3fd2fc431061b05c284c13.1920x1080.jpg?t=1742571869">Original capture</a></p>
         </figure>
-        <h3>What to collect next</h3>
-        <ul>
-          <li>A short combat clip to study how quickly a crowd winds up, hits and settles between cycles.</li>
-          <li>Two views of the same road at opposite zoom levels, with a dragon, a flock and a chest competing for space.</li>
-          <li>A sequence showing a tool drop, the first sign of frustration and the resulting codex entry. Check whether the joke reads without a tutorial.</li>
-        </ul>
       </section>
 
       <section id="questions">
         <div class="label">08 &nbsp; / &nbsp; Design review</div>
         <h2>Open questions</h2>
-        <p>The cases below can change who wins a fight, a chest or the entire match. Suggested rulings are starting points for playtests.</p>
+        <p>The first three decisions affect scoring, purchases and placement. The playtest suggestions below are provisional.</p>
         <h3>Decide before the first playable match</h3>
         <ol class="questions">
-          <li><strong>Which orders count at the final bell?</strong>Cycle 25 resolves exactly at ten minutes. Score too early and the last wave does nothing. Try applying all simultaneous damage, removing defeated factions, then comparing wall HP. Do equal leaders or a simultaneous wipeout share a draw?</li>
-          <li><strong>When does a late drop take effect?</strong>A paid card still under the pointer at zero has no destination yet. Try resolving it at the first bell after a valid drop. Should a player be able to save up for five plays at one bell this way? What happens to the payment on cancellation or an invalid drop?</li>
-          <li><strong>Who gets the chest when both sides have passed it?</strong>Both can qualify while moving away from each other. Try pausing both timers during a contest and resetting a faction’s progress when it loses coverage. Should a creature already beyond a newly spawned chest count immediately?</li>
-          <li><strong>How do fights play out between bells?</strong>A seven-second claim can finish long before the next orders resolve. Can troops intercept each other in real time, including at the central crossing? How do they pick targets, and can two frogs overwhelm one fish?</li>
-          <li><strong>Can one copy fill two slots in the same hand?</strong>Compare drawing four distinct bag entries with drawing each slot independently. The first approach makes packing duplicate copies the only way to draw a pair. Both allow the same four cards to return next cycle.</li>
+          <li><strong>How much is each part of the score worth?</strong>How many wall HP should a chest or a defeated creature be worth? At a crossing, who gets credit for a kill? Decide how to handle tied scores and the last walls falling together.</li>
+          <li><strong>What does the shop price cover?</strong>Does the displayed price include the first placement? Which resources pay each cost? Can anyone buy from anywhere? If stock is shared, what happens when two factions grab the same offer at once?</li>
+          <li><strong>What guarantees a paid card has a place to land?</strong>Where may creatures be dropped, and what happens if the pointer is outside that area? A player can grab the last creature slot at 9/10, then hold the card while two trees produce birds. Should payment reserve that slot when checking production?</li>
         </ol>
-        <h3>Test for dominant strategies</h3>
-        <ol class="questions" start="6">
-          <li><strong>Why risk leaving home with an intact wall?</strong>If two rivals trade damage, a third can take the lead by staying home. Set starting wall HP and damage per attacker, then test whether chest rewards justify the risk. Track how often the winner never attacks.</li>
-          <li><strong>Is Green an easy target for a bag full of fish?</strong>Test Green against a rival that knows its preference. Can Green keep maximizing frog use while switching roads to avoid fish? Check the reverse matchup too, since trees produce birds for frogs to beat.</li>
-          <li><strong>Is a late shop purchase worth the price?</strong>With four distinct draws from 26 entries, a single new card has only a 4-in-26 chance to appear in the next hand. It also makes every other entry less likely. Should the shop show those odds or guarantee the purchase a slot in the next hand?</li>
-          <li><strong>Can a mixed bag afford an opening move?</strong>Two unaffordable hands cost 48 seconds. Set placement prices and income per reset, then test typical bags against a fast raider. Keep the all-dragon gamble legal.</li>
-        </ol>
+        <div class="note">
+          <span class="tag">Suggested playtests · Watch how the leader scores</span>
+          <p><strong>Stay home or hunt frogs?</strong> Compare a defender collecting kills at its own gate with a fish-heavy army chasing Green. Equal points for every kill could reward both more than taking down walls. Check whether the winner ever needed to attack a base.</p>
+          <p><strong>Follow the first chest.</strong> A chest gives both score and spending power. Track whether the first winner can immediately buy enough troops to secure the next chest, especially when a single deep push covers new spawns behind it.</p>
+        </div>
         <h3>Resolve while testing the first match</h3>
-        <ol class="questions" start="10">
-          <li><strong>Where can I place things, and what can I undo?</strong>Are drops restricted to home territory? Can I withdraw a placed order before zero? Does switching roads affect creatures already marching?</li>
+        <ol class="questions" start="4">
+          <li><strong>How does a chest change hands?</strong>If the rival takes over before the old claim fades, must it erase that progress first? Try showing the capture progress separately from the dotted contest radius so a player can tell why a distant creature still counts.</li>
+          <li><strong>What can I redraw?</strong>Does each opening mulligan replace the whole hand or just selected cards? Selective redraws make it easier to assemble a specific opening combination.</li>
+          <li><strong>Who follows a road change?</strong>Does switching roads affect creatures already marching or only those leaving the base afterward?</li>
           <li><strong>What keeps a small base running?</strong>How much housing do we start with? How much does each house add? Does a blocked tree save its next bird, and does a miner count toward the cap?</li>
-          <li><strong>Who can buy each offer?</strong>Can anyone buy from anywhere? Which resources pay for purchases and placement? If stock is shared, what happens when two factions buy the same card at once?</li>
-          <li><strong>Can players spot a bad assignment before they commit?</strong>A warning after the drop comes too late to change tools. Try previewing the creature’s reaction while hovering. Does frustration rise only while working? What counts as a unique codex discovery?</li>
+          <li><strong>Can players spot a bad assignment before they commit?</strong>Try previewing the creature’s reaction while hovering. Does frustration rise only while working? What counts as a unique codex discovery?</li>
           <li><strong>What exactly do we pick at setup?</strong>Choose a faction and gain its whole set, or choose one exclusive card that determines the faction? After a win, how do we keep colors distinct if the player picks a rival’s color?</li>
           <li><strong>Who counts the dragons?</strong>Does every third spawn count across the whole match or separately for each faction? A shared count makes the Easter egg more likely to appear, but the player may miss it on a distant road.</li>
-          <li><strong>Where does the ancient machinery come in?</strong>One possibility is a great clockwork market that drives every cycle. Its gears could move in sync with the HUD disc and give the whole battlefield a shared cue at zero.</li>
+          <li><strong>Where does the ancient machinery come in?</strong>One possibility is a great clockwork market that drives every cycle. Its gears could move in sync with the HUD disc and signal fresh cards and income to all four factions.</li>
         </ol>
       </section>
     </main>
