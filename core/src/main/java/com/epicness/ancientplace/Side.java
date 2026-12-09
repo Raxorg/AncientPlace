@@ -32,6 +32,18 @@ enum Side {
         return across > 0 ? 0 : 2;
     }
 
+    boolean inDefenceArea(float px, float py) {
+        float dx = px - x, dy = py - y;
+        int outer = Rules.BASE_RADIUS + Rules.WALL_MARGIN;
+        return dx * forwardX + dy * forwardY >= 0 && dx * dx + dy * dy <= outer * outer;
+    }
+
+    int wallSector(float px, float py) {
+        float dx = px - x, dy = py - y;
+        int inner = Rules.BASE_RADIUS - Rules.WALL_MARGIN;
+        return inDefenceArea(px, py) && dx * dx + dy * dy >= inner * inner ? sector(px, py) : -1;
+    }
+
     double angle(float sector) {
         return Math.atan2(forwardY, forwardX) + (sector - 1) * Math.PI / 3;
     }

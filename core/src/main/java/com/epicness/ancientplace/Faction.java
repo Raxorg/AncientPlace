@@ -16,6 +16,7 @@ class Faction {
     final Mine mine;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
+    Opponent opponent;
     int houses, windmills, built, lastIncome;
     Card held, purchased;
     boolean placingPurchase;
@@ -28,7 +29,7 @@ class Faction {
         this.side = side;
         this.combat = combat;
         mine = new Mine(side);
-        for (int i = 0; i < lanes.length; i++) lanes[i] = new Road(side, side.destination(i));
+        for (int i = 0; i < lanes.length; i++) lanes[i] = Road.between(side, side.destination(i));
         for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
         bag.addAll(startingBag);
     }
@@ -80,7 +81,18 @@ class Faction {
         return count;
     }
 
-    private boolean canPlace(Card card) {
+    int readyAttackers() {
+        int ready = 0;
+        for (Creature unit : home) if (unit.hp > 0 && unit.canFight()) ready++;
+        return ready;
+    }
+
+    Site openSite(int sector) {
+        for (Site site : sites) if (site.sector == sector && site.type == null) return site;
+        return null;
+    }
+
+    boolean canPlace(Card card) {
         if (!alive() || held != null || card == null) return false;
         if (card.tool()) return preferredToolTarget(card) != null;
         return card.building() ? built < sites.length : population() < capacity();

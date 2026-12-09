@@ -22,7 +22,7 @@ class Match {
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
     final Combat combat = new Combat();
-    final Shop shop = new Shop();
+    final Shop shop;
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     final Faction player;
@@ -54,12 +54,16 @@ class Match {
     Match(Random random, Side selectedSide, List<Card> bag, boolean withAI, Codex codex) {
         this.random = random;
         this.codex = codex;
+        shop = new Shop(selectedSide);
         opponents = new Opponent[withAI ? factions.length - 1 : 0];
-        int nextOpponent = 0;
         for (Side side : Side.ALL) {
             Faction faction = new Faction(side, combat, side == selectedSide ? bag : Faction.preset());
             factions[side.ordinal()] = faction;
-            if (withAI && side != selectedSide) opponents[nextOpponent++] = new Opponent(faction);
+        }
+        Opponent.Style[] styles = Opponent.Style.values();
+        for (int i = 0; i < opponents.length; i++) {
+            Side side = Side.ALL[(selectedSide.ordinal() + i + 1) % factions.length];
+            opponents[i] = new Opponent(at(side), styles[i]);
         }
         player = at(selectedSide);
         for (Faction faction : factions) faction.draw(random);

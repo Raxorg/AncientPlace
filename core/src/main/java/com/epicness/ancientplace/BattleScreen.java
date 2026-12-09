@@ -21,8 +21,8 @@ import static com.epicness.ancientplace.GameAudio.Cue.*;
 import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class BattleScreen extends ScreenAdapter {
-    private static final float OVERVIEW = 2.78f * MAP_SCALE;
-    private static final float OPEN_Y = -190 * MAP_SCALE, BASE_ZOOM = 1.12f * MAP_SCALE;
+    private static final float OVERVIEW = 4.65f;
+    private static final float OPEN_Y = -190 * MAP_SCALE, BASE_ZOOM = 1.85f;
     private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f, DELIVERY = .48f;
     private static final Color WELCOME_SHADE = new Color(0, 0, 0, .42f);
     private static final int AUDIO_X = 640, AUDIO_Y = 246, AUDIO_W = 180, AUDIO_H = 40;
@@ -197,12 +197,10 @@ class BattleScreen extends ScreenAdapter {
                         return true;
                     }
                     world.unproject(mouse.set(x, y));
-                    for (int i = 0; i < Rules.OFFERS; i++) {
-                        if (Math.abs(mouse.x - Battlefield.offerX(i)) <= Battlefield.OFFER_WIDTH / 2
-                            && Math.abs(mouse.y - Battlefield.offerY(i)) <= Battlefield.OFFER_HEIGHT / 2) {
-                            buyOffer(player, i);
-                            return true;
-                        }
+                    int offer = match.shop.layout.offerAt(mouse.x, mouse.y);
+                    if (offer >= 0) {
+                        buyOffer(player, offer);
+                        return true;
                     }
                     Road selected = field.pick(player, mouse.x, mouse.y);
                     if (selected != null && selected != player.route) {
@@ -259,7 +257,7 @@ class BattleScreen extends ScreenAdapter {
         match = new Match(random, setup.side, setup.bag, codex);
         match.events = audio;
         field.clearDeliveries();
-        match.shop.aiPurchases = this::aiPurchased;
+        match.shop.purchases = this::purchased;
         pending = 0;
         deliveryTime = DELIVERY;
         introTime = -1;
@@ -328,15 +326,17 @@ class BattleScreen extends ScreenAdapter {
         Shop.OfferState state = match.shop.state(player, offer);
         if (state == Shop.OfferState.SLOT_FULL) audio.play(SLOT_FULL);
         else if (state == Shop.OfferState.NO_GOLD) audio.play(NO_GOLD);
-        else if (match.shop.buy(player, offer)) {
-            audio.play(PURCHASE);
-            startDelivery(offer);
-        }
+        else match.shop.buy(player, offer);
     }
 
-    private void aiPurchased(Card card, Side buyer, int offer) {
-        field.animatePurchase(card, buyer, offer);
-        audio.rivalPurchase(Battlefield.offerX(offer), Battlefield.offerY(offer));
+    private void purchased(Card card, Side buyer, int x, int y) {
+        if (buyer == match.player.side) {
+            audio.play(PURCHASE);
+            startDelivery(x, y);
+        } else {
+            field.animatePurchase(card, buyer, x, y);
+            audio.rivalPurchase(x, y);
+        }
     }
 
     private boolean opening() {
@@ -347,13 +347,15 @@ class BattleScreen extends ScreenAdapter {
         introTime = introTime < 0 ? 0 : introTime + delta;
         float move = Interpolation.smooth.apply(Math.min(1, introTime / CAMERA_MOVE));
         Side side = match.player.side;
-        camera.position.set(move * (side.x + side.forwardX * 135 * MAP_SCALE),
-            MathUtils.lerp(OPEN_Y, side.y + side.forwardY * 135 * MAP_SCALE, move), 0);
+        MarketLayout market = match.shop.layout;
+        float focusX = MathUtils.lerp(side.x, market.x, .28f);
+        float focusY = MathUtils.lerp(side.y, market.y, market.y < side.y ? .60f : .28f);
+        camera.position.set(move * focusX, MathUtils.lerp(OPEN_Y, focusY, move), 0);
         camera.zoom = MathUtils.lerp(OVERVIEW, BASE_ZOOM, move);
     }
 
-    private void startDelivery(int offer) {
-        world.project(deliveryOrigin.set(Battlefield.offerX(offer), Battlefield.offerY(offer)));
+    private void startDelivery(int x, int y) {
+        world.project(deliveryOrigin.set(x, y));
         // Projection is bottom-up, while viewport unprojection accepts input coordinates.
         deliveryOrigin.y = Gdx.graphics.getHeight() - deliveryOrigin.y;
         hud.unproject(deliveryOrigin);
@@ -379,7 +381,7 @@ class BattleScreen extends ScreenAdapter {
         if (keys.isKeyPressed(Q)) zoom(delta);
         if (keys.isKeyPressed(E)) zoom(-delta);
         if (delta > 0 && keys.isKeyJustPressed(SPACE)) overview();
-        float limit = Rules.BASE_DISTANCE + 150 * MAP_SCALE;
+        float limit = Rules.BASE_DISTANCE + 300 * MAP_SCALE;
         camera.position.x = MathUtils.clamp(camera.position.x, -limit, limit);
         camera.position.y = MathUtils.clamp(camera.position.y, -limit, limit);
     }

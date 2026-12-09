@@ -8,12 +8,17 @@ class Shop {
     enum OfferState { AVAILABLE, SOLD, SLOT_FULL, NO_GOLD, CLOSED }
 
     interface PurchaseListener {
-        void onPurchase(Card card, Side buyer, int offer);
+        void onPurchase(Card card, Side buyer, int x, int y);
     }
 
     final Card[] stock = new Card[OFFERS];
     final Faction[] buyers = new Faction[OFFERS];
-    PurchaseListener aiPurchases;
+    final MarketLayout layout;
+    PurchaseListener purchases;
+
+    Shop(Side human) {
+        layout = new MarketLayout(human);
+    }
 
     OfferState state(Faction buyer, int slot) {
         if (buyers[slot] != null) return OfferState.SOLD;
@@ -36,21 +41,19 @@ class Shop {
         buyer.gold -= stock[slot].cost;
         buyer.purchased = stock[slot];
         buyers[slot] = buyer;
+        if (purchases != null) purchases.onPurchase(stock[slot], buyer.side, layout.offerX(slot), layout.offerY(slot));
         return true;
     }
 
     void resolve(Match m) {
-        for (Opponent ai : m.opponents) ai.bid = ai.chooseOffer(this, m.ticks);
+        for (Opponent ai : m.opponents) ai.bid = ai.chooseOffer(m);
         for (int i = 0; i < OFFERS; i++) {
             Opponent winner = null;
             int count = 0;
             for (Opponent ai : m.opponents) {
                 if (ai.bid == i && m.random.nextInt(++count) == 0) winner = ai;
             }
-            if (winner != null && buy(winner.faction, i)) {
-                if (aiPurchases != null) aiPurchases.onPurchase(stock[i], winner.faction.side, i);
-                winner.placePurchase(m);
-            }
+            if (winner != null && buy(winner.faction, i)) winner.placePurchase(m);
         }
     }
 }

@@ -14,26 +14,18 @@ import static com.epicness.ancientplace.Rules.BASE_RADIUS;
 import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class Battlefield {
-    static final float OFFER_WIDTH = 104 * MAP_SCALE, OFFER_HEIGHT = 120 * MAP_SCALE;
     private static final float AI_DELIVERY = .9f;
     private float scale;
 
-    static int offerX(int index) {
-        return index == 0 ? (int)(-140 * MAP_SCALE) : index == 1 ? (int)(140 * MAP_SCALE) : 0;
-    }
-
-    static int offerY(int index) {
-        return index == 2 ? (int)(140 * MAP_SCALE) : index == 3 ? (int)(-140 * MAP_SCALE) : 0;
-    }
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
         GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a"), SELECTED = Color.valueOf("463619");
     private final Art art;
     private final ShapeDrawer shapes;
     private final Random terrain = new Random();
     private final List<PurchaseFlight> flights = new ArrayList<>();
-    private final Road[] roads = {new Road(Side.SOUTH, Side.NORTH), new Road(Side.SOUTH, Side.WEST),
-        new Road(Side.SOUTH, Side.EAST), new Road(Side.NORTH, Side.WEST),
-        new Road(Side.NORTH, Side.EAST), new Road(Side.WEST, Side.EAST)};
+    private final Road[] roads = {Road.between(Side.SOUTH, Side.NORTH), Road.between(Side.SOUTH, Side.WEST),
+        Road.between(Side.SOUTH, Side.EAST), Road.between(Side.NORTH, Side.WEST),
+        Road.between(Side.NORTH, Side.EAST), Road.between(Side.WEST, Side.EAST)};
 
     Battlefield(Art art) {
         this.art = art;
@@ -51,8 +43,8 @@ class Battlefield {
         flights.clear();
     }
 
-    void animatePurchase(Card card, Side buyer, int offer) {
-        flights.add(new PurchaseFlight(card, buyer, offer));
+    void animatePurchase(Card card, Side buyer, float x, float y) {
+        flights.add(new PurchaseFlight(card, buyer, x, y));
     }
 
     void advanceDeliveries(float delta) {
@@ -67,13 +59,13 @@ class Battlefield {
         for (PurchaseFlight flight : flights) {
             float progress = flight.age / AI_DELIVERY;
             float move = Interpolation.smooth.apply(progress);
-            float x = MathUtils.lerp(offerX(flight.offer), flight.buyer.x, move);
-            float y = MathUtils.lerp(offerY(flight.offer), flight.buyer.y, move);
+            float x = MathUtils.lerp(flight.x, flight.buyer.x, move);
+            float y = MathUtils.lerp(flight.y, flight.buyer.y, move);
             Color tint = color(flight.buyer);
             art.opacity = 1 - progress;
-            art.panel(x, y, OFFER_WIDTH, OFFER_HEIGHT, tint, 1.6f * scale);
-            art.cardIcon(flight.card, x, y + 10 * MAP_SCALE, 68 * MAP_SCALE, tint);
-            art.heading(flight.card.name(), x, y - 36 * MAP_SCALE, tint, 1.25f * MAP_SCALE);
+            art.panel(x, y, MarketLayout.OFFER_WIDTH, MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
+            art.cardIcon(flight.card, x, y + 7, 48, tint);
+            art.heading(flight.card.name(), x, y - 28, tint, 1);
         }
         art.opacity = 1;
     }
@@ -81,13 +73,14 @@ class Battlefield {
     private static class PurchaseFlight {
         final Card card;
         final Side buyer;
-        final int offer;
+        final float x, y;
         float age;
 
-        PurchaseFlight(Card card, Side buyer, int offer) {
+        PurchaseFlight(Card card, Side buyer, float x, float y) {
             this.card = card;
             this.buyer = buyer;
-            this.offer = offer;
+            this.x = x;
+            this.y = y;
         }
     }
 
@@ -121,6 +114,7 @@ class Battlefield {
             base(faction, faction == player ? preview : null, match.ticks);
         }
         drawUnits(match.combat.marching, match.ticks);
+        if (!match.finished) drawTowerShots(match);
         if (preview != null) {
             shapes.filledCircle(preview.x, preview.y, 31, INK);
             shapes.setColor(GOLD);
@@ -133,6 +127,14 @@ class Battlefield {
             for (Faction faction : match.factions) drawBaseFeedback(faction, match.cycleFraction());
             art.opacity = 1;
             drawDeliveries();
+        }
+    }
+
+    private void drawTowerShots(Match match) {
+        for (TowerShot shot : match.combat.towerShots) {
+            float t = MathUtils.clamp((match.ticks - shot.tick) / (float)Rules.TOWER_FLIGHT, 0, 1);
+            shapes.filledCircle(MathUtils.lerp(shot.x, shot.targetX, t), MathUtils.lerp(shot.y, shot.targetY, t),
+                3.5f * scale, color(shot.owner));
         }
     }
 
@@ -151,7 +153,7 @@ class Battlefield {
         }
     }
 
-    // Keep the simulation on the road centerline. Show a count when allies pile up at a gate.
+    // Show a count when allies pile up at the same position.
     private void drawUnits(List<Creature> units, int ticks) {
         for (int i = 0; i < units.size(); i++) {
             Creature unit = units.get(i);
@@ -194,28 +196,29 @@ class Battlefield {
     }
 
     private void drawShop(Match match, float uiOpacity) {
-        shapes.filledCircle(0, 0, Rules.MARKET_RADIUS, INK);
+        MarketLayout market = match.shop.layout;
+        shapes.filledCircle(market.x, market.y, MarketLayout.RADIUS, INK);
         shapes.setColor(GOLD);
-        shapes.circle(0, 0, Rules.MARKET_RADIUS, 3);
-        art.gear(0, 0, 66 * MAP_SCALE, match.cycleFraction());
-        art.icon(art.clock, 0, 0, 83 * MAP_SCALE, GOLD);
+        shapes.circle(market.x, market.y, MarketLayout.RADIUS, 3);
+        art.gear(market.x, market.y, 40, match.cycleFraction());
+        art.icon(art.clock, market.x, market.y, 50, GOLD);
         if (uiOpacity <= 0) return;
         art.opacity = uiOpacity;
         float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
         Faction player = match.player;
         for (int i = 0; i < Rules.OFFERS; i++) {
-            int x = offerX(i);
-            int y = offerY(i);
+            int x = market.offerX(i);
+            int y = market.offerY(i);
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
             Color tint = buyer != null ? color(buyer.side)
                 : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? GOLD : MUTED;
-            art.panel(x, y, Math.max(5, OFFER_WIDTH * flip), OFFER_HEIGHT, tint, 1.6f * scale);
-            art.cardIcon(card, x, y + 10 * MAP_SCALE, 54 * MAP_SCALE, tint, flip);
+            art.panel(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
+            art.cardIcon(card, x, y + 8, 48, tint, flip);
             if (flip > .75f) {
-                art.label(buyer != null ? "SOLD" : card.cost + " G", x, y + 45 * MAP_SCALE, tint, 1.45f * MAP_SCALE);
-                art.heading(card.name(), x, y - 29 * MAP_SCALE, tint, 1.12f * MAP_SCALE);
-                art.label(card.role, x, y - 47 * MAP_SCALE, tint, .85f * MAP_SCALE);
+                art.label(buyer != null ? "SOLD" : card.cost + " G", x, y + 40, tint, 1.12f);
+                art.heading(card.name(), x, y - 25, tint, .90f);
+                art.label(card.role, x, y - 42, tint, .69f);
             }
         }
         art.opacity = 1;
@@ -322,7 +325,9 @@ class Battlefield {
             }
         }
         float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 * MAP_SCALE + 12 * scale);
-        art.label(side.name() + "   " + faction.hp + " HP", side.x, y, tint, scale);
+        String title = side.name() + "   " + faction.hp + " HP";
+        art.label(title, side.x, y, tint, scale);
+        if (faction.opponent != null) art.label(faction.opponent.style.label, side.x, y + (side == Side.SOUTH ? -18 : 18) * scale, tint, .8f * scale);
     }
 
     private void productionBar(float x, float y, float width, float fraction, Color tint) {

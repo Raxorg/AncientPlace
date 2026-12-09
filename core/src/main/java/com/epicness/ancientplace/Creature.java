@@ -11,7 +11,12 @@ class Creature {
     Road road;
     float distance;
     private float entryX, entryY, crossingLength;
+    private final float homeX, homeY;
+    boolean offRoad;
+    Road rejoinRoad;
+    float rejoinDistance;
     Creature target;
+    float targetX, targetY;
     Card equipment;
     final boolean goofy;
     boolean engaged, facingLeft;
@@ -22,7 +27,7 @@ class Creature {
     }
 
     float lift(int ticks) {
-        if (engaged || road == null || distance >= road.length) return 0;
+        if (engaged || road == null || !offRoad && distance >= road.length) return 0;
         if (type == Card.DRAGON) {
             int phase = ticks % 30;
             return phase > 0 && phase < 19 ? (float)Math.sin(Math.PI * phase / 19) * 9 : 0;
@@ -37,17 +42,26 @@ class Creature {
 
     void leave(Road route) {
         road = route;
+        offRoad = false;
+        rejoinRoad = null;
         distance = 0;
         x = road.x(0);
         y = road.y(0);
     }
 
     boolean atWall(Side side) {
-        return road != null && road.to == side && distance >= road.length;
+        return road != null && road.to == side && distance >= road.length && onRoad();
+    }
+
+    boolean onRoad() {
+        return road != null && !offRoad && distance >= 0
+            && distanceSquared(road.x(distance), road.y(distance)) < .01f;
     }
 
     void marchToGate(Road next) {
         road = next;
+        offRoad = false;
+        rejoinRoad = null;
         siegeSwings = 0;
         entryX = x;
         entryY = y;
@@ -55,6 +69,42 @@ class Creature {
         crossingLength = (float)Math.sqrt(dx * dx + dy * dy);
         // Negative distance is inside a base, before the next road's gate.
         distance = -crossingLength;
+    }
+
+    void pursue() {
+        walkTo(targetX, targetY);
+        if (road == null) return;
+        float along = road.project(x, y);
+        offRoad = distanceSquared(road.x(along), road.y(along)) >= .01f;
+        if (!offRoad) distance = along;
+    }
+
+    void returnToPost() {
+        walkTo(homeX, homeY);
+    }
+
+    void rejoin() {
+        if (!walkTo(rejoinRoad.x(rejoinDistance), rejoinRoad.y(rejoinDistance))) return;
+        if (road.from != rejoinRoad.from || road.to != rejoinRoad.to) siegeSwings = 0;
+        road = rejoinRoad;
+        distance = rejoinDistance;
+        rejoinRoad = null;
+        offRoad = false;
+    }
+
+    private boolean walkTo(float px, float py) {
+        float dx = px - x, dy = py - y;
+        float remaining = (float)Math.sqrt(dx * dx + dy * dy);
+        float step = (float)type.speed / HZ;
+        if (dx != 0) facingLeft = dx < 0;
+        if (remaining <= step) {
+            x = px;
+            y = py;
+            return true;
+        }
+        x += dx * step / remaining;
+        y += dy * step / remaining;
+        return false;
     }
 
     boolean hit() {
@@ -114,5 +164,7 @@ class Creature {
         float scale = BASE_RADIUS / Math.max(BASE_RADIUS, (float)Math.sqrt(dx * dx + dy * dy));
         this.x = base.x + dx * scale;
         this.y = base.y + dy * scale;
+        homeX = this.x;
+        homeY = this.y;
     }
 }

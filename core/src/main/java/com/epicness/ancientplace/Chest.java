@@ -6,8 +6,8 @@ import static com.epicness.ancientplace.Rules.*;
 
 class Chest {
     static final Road[] SITES = {
-        new Road(Side.SOUTH, Side.WEST), new Road(Side.SOUTH, Side.EAST),
-        new Road(Side.NORTH, Side.WEST), new Road(Side.NORTH, Side.EAST)
+        Road.between(Side.SOUTH, Side.WEST), Road.between(Side.SOUTH, Side.EAST),
+        Road.between(Side.NORTH, Side.WEST), Road.between(Side.NORTH, Side.EAST)
     };
     final Road road;
     final float distance, x, y;
@@ -26,18 +26,25 @@ class Chest {
         return (road.from == a && road.to == b) || (road.from == b && road.to == a);
     }
 
+    boolean inside(Creature unit) {
+        return unit.distanceSquared(x, y) <= RADIUS * RADIUS;
+    }
+
+    boolean covers(Creature unit) {
+        if (!unit.onRoad() || !onRoad(unit.road.from, unit.road.to)) return false;
+        float needed = unit.road.from == road.from ? distance : unit.road.length - distance;
+        return unit.distance >= needed;
+    }
+
     boolean step(List<Creature> units) {
         Faction nearby = null, covering = null;
         contested = false;
         for (Creature c : units) {
-            float dx = x - c.x, dy = y - c.y;
-            if (dx * dx + dy * dy <= RADIUS * RADIUS) {
+            if (inside(c)) {
                 if (nearby != null && nearby != c.owner) contested = true;
                 nearby = c.owner;
             }
-            if (!onRoad(c.road.from, c.road.to)) continue;
-            float needed = c.road.from == road.from ? distance : road.length - distance;
-            if (c.distance >= needed && (covering == null || c.owner == claimant)) covering = c.owner;
+            if (covers(c) && (covering == null || c.owner == claimant)) covering = c.owner;
         }
         if (contested) return false;
         // A takeover must drain the old bar before the rival can advance.

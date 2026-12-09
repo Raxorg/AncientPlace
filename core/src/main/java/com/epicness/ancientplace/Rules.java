@@ -16,7 +16,7 @@ final class Rules {
 
     // Playtest values
     static final float MAP_SCALE = 1.5f;
-    static final int MARKET_RADIUS = (int)(218 * MAP_SCALE), ROAD_HALF = (int)(34 * MAP_SCALE);
+    static final int ROAD_HALF = (int)(34 * MAP_SCALE);
     static final int BASE_RADIUS = (int)(270 * MAP_SCALE), BASE_DISTANCE = (int)(740 * MAP_SCALE);
     static final int SITES_PER_SECTOR = 5;
     static final int CHEST_CYCLES = 3;
@@ -24,11 +24,12 @@ final class Rules {
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
     static final int DISPATCH = 12, DETECTION = 112, REACH = 32;
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
+    static final int BUILDER_WAVE = 3, OPPORTUNIST_SWITCH = 6 * HZ, EXPOSED_DEFENDERS = 1;
     static final int COUNTER_DAMAGE = 4;
     static final int EQUIP_REACH = 36;
     static final int PICKAXE_COST = 2, MINING_INCOME = 2;
     static final int[] FRUSTRATION_CHANCE = {10, 20, 30, 40, 50};
-    static final int TOWER_REACH = 125, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ;
+    static final int WALL_MARGIN = 72, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ, TOWER_FLIGHT = 9;
     static final int WINDMILL_INCOME = 1;
     static final int SIEGE_SWINGS = 4;
     static final int[] PRESET = {
