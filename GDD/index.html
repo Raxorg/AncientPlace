@@ -37,6 +37,8 @@
       font: bold .78rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .085em;
     }
     .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-size: .88rem }
+    .room-link { display: inline-flex; gap: 10px; align-items: center; border-top: 1px solid var(--line); margin-top: 16px; padding: 15px 0 4px; color: var(--gold); font-weight: 600; text-decoration: none }
+    .room-link:hover { text-decoration: underline }
     .sigil { width: 32px; height: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; transform: rotate(45deg) scale(.77) }
     .sigil i:nth-child(1) { background: var(--red) }
     .sigil i:nth-child(2) { background: var(--gold) }
@@ -127,6 +129,7 @@
         <a href="#references">References</a>
         <a href="#questions">Design review</a>
       </nav>
+      <a class="room-link" href="listening-room/index.html"><span aria-hidden="true">♫</span> Listening room →</a>
     </aside>
     <main>
       <header>
