@@ -233,7 +233,9 @@ final class GameAudio implements Match.Events, Disposable {
             // A repeated click or simultaneous local award occupies just one foreground voice.
             else if (!positional && voice.cue == cue) stopVoice(i);
         }
-        if (positional && field >= FIELD_VOICES) return;
+        // Leave one voice available for a shot, purchase, or capture while troops are moving.
+        int limit = cue.repeatTicks > 0 ? FIELD_VOICES - 1 : FIELD_VOICES;
+        if (positional && field >= limit) return;
         Sound[] takes = banks[cue.ordinal()];
         Sound sound = takes[takes.length == 1 ? 0 : variations.nextInt(takes.length)];
         long id = sound.play(mixed, 1, pan);
