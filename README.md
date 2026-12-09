@@ -1,35 +1,36 @@
 # Ancient War
 
-Ancient War is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records draft 0.11, including the first in-game audio pass. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
+Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.0 game design document](GDD/index.html) records the rules. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
 
 ## Play the vertical slice
 
 Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. The desktop game opens borderless on the primary display. Use `lwjgl3:run --args="--monitor=1"` to pick another display by its zero-based monitor index.
 
-1. Press a key, click or tap on the welcome screen. Pick North, East, South or West. Use the balanced preset or add any mix of the 13 cards with `+` and `-`. Start becomes available when the bag holds 25 cards. The AI controls the other three factions.
+1. Press a key, click or tap on the welcome screen. Pick North, East, South or West. Use the balanced preset or add any mix of the 14 cards with `+` and `-`. Start becomes available when the bag holds 25 cards. The AI controls the other three factions.
 2. The camera moves from the opening wide view to your base and the match UI fades in. Click up to two cards to mark them for replacement. Click again to unmark. Confirm with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
-3. Drag a creature or building from the four-card hand to pay and place it. Creature drops outside the walls snap back into your base. A valid drag stays committed across a reset, even if housing fills while you hold it. A sword only spends gold when released over a valid unarmed stickman.
+3. Drag a creature or building from the four-card hand to pay and place it. Creature drops outside the walls snap back into your base. A valid drag stays committed across a reset, even if housing fills. Tools highlight eligible targets and spend gold only on a valid drop. A failed drop returns the tool to its source slot.
 4. Click one of the four market offers to pay and claim it. The card flies to your separate purchase slot and waits there across resets. Drag it out for free when a placement is available. Once placed, it adds one entry to the bag at its regular play cost for future draws. An occupied slot blocks further purchases.
 5. Click a road out of your base to dispatch creatures played from cards. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
-6. Watch the disc for a chest icon. When that cycle ends, empty midpoints on the four adjacent routes refill together. The first wave arrives at 72 seconds. Send troops at least halfway down the road to advance the bar. Opposing colors inside the dotted circle freeze it. A rival must drain the previous claim before taking over.
+6. Watch the disc for a chest icon. When that cycle ends, empty outer corners refill together. The first wave arrives at 72 seconds. Troops at or past a corner on its route can capture it. Opposing marchers inside the dotted circle freeze progress, including marchers on other routes. A rival must drain the previous claim before taking over.
 7. Open **?** in the bottom-right corner or press Esc for controls and audio settings. The match waits at the same tick until you Resume. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match to return to setup.
 
-The balanced preset holds 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen, 2 swords and 1 each of horse, cannon, golem, dragon, tower and windmill.
+The balanced preset holds 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen and 1 each of sword, pickaxe, horse, cannon, golem, dragon, tower and windmill.
 
 ## Build and deploy
 
-The four bases form a square around the market. Each semicircle opens onto two shorter roads to adjacent bases and a middle road to the opposite base. All roads are 1.5× their Milestone 4 length. Drag a tree to preview its permanent road in gold. Occupied drops snap within the chosen sector first. If it fills, the preview shows the nearest alternative before release. A house adds three housing slots to the whole faction in any sector.
+The four bases sit at the edge midpoints of a 2×2 road grid. Perimeter roads turn at the four corners and the two middle lanes bypass the central market. All six centerlines are about 1,794 world units from gate to gate. Drag a tree to preview its permanent road in gold. Occupied drops snap within the chosen sector first. If it fills, the preview shows the nearest alternative before release. A 2-gold house adds three housing slots in any sector.
 
 On opening confirmation and at every reset, each surviving castle recruits four creatures for free. Each is independently a bird, fish or frog with equal odds. One goes left, two go down the middle and one goes right. Hold and direct road orders never affect trees or castles.
 
 Road troops spot enemies up to 112 world units away and keep closing until they reach melee range at 32 units. Held defenders guard all gates. Birds, fish and frogs have 24 HP, and walls have 100 HP. When a wall falls, its owner's troops disappear. Other troops finish their approach, then cross the ruins toward a randomly chosen surviving rival.
 
-### New cards
+### Additional cards
 
 | Card | Gold | Role |
 | --- | ---: | --- |
 | Stickman | 1 | Occupies one housing slot and idles at home until armed. |
 | Sword | 1 | Permanently equips a friendly unarmed stickman. The armed unit follows Hold and road orders without using extra housing. |
+| Pickaxe | 2 | Sends an unarmed stickman to its crystal outcrop. Dragons and golems can also equip it and gain frustration. |
 | Horse | 3 | Fast cavalry for intersections and chests. |
 | Cannon | 4 | Slow, fragile siege unit with heavy wall damage. |
 | Golem | 4 | Slow frontline unit with 54 HP. |
@@ -39,9 +40,17 @@ Road troops spot enemies up to 112 world units away and keep closing until they 
 
 ## Population and timing
 
-Every 24 seconds the market restocks, hands change and surviving factions collect four gold plus windmill income. The market offers buildings and the new creatures, with repeats allowed. Birds, fish, frogs and swords are available through bag building. Each AI waits four to seven seconds after restock before shopping. The first delay starts when the player confirms the opening hand. A successful AI purchase sends a fading visual copy of the card toward the buyer’s base. Troops keep fighting during the reset.
+Factions start with 5 gold. Birds, fish and frogs cost 1 gold each, and both tools come from bag building. Every 24 seconds the market restocks, hands change and surviving factions collect 4 base gold plus any windmill or mining income. A chest payout updates the current market offers immediately. Each AI waits four to seven seconds after restock before shopping, with the first delay starting on opening confirmation.
 
 All living creatures count toward the starting five housing slots, including troops away from home. A tree grows one bird in two cycles (48 seconds). When housing is full, it holds one bird until space opens. All ready trees release together, even if that puts you over capacity. Their next timer starts on release. All four castle recruits arrive after ready birds, count toward population and enter even at full housing. Castles and trees show production progress above the building. A waiting tree keeps its bar full.
+
+## Mining and the codex
+
+Each faction has one outcrop and one worker slot. A stickman reserves it as soon as it equips a pickaxe. Once it arrives and starts mining, it earns 2 gold per reset and still occupies one housing slot. The HUD shows base, windmill and mining income separately.
+
+Drag a tool within 36 world units of a living, eligible friendly creature. A sword equips an unarmed stickman for combat. Dragons and golems keep their orders when equipped with a pickaxe. Their incident chances rise at each subsequent reset through 10%, 20%, 30%, 40% and 50%, then stay at 50%.
+
+A first player-owned incident pauses after the current tick and reveals the entry. Dismiss any queued reveals to resume with the previous camera position and zoom. Entries save across matches and restarts. Open the **Codex** from setup or the pause menu. Every third dragon spawned across all factions keeps its goofy sitting and jumping poses for life.
 
 ## Audio
 
@@ -49,15 +58,17 @@ The Ancient Engine loops on the welcome screen, Frog Tax loops in setup, and Clo
 
 The market plays one global cue per reset, using the combined wave cue when a reset spawns chests. A purchase sounds when it succeeds and again when the card reaches the player’s slot. Rival purchases and marching sounds fade with distance from the camera. Cannon sounds follow actual hits, and capture feedback plays when the chest pays out.
 
+Lanterns Below loops in the codex. Each discovery plays a short edit of it once, followed by silence until dismissal. The previous track resumes after browsing or the last reveal.
+
 ## Scoring and playtest values
 
 The last surviving faction wins. At ten minutes, surviving factions score one point per remaining wall HP, one per kill and five per captured chest. Results show the chest contribution as `5 × chests captured = chest points`. Ties for the top score and simultaneous elimination of all surviving bases end in a draw.
 
-Each sector currently holds five buildings, for 15 per base. Chest capture takes seven seconds and pays two gold.
+Each sector holds five buildings, for 15 per base. Chest capture takes 12 seconds of accumulated progress with a 92-world-unit contest radius and pays 2 gold.
 
 Barlow Regular and Bold are bundled as bitmap fonts for all platforms. [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/barlow) · [SIL Open Font License](assets/fonts/OFL.txt)
 
-Run `./gradlew core:check` for focused simulation checks. Tune prices and unit stats in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and the other parameters in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
+Run `./gradlew core:milestone7Checks` for focused rules checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
 ## Platforms
 
