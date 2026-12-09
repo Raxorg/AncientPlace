@@ -142,7 +142,7 @@
       <section id="cycle">
         <div class="label">01 &nbsp; / &nbsp; Core loop</div>
         <h2>Fight continuously, draw every 24 seconds</h2>
-        <p>The ancient clockwork market at the center of the map keeps time for all four factions. Its gears turn in sync with the <strong>24-second</strong> disc on the HUD. Every third cycle, a <strong>chest icon in the center of the disc</strong> signals that empty chest sites will refill when the disc fills. Leave the center plain otherwise. There are no countdown digits or end-turn button.</p>
+        <p>The ancient clockwork market beside the human player’s castle keeps time for all four factions. Its gears turn in sync with the <strong>24-second</strong> disc on the HUD. Every third cycle, a <strong>chest icon in the center of the disc</strong> signals that empty chest sites will refill when the disc fills. Leave the center plain otherwise. There are no countdown digits or end-turn button.</p>
         <p>A full ten-minute match lasts <strong>25 cycles</strong>. Movement, attacks, damage and chest capture continue through each reset. A <a href="#discovery">first-time discovery</a> pauses play and both clocks after the current tick resolves.</p>
         <ol class="cycle">
           <li style="--fill:12%"><b>Start with four</b>Take 5 gold and four random cards. Keep your hand or replace up to two cards, then start the clock.</li>
@@ -182,7 +182,7 @@
         <h3>Welcome screen</h3>
         <p>Ancient War opens over a slowly panning battlefield with a gently pulsing <strong>“Press any button”</strong> prompt. A keyboard press, mouse click or touch opens setup. The opening input is consumed before setup accepts selections. Browsers require input to start audio. Select <strong>Enable audio</strong> to hear the welcome loop before entering setup.</p>
         <h3>Faction choice</h3>
-        <p>Choose your starting compass point and color. The AI controls the other three factions.</p>
+        <p>Choose your starting compass point and color. Clockwise from your base, the three AI seats are <strong>Raider, Builder and Opportunist</strong>. Each keeps its style for the whole match. The role appears beside its wall HP in the world.</p>
         <p class="sample"><span style="color:var(--red)">North / Red</span> · <span style="color:var(--green)">West / Green</span> · <span style="color:var(--blue)">South / Blue</span> · <span style="color:var(--gold)">East / Yellow</span></p>
         <p>Later milestones will add five optional exclusive cards per faction and unlock custom hues after the first win. Saturation and value stay fixed. The player’s hue may match or closely resemble a rival’s.</p>
         <h3>Bag building</h3>
@@ -206,9 +206,10 @@
         <p>At the fallen base, each creature takes a road to a surviving rival. If two roads qualify, the creature chooses one at random. If only one qualifies, it takes that road. For example, when North falls, troops arriving from South choose between West and East if both still stand.</p>
         <h3>Direct creature cards</h3>
         <p>Hover to highlight a road, then click to send troops there or use Hold to keep them home. Changes affect future departures from this group only. Neither order overrides a <a href="#sectors">spawner’s permanent road</a> or the castle’s automatic recruits.</p>
-        <p>The battlefield is a <strong>2×2 grid</strong> with a square perimeter and a centered plus. The four bases sit at the edge midpoints. Adjacent routes turn at the corners, and opposite routes use matching quarter-turned bypasses around the <a href="#market">market’s circular boundary</a>. All six routes have equal gate-to-gate centerline lengths within 0.5 world units, including their approaches and detours. Both directions trace the same path. Orders, previews, production and passage through ruins use these roads at the existing creature speeds.</p>
+        <p>The battlefield is a <strong>2×2 grid</strong> with a square perimeter and an open center crossing shared by all four factions. The bases sit at the edge midpoints. Adjacent routes turn at the corners, and equal bends in the middle approaches keep all six gate-to-gate centerlines about <strong>1,794 world units</strong> long. Both directions trace the same path. Orders, previews, production and passage through ruins use these roads at the existing creature speeds.</p>
         <h3>Interceptions and crossings</h3>
-        <p>Birds, fish and frogs have <strong>24 HP</strong> each. Walls have 100 HP. Road troops spot enemy marchers within <strong>112 world units</strong> and keep moving on their route until the enemy is within the existing <strong>32-unit melee reach</strong>. Enemies already in reach take priority. Opposing waves stop to fight when they meet. Held defenders still guard all their castle gates regardless of where they were placed inside the base.</p>
+        <p>Birds, fish and frogs have <strong>24 HP</strong> each. Walls have 100 HP. Marchers spot enemies within <strong>112 world units</strong>, leave the centerline to pursue at their usual speed, and strike within <strong>32 world units</strong> on their normal cooldown. Held defenders close on invaders inside their base’s inward semicircle and its 72-unit wall margin. They return to their posts after combat and follow normal dispatch orders when released.</p>
+        <p>When pursuit ends, the creature walks to the closest eligible projection on a road segment. This can be on another lane. Ties favor the previous road, then a surviving previous destination and other living destinations. The creature continues from the projected distance toward a rival. A route through a fallen base still leads onward through its ruins. Only a troop actually at the destination gate can siege.</p>
         <p><strong>One against one.</strong> Birds beat fish, fish beat frogs, and frogs beat birds.</p>
         <p><strong>Two against one.</strong> Two frogs can overwhelm a fish, two fish can overwhelm a bird, and two birds can overwhelm a frog. Balance other encounters through playtesting.</p>
         <h3>New combatants · Provisional values</h3>
@@ -230,19 +231,21 @@
         <p>At the end of <strong>every third cycle</strong> (3, 6, 9 and so on), spawn one chest at each empty perimeter corner. The first wave arrives at <strong>72 seconds</strong>. Occupied corners keep the current chest and its progress. For example, if one remains at the end of cycle 6, only the other three corners receive new chests.</p>
         <p>The dotted circle marks the <strong>92-world-unit contest radius</strong>. The progress bar above it uses the claimant’s color. Troops can march beyond the circle and still provide coverage.</p>
         <dl class="rows">
-          <div><dt>Advance</dt><dd>Capture progresses while at least one friendly marcher is at or beyond the corner on that chest’s route. A marcher already past it when the chest appears counts immediately.</dd></div>
-          <div><dt>Freeze</dt><dd>Marchers from opposing factions inside the circle freeze capture progress. A marcher from another road can contest by physically entering the radius. Only troops on the chest’s route provide capture coverage.</dd></div>
+          <div><dt>Advance</dt><dd>Capture progresses while at least one friendly marcher is on that chest’s route at or beyond the corner. A marcher already past it when the chest appears counts immediately. A pursuer that leaves the road loses coverage until it rejoins and reaches the required progress.</dd></div>
+          <div><dt>Freeze</dt><dd>Marchers from opposing factions inside the circle freeze progress. Pursuers and marchers from another road can contest by physically entering the radius.</dd></div>
           <div><dt>Decay</dt><dd>When the claiming faction loses coverage, its progress gradually returns to neutral. Another friendly creature at or beyond the chest keeps coverage intact.</dd></div>
           <div><dt>Takeover</dt><dd>If a rival takes over before the old claim fades, first drain the previous claimant’s bar to zero. Only then can the rival fill its own bar. A contested chest still freezes.</dd></div>
         </dl>
         <p class="sample">Claim after <strong>12 seconds</strong> of accumulated capture progress. A capture pays <strong>2 gold</strong> immediately and adds <strong>5 score points</strong>.</p>
-        <h3>Rival habits</h3>
-        <p>When the AI controls <strong>West / Green</strong>, it starts with a frog bag and prefers frogs for troop play. It can buy and deploy market cards under the same rules as its rivals. A human playing Green can build any legal bag. An AI with a tool equips valid targets and prefers to assign an available miner with a pickaxe.</p>
-        <p>These proposed tactical habits can coexist with a faction’s creature preference. A Green raider, for example, sends frogs early.</p>
+        <h3>Rival tactics</h3>
+        <p><strong>West / Green</strong> starts with an all-frog bag when AI-controlled and favors frogs among eligible troop plays. Its assigned style still controls targets, Hold and investments. A human playing Green can build any legal bag.</p>
+        <p>Rivals plan at opening and resets, then consider a play one second into each cycle and every two seconds after that. Hand and shop choices use the same style priorities, live affordability and placement checks. Within a tier, cheaper cards rank first and ties keep hand or offer order. Each rival can pass.</p>
         <dl class="rows">
-          <div><dt>Raider</dt><dd>Sends cheap combatants early. Looks for a rival that spent its opening on expensive cards.</dd></div>
-          <div><dt>Builder</dt><dd>Invests in houses and trees, holds a growing flock, then releases a large wave.</dd></div>
-          <div><dt>Opportunist</dt><dd>Switches roads to contest chests or pressure a base whose defenders just left.</dd></div>
+          <div><dt>Raider</dt><dd>At opening and each reset, pick the living rival with the fewest held fighters plus towers in the approach sector. Break ties by lower wall HP, then keep the previous target if tied, then use stable sector order. Replace fallen targets at the next play decision. Play or buy affordable combat-ready attackers first. With no eligible attacker, favor a house at one spare slot or less, then a sword for a stickman, then a stickman with a sword already in hand. Wait if none qualify.</dd></div>
+          <div><dt>Builder</dt><dd>Favor houses at one spare housing slot or less, with ready trees raising their score. With housing room, plant trees toward living rivals. Then consider productive pickaxes, windmills, swords, stickmen with a usable tool in hand, towers, spare housing and attackers to fill the wave. While holding, plant in the least-defended living approach with an open sector. Aim towers at the busiest incoming sector.</dd></div>
+          <div><dt>Builder release</dt><dd>Release the held group at three ready attackers, at full housing with at least one ready, or at a reset with at least one ready. Choose a least-defended living target. If it falls mid-wave, hold remaining departures until the next decision finds a replacement. Release that group at the normal dispatch rate, then return to Hold. Cards readied during dispatch stay for the next group. Troops keep using housing after leaving.</dd></div>
+          <div><dt>Opportunist</dt><dd>Prefer an uncovered corner on an outgoing route with a living destination and a force that can reach it. Count held attackers, one playable attacker, and friendly marchers already assigned to the route and on their way. Nearby friendly marchers can support the contest. Pass if rivals in the circle outnumber that force. Rank eligible corners by headcount advantage, then lower hostile claim progress. Otherwise look for at most one local defender, counting held fighters and towers in the approach sector plus enemy marchers within 112 units of the gate. Keep the current living road when there is no opening, or choose the least-defended living approach if there is no current road.</dd></div>
+          <div><dt>Opportunist switches</dt><dd>Review the objective at opening, resets and normal play decisions. Wait at least six seconds between road switches and switch for a higher-priority objective or when the current one disappears. A fallen destination bypasses the delay at the next decision. Favor legal, affordable combatants for a chest or exposed wall. Use the Builder’s investment priorities as support, and favor support first on ordinary pressure routes.</dd></div>
         </dl>
       </section>
 
@@ -250,7 +253,7 @@
         <div class="label">04 &nbsp; / &nbsp; Base &amp; economy</div>
         <h2>Make room for the next flock</h2>
         <h3 id="sectors">Choose a road by building near it</h3>
-        <p>Give every base a large <strong>semicircular building area</strong> facing the battlefield. The castle sits at the center of the full imaginary circle, halfway along the straight edge. Rotate the layout for each faction so the arc faces the market.</p>
+        <p>Give every base a large <strong>semicircular building area</strong> facing the central crossing. The castle sits halfway along the straight edge. Rotate the layout for each faction.</p>
         <p>Divide the semicircle into <strong>three clearly marked sectors</strong>, one per outgoing road. Give each sector space for multiple structures. Keep boundaries and road entrances readable after construction. While dragging a spawner, highlight the destination sector and trace its road to the rival.</p>
         <p><strong>Placement fixes the route for the lifetime of the spawner.</strong> A tree in South’s western sector sends every bird toward West. A tree in the middle sends its birds toward North. Both continue independently when the player selects East for directly played creatures. Houses add housing to the whole faction wherever they stand.</p>
         <h3>Four recruits per castle per cycle</h3>
@@ -264,7 +267,7 @@
           <div><dt>Birds, fish &amp; frogs</dt><dd>Each costs <strong>1 gold</strong> from the hand. Watch the incoming wave before choosing a <a href="#roads">counter</a>.</dd></div>
           <div><dt>Housing</dt><dd>The base provides <strong>5 housing</strong>. Each <strong>2-gold house</strong> adds <strong>3</strong>. Every living creature uses one slot until it dies, including idle stickmen, miners and troops marching or fighting away from home.</dd></div>
           <div><dt>Tree</dt><dd>Each tree produces <strong>one bird every two cycles</strong> for its sector’s road. Waiting birds keep that destination. If housing is full when a bird is due, the tree waits and releases that bird as soon as space opens, even mid-cycle. Waiting time earns no progress toward the next bird. No extra birds accumulate.</dd></div>
-          <div><dt>Tower · 3 gold</dt><dd>Occupies one site. It hits the nearest enemy creature within <strong>125 world units</strong> for <strong>3 damage</strong> with a <strong>1-second cooldown</strong>. Its faction earns credit for kills. A defeated faction’s towers stop firing.</dd></div>
+          <div><dt>Tower · 3 gold</dt><dd>Occupies one site and hits the nearest enemy by the wall arc or gate in that sector. The firing band extends <strong>72 world units</strong> to either side of the arc inside the sector. Damage is <strong>3</strong> with a <strong>1-second cooldown</strong>. A small circle flies to the point hit over 0.30 seconds. Damage and kill credit resolve at firing. Defeated towers stop shooting.</dd></div>
           <div><dt>Windmill · 2 gold</dt><dd>Occupies one site and adds <strong>1 gold</strong> to each subsequent cycle’s income. The economy HUD shows the bonus and the total payout at reset.</dd></div>
         </dl>
         <p>Show a production bar over each castle and tree. A castle’s bar follows the cycle clock. A tree’s bar tracks its own timer and stays full while a ready bird waits for housing.</p>
@@ -277,8 +280,7 @@
         </div>
         <h3 id="market">Income and the clockwork market</h3>
         <p>Start with <strong>5 gold</strong>. Each reset pays <strong>4 base gold</strong>, 1 per windmill and 2 for an active miner. The economy HUD shows the three contributions separately. Surviving factions receive income and new hands as the shared shop restocks.</p>
-        <p>Place the indestructible shop at the exact center of the map. Arrange <strong>four offers</strong> around it, one above, one below, one left and one right. Show prices directly on the map without a click or separate screen. Keep draw odds hidden.</p>
-        <p>Enclose the shop and all four cards in a single circular area that creatures cannot enter. Keep the entire area blocked even when an offer sells, so paths stay clear of the shop and its cards.</p>
+        <p>Place the single shared shop behind and to the right of the human castle. Its <strong>four offers</strong> and stall fit clear of roads, gates, plots and the outcrop. The opening camera frames the base and market. Offer prices appear directly on the map. The same world coordinates drive hitboxes, sold markers, purchase audio and both delivery flights.</p>
         <p>Stock the four offers from houses, trees, stickmen, horses, cannons, golems, dragons, towers and windmills. Repeats are allowed. Birds, fish, frogs, swords and pickaxes are available through bag building.</p>
         <p>Click an offer to pay immediately and move the card to your faction’s one <strong>purchase slot</strong>, separate from the four-card hand. The human player hears the purchase when it succeeds, then hears a separate slot cue as the card reaches the slot 0.48 seconds later. A faction can buy if it can afford the offer and its slot is empty. A full slot blocks payment and leaves the offer available.</p>
         <p>Drag the purchased card from its slot for a free first placement. Check housing and building space when the drag begins. If blocked, keep the paid card in the slot, including across resets. A successful drop empties the slot and adds exactly one copy to the bag. The same rule covers a tool already in the slot after a successful equip. Future draws put the added copy into the regular hand at its usual cost. AI factions use the same checks.</p>
@@ -392,12 +394,14 @@
         <p>Welcome, setup and gameplay have their own loops. Action, market and field cues have a first-pass mix. The controls modal pauses combat and saves audio settings. Castles recruit four creatures, and the balanced preset covers all thirteen cards.</p>
         <h3>Milestone 7 · Version 1.0</h3>
         <p>Tools support miners and discovery pairings. The persistent codex has its own music and reveals are queued between ticks. The grid has equal-length lanes and corner chests. Market availability follows live gold, and every third dragon has two goofy poses.</p>
+        <h3>Milestone 8 · Distinct rival tactics</h3>
+        <p>Rivals use three stable styles, pursue and rejoin across lanes, and defend by tower sector. The shared market sits by the human castle, and the middle roads meet at an open crossing.</p>
         <p class="sample">Still deferred · Faction exclusives, custom hues and tool pairings beyond the implemented sword and pickaxe targets.</p>
         <div class="note">
           <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
           <p><strong>Count the easy kills.</strong> Five frogs are worth as much as a chest. Compare defending the gate, hunting Green and joining fights late at crossings. Track how often fast attackers steal the last hit. If they dominate, try lower damage per hit for fast attackers than for slow ones and compare scores again.</p>
           <p><strong>Watch the shop at each reset.</strong> The shortest AI delay determines how long the human has the shop to themselves. Watch whether players place a purchased card right away to free the slot or bank it across the reset.</p>
-          <p><strong>Follow the first wave of chests.</strong> Each capture grants points and spending power. Watch whether the payout helps one faction place more cards and claim more chests behind a single push. Can rivals reach a midpoint during the 24-second warning?</p>
+          <p><strong>Follow the first wave of chests.</strong> Watch how a corner payout affects the next purchase, and whether cross-lane pursuit pulls an otherwise covering troop away from its corner.</p>
         </div>
       </section>
     </main>

@@ -1,6 +1,6 @@
 # Ancient War
 
-Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.0 game design document](GDD/index.html) records the rules. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
+Ancient War is a real-time card battler for GDX Jam 39. The [game design document](GDD/index.html) records the rules through Milestone 8. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
 
 ## Play the vertical slice
 
@@ -9,7 +9,7 @@ Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. The desktop
 1. Press a key, click or tap on the welcome screen. Pick North, East, South or West. Use the balanced preset or add any mix of the 14 cards with `+` and `-`. Start becomes available when the bag holds 25 cards. The AI controls the other three factions.
 2. The camera moves from the opening wide view to your base and the match UI fades in. Click up to two cards to mark them for replacement. Click again to unmark. Confirm with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
 3. Drag a creature or building from the four-card hand to pay and place it. Creature drops outside the walls snap back into your base. A valid drag stays committed across a reset, even if housing fills. Tools highlight eligible targets and spend gold only on a valid drop. A failed drop returns the tool to its source slot.
-4. Click one of the four market offers to pay and claim it. The card flies to your separate purchase slot and waits there across resets. Drag it out for free when a placement is available. Once placed, it adds one entry to the bag at its regular play cost for future draws. An occupied slot blocks further purchases.
+4. Click one of the four shared offers behind and to the right of your castle to pay and claim it. The card flies to your separate purchase slot and waits there across resets. Drag it out for free when a placement is available. Once placed, it adds one entry to the bag at its regular play cost for future draws. An occupied slot blocks further purchases.
 5. Click a road out of your base to dispatch creatures played from cards. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
 6. Watch the disc for a chest icon. When that cycle ends, empty outer corners refill together. The first wave arrives at 72 seconds. Troops at or past a corner on its route can capture it. Opposing marchers inside the dotted circle freeze progress, including marchers on other routes. A rival must drain the previous claim before taking over.
 7. Open **?** in the bottom-right corner or press Esc for controls and audio settings. The match waits at the same tick until you Resume. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match to return to setup.
@@ -18,11 +18,19 @@ The balanced preset holds 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickme
 
 ## Build and deploy
 
-The four bases sit at the edge midpoints of a 2×2 road grid. Perimeter roads turn at the four corners and the two middle lanes bypass the central market. All six centerlines are about 1,794 world units from gate to gate. Drag a tree to preview its permanent road in gold. Occupied drops snap within the chosen sector first. If it fills, the preview shows the nearest alternative before release. A 2-gold house adds three housing slots in any sector.
+The four bases sit at the edge midpoints of a 2×2 road grid. Perimeter roads turn at the four corners, and two middle lanes meet at an open crossing. Bends in the approaches keep all six centerlines about 1,794 world units from gate to gate. Drag a tree to preview its permanent road in gold. A 2-gold house adds three housing slots in any sector.
 
 On opening confirmation and at every reset, each surviving castle recruits four creatures for free. Each is independently a bird, fish or frog with equal odds. One goes left, two go down the middle and one goes right. Hold and direct road orders never affect trees or castles.
 
-Road troops spot enemies up to 112 world units away and keep closing until they reach melee range at 32 units. Held defenders guard all gates. Birds, fish and frogs have 24 HP, and walls have 100 HP. When a wall falls, its owner's troops disappear. Other troops finish their approach, then cross the ruins toward a randomly chosen surviving rival.
+Road troops detect enemies at 112 world units, pursue off-road at their normal speed, and strike within 32 units. After a fight they walk to the nearest eligible point on any road, with ties favoring their old road. They can contest a chest while pursuing inside its circle. Chest coverage requires being on the chest’s road at or past the corner, and siege requires reaching the actual gate. Held defenders close locally and return to their posts. Troops reaching a fallen castle keep moving through the ruins toward a surviving rival.
+
+## Rival tactics
+
+Clockwise from the human, the AI seats are Raider, Builder and Opportunist. AI Green keeps its all-frog starting bag and prefers frogs among troop options under any style. Rivals rank legal plays and purchases, and can wait when none fit.
+
+- **Raider** sends cheap attackers toward the least-defended approach, using lower wall HP and its existing road to break ties. Housing or a sword can unblock the attack. It waits if it has no legal way to apply pressure.
+- **Builder** favors houses at one spare slot or less, then trees toward living rivals and productive investments. It Holds until three attackers are ready, housing is full with at least one ready, or a reset arrives with attackers held. The released group marches at normal cadence, then the Builder returns to Hold.
+- **Opportunist** favors uncovered corners it can contest, then approaches with at most one local defender. It keeps a living road when neither is available. It waits six seconds between road changes unless the destination falls, and changes an active road only for a better objective or when its objective disappears. It favors affordable troops for openings and legal support otherwise.
 
 ### Additional cards
 
@@ -35,7 +43,7 @@ Road troops spot enemies up to 112 world units away and keep closing until they 
 | Cannon | 4 | Slow, fragile siege unit with heavy wall damage. |
 | Golem | 4 | Slow frontline unit with 54 HP. |
 | Dragon | 6 | Heavy damage to creatures and walls. |
-| Tower | 3 | Attacks the nearest enemy creature in range. Occupies a building site. |
+| Tower | 3 | Hits the nearest enemy by the wall or gate in its building sector. The visual shot travels for 0.30 seconds after damage resolves. |
 | Windmill | 2 | Adds one gold at each subsequent reset and occupies a building site. |
 
 ## Population and timing
@@ -68,7 +76,7 @@ Each sector holds five buildings, for 15 per base. Chest capture takes 12 second
 
 Barlow Regular and Bold are bundled as bitmap fonts for all platforms. [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/barlow) · [SIL Open Font License](assets/fonts/OFL.txt)
 
-Run `./gradlew core:milestone7Checks` for focused rules checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
+Run `./gradlew core:milestone8Checks` for focused tactics and geometry checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
 ## Platforms
 
