@@ -15,3 +15,9 @@ Tell the user what artifact files were created, moved, or deleted and where they
 Keep one entry per retained generated image in `GDD/imagegen-prompts.txt`. Skip discarded drafts and remove an image’s entry if the image is deleted.
 
 Start each entry with `Image: <filename>` using the actual output filename, including its extension. Record the saved path, any reference or input images, and the exact prompt sent to the image generator. Update the filename and path when an image is renamed or moved.
+
+# Build and verification
+
+Do not generate a desktop JAR. Use build tasks that do not package a desktop JAR when compilation is needed. Only generate a desktop JAR when the user explicitly requests one.
+
+Skip routine smoke tests, including launching the game for a quick playthrough. Keep verification lightweight and run smoke tests only when the user explicitly requests them. The user handles milestone playtesting.
