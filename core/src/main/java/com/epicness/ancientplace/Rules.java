@@ -6,6 +6,7 @@ final class Rules {
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, INCOME = 4;
     static final Card[] RECRUITS = {Card.BIRD, Card.FISH, Card.FROG};
+    static final int[] CASTLE_LANES = {2, 1, 1, 0}; // Left, middle, middle, right.
     static final int BAG_SIZE = 25, HAND = 4, MAX_REPLACEMENTS = 2;
     static final int TREE_PERIOD = 2 * CYCLE;
     static final int START_CAP = 5, HOUSE_CAP = 3, OFFERS = 4;
@@ -28,7 +29,10 @@ final class Rules {
     static final int TOWER_REACH = 125, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ;
     static final int WINDMILL_INCOME = 1;
     static final int SIEGE_SWINGS = 4;
-    static final int[] PRESET = {6, 6, 7, 2, 4}; // bird, fish, frog, house, tree
+    static final int[] PRESET = {
+        3, 3, 3, 4, 2, // Bird, fish, frog, house, tree
+        2, 2, 1, 1, 1, 1, 1, 1 // Stickman, sword, horse, cannon, golem, dragon, tower, windmill
+    };
 
     private Rules() {}
 }

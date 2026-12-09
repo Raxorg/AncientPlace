@@ -72,7 +72,9 @@ class Match {
             if (selected[i]) player.hand[i] = player.drawEntry(random, next++);
         }
         started = true;
-        for (Faction faction : factions) faction.recruit(random);
+        for (Faction faction : factions) {
+            if (faction.alive()) faction.recruit(random);
+        }
         for (Opponent ai : opponents) ai.plan(this);
     }
 

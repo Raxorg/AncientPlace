@@ -33,9 +33,8 @@ class Faction {
 
     static List<Card> preset() {
         List<Card> cards = new ArrayList<>(BAG_SIZE);
-        Card[] original = {Card.BIRD, Card.FISH, Card.FROG, Card.HOUSE, Card.TREE};
-        for (int i = 0; i < original.length; i++) {
-            cards.addAll(Collections.nCopies(PRESET[i], original[i]));
+        for (Card card : Card.values()) {
+            cards.addAll(Collections.nCopies(PRESET[card.ordinal()], card));
         }
         return cards;
     }
@@ -220,7 +219,10 @@ class Faction {
 
     void recruit(Random random) {
         // Castle production ignores both housing and direct deployment orders.
-        send(RECRUITS[random.nextInt(RECRUITS.length)], side.x, side.y, lanes[1]);
+        releaseReady();
+        for (int lane : CASTLE_LANES) {
+            send(RECRUITS[random.nextInt(RECRUITS.length)], side.x, side.y, lanes[lane]);
+        }
     }
 
     private void send(Card card, float x, float y, Road lane) {

@@ -1,5 +1,7 @@
 package com.epicness.ancientplace.lwjgl3;
 
+import com.badlogic.gdx.Graphics.DisplayMode;
+import com.badlogic.gdx.Graphics.Monitor;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.scenes.scene2d.utils.UIUtils;
@@ -21,27 +23,44 @@ public class Lwjgl3Launcher {
         }
 
         // Creates a new Lwjgl3Application that runs your main class with the specified configuration.
-        createApplication();
+        createApplication(args);
     }
 
-    private static Lwjgl3Application createApplication() {
-        return new Lwjgl3Application(new AncientPlaceGame(), getDefaultConfiguration());
+    private static Lwjgl3Application createApplication(String[] args) {
+        return new Lwjgl3Application(new AncientPlaceGame(), getDefaultConfiguration(selectMonitor(args)));
     }
 
-    private static Lwjgl3ApplicationConfiguration getDefaultConfiguration() {
+    private static Monitor selectMonitor(String[] args) {
+        for (String arg : args) {
+            if (!arg.startsWith("--monitor=")) continue;
+            Monitor[] monitors = Lwjgl3ApplicationConfiguration.getMonitors();
+            int index = Integer.parseInt(arg.substring("--monitor=".length()));
+            if (index < 0 || index >= monitors.length) {
+                throw new IllegalArgumentException("Monitor index must be in 0–" + (monitors.length - 1));
+            }
+            return monitors[index];
+        }
+        return Lwjgl3ApplicationConfiguration.getPrimaryMonitor();
+    }
+
+    private static Lwjgl3ApplicationConfiguration getDefaultConfiguration(Monitor monitor) {
         Lwjgl3ApplicationConfiguration configuration = new Lwjgl3ApplicationConfiguration();
+        DisplayMode mode = Lwjgl3ApplicationConfiguration.getDisplayMode(monitor);
         configuration.setTitle(AncientPlaceGame.TITLE);
         //// Vsync limits the frames per second to what your hardware can display, and helps eliminate
         //// screen tearing. This setting doesn't always work on Linux, so the line after is a safeguard.
         configuration.useVsync(true);
         //// Limits FPS to the refresh rate of the currently active monitor, plus 1 to try to match fractional
         //// refresh rates. The Vsync setting above should limit the actual FPS to match the monitor.
-        configuration.setForegroundFPS(Lwjgl3ApplicationConfiguration.getDisplayMode().refreshRate + 1);
+        configuration.setForegroundFPS(mode.refreshRate + 1);
         //// If you remove the above line and set Vsync to false, you can get unlimited FPS, which can be
         //// useful for testing performance, but can also be very stressful to some hardware.
         //// You may also need to configure GPU drivers to fully disable Vsync; this can cause screen tearing.
 
-        configuration.setWindowedMode(1280, 720);
+        configuration.setWindowedMode(mode.width, mode.height);
+        configuration.setWindowPosition(monitor.virtualX, monitor.virtualY);
+        configuration.setDecorated(false);
+        configuration.setResizable(false);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
         configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");

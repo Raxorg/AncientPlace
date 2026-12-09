@@ -38,18 +38,21 @@ public class MatchChecks {
         m.start();
         m.start();
         for (Faction f : m.factions) {
-            check(f.gold == 4 && f.population() == 1 && f.route == null, "one free opening recruit");
-            Creature recruit = m.combat.marching.get(f.side.ordinal());
-            check(recruit.owner == f && recruit.road.to == f.side.destination(1)
-                && !recruit.type.building() && recruit.hp == 24, "automatic middle lane");
+            check(f.gold == 4 && f.population() == 4 && f.route == null, "four free opening recruits");
+            for (int i = 0; i < 4; i++) {
+                Creature recruit = m.combat.marching.get(4 * f.side.ordinal() + i);
+                int lane = i == 0 ? 2 : i == 3 ? 0 : 1;
+                check(recruit.owner == f && recruit.road == f.lanes[lane] && recruit.hp == 24,
+                    "opening recruits use the left, middle, middle and right lanes");
+            }
         }
         m.ticks = CYCLE - 1;
         m.step();
-        for (Faction f : m.factions) check(f.gold == 8 && f.population() == 2, "shared payday and recruit");
+        for (Faction f : m.factions) check(f.gold == 8 && f.population() == 8, "shared payday and recruits");
         m.ticks = LIMIT - 1;
         m.step();
         check(m.finished && m.winner == null && m.ticks == LIMIT, "ten minute tie");
-        check(m.at(SOUTH).gold == 8 && m.at(SOUTH).population() == 2, "no 26th payday or recruit");
+        check(m.at(SOUTH).gold == 8 && m.at(SOUTH).population() == 8, "no 26th payday or recruit");
     }
 
     private static void cards() {
@@ -91,22 +94,22 @@ public class MatchChecks {
             f.place(999, 999);
         }
         check(f.capacity() == 5, "starting housing");
-        for (int i = 0; i < 3; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
-        m.start();
+        for (int i = 0; i < 4; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
+        startWithoutRecruits(m);
         m.ticks = CYCLE - 1;
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
         check(f.population() == 4 && f.pay(Card.FROG), "pay before production");
         m.step();
-        check(f.population() == 7, "both trees before castle overflow");
+        check(f.population() == 10, "both trees before castle overflow");
         f.place(0, 0);
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
         advance(m, 2 * HZ);
-        check(f.population() == 8 && f.home.isEmpty() && !f.canTake(Card.BIRD)
+        check(f.population() == 11 && f.home.isEmpty() && !f.canTake(Card.BIRD)
             && f.waitingBirds() == 2, "marchers occupy slots and trees wait");
         int deaths = 0;
         for (Creature unit : m.combat.marching) {
-            if (unit.owner == f && deaths++ < 3) unit.hp = 0;
+            if (unit.owner == f && deaths++ < 6) unit.hp = 0;
         }
         m.step();
         check(f.population() == 5 && f.waitingBirds() == 2, "full after deaths");
@@ -281,7 +284,7 @@ public class MatchChecks {
         check(late.distance > 0 && late.owner.home.isEmpty(), "cross ruins without returning");
         m.ticks = CYCLE - 1;
         m.step();
-        Creature recruit = m.combat.marching.get(m.combat.marching.size() - 2);
+        Creature recruit = m.combat.marching.get(m.combat.marching.size() - 2 * CASTLE_LANES.length + 1);
         check(recruit.owner == m.at(SOUTH) && recruit.road.to == NORTH && m.at(NORTH).population() == 0,
             "castle keeps supplying the fallen destination");
     }
@@ -290,6 +293,7 @@ public class MatchChecks {
         Match m = new Match(new Random(39));
         for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green starts with frogs");
         m.start();
+        for (Opponent ai : m.opponents) ai.faction.hand[0] = Card.HOUSE;
         advance(m, 6 * HZ);
         for (Opponent ai : m.opponents) {
             check(ai.faction.gold < INCOME && ai.faction.route != null, "AI deploys");
@@ -305,6 +309,7 @@ public class MatchChecks {
         check(m.chestWarning(), "third cycle warning");
         advance(m, CYCLE - 1);
         check(m.chests.isEmpty(), "no early wave");
+        m.combat.marching.clear();
         march(m, Card.FROG, WEST, SOUTH, .7f);
         m.step();
         check(!m.chestWarning() && m.chests.size() == 4, "first wave at 72 seconds");
