@@ -26,9 +26,11 @@ class Combat {
         for (Creature unit : fighters) {
             if (unit.cooldown > 0) unit.cooldown--;
             if (unit.engaged) {
-                if (unit.cooldown == 0) unit.hit();
+                if (unit.cooldown == 0 && unit.hit() && unit.type == Card.CANNON) match.events.cannonShot(unit);
             } else if (unit.road != null) {
-                unit.advance(match.at(unit.road.to));
+                float before = unit.distance;
+                if (unit.advance(match.at(unit.road.to)) && unit.type == Card.CANNON) match.events.cannonShot(unit);
+                if (unit.distance > before) match.events.creatureMoved(unit, match.ticks);
             }
         }
         for (Faction f : match.factions) {

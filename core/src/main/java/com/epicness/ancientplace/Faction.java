@@ -120,14 +120,14 @@ class Faction {
         return true;
     }
 
-    void place(float x, float y) {
-        if (held == null) return;
+    boolean place(float x, float y) {
+        if (held == null) return false;
         if (held == Card.SWORD) {
             Creature target = swordTarget(x, y);
             if (target == null || !placingPurchase && gold < held.cost) {
                 if (swordSlot >= 0) hand[swordSlot] = held;
                 clearPlacement();
-                return;
+                return false;
             }
             target.armed = true;
             if (!placingPurchase) gold -= held.cost;
@@ -138,6 +138,7 @@ class Faction {
             purchased = null;
         }
         clearPlacement();
+        return true;
     }
 
     void clearPlacement() {

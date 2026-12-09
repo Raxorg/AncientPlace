@@ -7,6 +7,15 @@ import java.util.Random;
 import static com.epicness.ancientplace.Rules.*;
 
 class Match {
+    interface Events {
+        default void marketReset(boolean newChests) {}
+        default void chestAwarded(Chest chest, boolean player) {}
+        default void creatureMoved(Creature unit, int tick) {}
+        default void cannonShot(Creature unit) {}
+    }
+
+    private static final Events NO_EVENTS = new Events() {};
+
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
     final Combat combat = new Combat();
@@ -14,6 +23,7 @@ class Match {
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     final Faction player;
+    Events events = NO_EVENTS;
     int ticks;
     final boolean[] selected = new boolean[HAND];
     int replacements;
@@ -89,9 +99,13 @@ class Match {
         for (Faction f : factions) {
             if (f.alive()) f.produce();
         }
-        if (ticks % (CHEST_CYCLES * CYCLE) == 0) refillChests();
+        boolean newChests = ticks % (CHEST_CYCLES * CYCLE) == 0 && refillChests();
         for (int i = chests.size() - 1; i >= 0; i--) {
-            if (chests.get(i).step(combat.marching)) chests.remove(i);
+            Chest chest = chests.get(i);
+            if (chest.step(combat.marching)) {
+                chests.remove(i);
+                events.chestAwarded(chest, chest.claimant == player);
+            }
         }
         checkResult();
         if (!finished && ticks % CYCLE == 0) {
@@ -103,6 +117,7 @@ class Match {
             }
             shop.refresh(random);
             for (Opponent ai : opponents) ai.plan(this);
+            events.marketReset(newChests);
         }
     }
 
@@ -110,14 +125,19 @@ class Match {
         return !finished && (ticks / CYCLE + 1) % CHEST_CYCLES == 0;
     }
 
-    private void refillChests() {
+    private boolean refillChests() {
+        boolean spawned = false;
         for (Road site : Chest.SITES) {
             boolean occupied = false;
             for (Chest chest : chests) {
                 if (chest.road == site) occupied = true;
             }
-            if (!occupied) chests.add(new Chest(site));
+            if (!occupied) {
+                chests.add(new Chest(site));
+                spawned = true;
+            }
         }
+        return spawned;
     }
 
     private void applyDamage() {

@@ -7,6 +7,7 @@ class Creature {
     final Card type;
     float x, y;
     int hp, cooldown, siegeSwings;
+    int nextMovementCue;
     Road road;
     float distance;
     private float entryX, entryY, crossingLength;
@@ -44,22 +45,26 @@ class Creature {
         distance = -crossingLength;
     }
 
-    void hit() {
+    boolean hit() {
+        boolean landed = target.hp > 0;
         target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage);
         cooldown = type.interval;
+        return landed;
     }
 
     void takeDamage(Faction attacker, int damage) {
         if (hp > 0 && (hp -= damage) <= 0) attacker.kills++;
     }
 
-    void advance(Faction enemy) {
+    boolean advance(Faction enemy) {
         float step = (float)type.speed / HZ;
+        boolean hitWall = false;
         if (atWall(enemy.side) && enemy.alive()) {
             if (cooldown == 0) {
                 if (++siegeSwings == SIEGE_SWINGS) {
                     enemy.incoming += type.siege;
                     siegeSwings = 0;
+                    hitWall = true;
                 }
                 cooldown = type.interval;
             }
@@ -74,6 +79,7 @@ class Creature {
             x = road.x(distance);
             y = road.y(distance);
         }
+        return hitWall;
     }
 
     Creature(Faction owner, Card type, float x, float y) {

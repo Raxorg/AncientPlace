@@ -4,7 +4,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
-import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Interpolation;
@@ -18,6 +17,7 @@ import java.util.Random;
 import static com.badlogic.gdx.Input.Keys.*;
 import static com.epicness.ancientplace.Art.GOLD;
 import static com.epicness.ancientplace.Art.PAPER;
+import static com.epicness.ancientplace.GameAudio.Cue.*;
 import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class BattleScreen extends ScreenAdapter {
@@ -25,8 +25,10 @@ class BattleScreen extends ScreenAdapter {
     private static final float OPEN_Y = -190 * MAP_SCALE, BASE_ZOOM = 1.12f * MAP_SCALE;
     private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f, DELIVERY = .48f;
     private static final Color WELCOME_SHADE = new Color(0, 0, 0, .42f);
+    private static final int AUDIO_X = 640, AUDIO_Y = 246, AUDIO_W = 180, AUDIO_H = 40;
     private final Art art = new Art();
-    private final Sound clunk = Gdx.audio.newSound(Gdx.files.internal("market-clunk.wav"));
+    private final GameAudio audio;
+    private final Controls controls;
     private final Battlefield field = new Battlefield(art);
     private final Hud overlay = new Hud(art);
     private final Setup setup = new Setup(art);
@@ -42,23 +44,40 @@ class BattleScreen extends ScreenAdapter {
     private final Vector2 deliveryOrigin = new Vector2();
     private final Vector2 deliveryPosition = new Vector2();
     private boolean panning, welcome = true;
+    private boolean controlsOpen, appPaused, skipDelta, consumeRelease;
+
+    BattleScreen(GameAudio audio) {
+        this.audio = audio;
+        controls = new Controls(art, audio);
+    }
 
     private final InputAdapter input = new InputAdapter() {
         @Override
         public boolean keyDown(int keycode) {
+            if (appPaused) return true;
             if (welcome) {
-                welcome = false;
+                showSetup();
+                return true;
+            }
+            audio.gesture();
+            if (controlsOpen) {
+                if (keycode == ESCAPE || keycode == ENTER) setControls(false);
+                return true;
+            }
+            if (keycode == ESCAPE && (match == null || !opening())) {
+                setControls(true);
                 return true;
             }
             if (keycode != ENTER) return false;
             if (match == null) startMatch();
             else if (match.finished) showSetup();
-            else if (!opening()) match.start();
+            else if (!opening()) confirmOpening();
             return true;
         }
 
         @Override
         public boolean scrolled(float amountX, float amountY) {
+            if (controlsOpen || appPaused) return true;
             if (match == null || opening()) return false;
             world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
             float old = camera.zoom;
@@ -71,32 +90,54 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
+            if (appPaused) return true;
+            boolean left = button == Input.Buttons.LEFT;
+            if (left) {
+                consumeRelease = false;
+                hud.unproject(mouse.set(x, y));
+            }
             if (welcome) {
-                welcome = false;
+                if (left && audio.needsGesture() && Math.abs(mouse.x - AUDIO_X) <= AUDIO_W / 2f
+                    && Math.abs(mouse.y - AUDIO_Y) <= AUDIO_H / 2f) audio.gesture();
+                else showSetup();
+                return true;
+            }
+            audio.gesture();
+            if (controlsOpen) {
+                if (left) {
+                    consumeRelease = true;
+                    if (controls.click(mouse.x, mouse.y)) setControls(false);
+                }
+                return true;
+            }
+            if (match != null && opening()) return true;
+            if (left && controls.isButton(mouse.x, mouse.y)) {
+                consumeRelease = true;
+                setControls(true);
                 return true;
             }
             if (match == null) {
-                if (button != Input.Buttons.LEFT) return false;
-                hud.unproject(mouse.set(x, y));
+                if (!left) return false;
                 if (setup.click(mouse.x, mouse.y)) startMatch();
                 return true;
             }
-            if (opening()) return true;
-            if (button == Input.Buttons.LEFT) {
-                hud.unproject(mouse.set(x, y));
+            if (left) {
                 if (match.finished) {
                     if (Math.abs(mouse.x - 640) <= 134 && Math.abs(mouse.y - 239) <= 20) showSetup();
                     return true;
                 }
                 Faction player = match.player;
-                if (!player.alive()) return true;
+                if (!player.alive() || player.held != null) return true;
                 int slot = Hud.handSlot(mouse.x, mouse.y);
                 if (!match.started) {
-                    if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) match.start();
+                    if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) confirmOpening();
                     else if (slot >= 0) match.toggle(slot);
                 } else {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) {
-                        player.route = null;
+                        if (player.route != null) {
+                            player.route = null;
+                            audio.play(HOLD);
+                        }
                         return true;
                     }
                     if (Hud.purchaseSlot(mouse.x, mouse.y)) {
@@ -104,19 +145,23 @@ class BattleScreen extends ScreenAdapter {
                         return true;
                     }
                     if (slot >= 0) {
-                        player.take(slot);
+                        Card card = player.hand[slot];
+                        if (!player.take(slot) && card != null && player.gold < card.cost) audio.play(NO_GOLD);
                         return true;
                     }
                     world.unproject(mouse.set(x, y));
                     for (int i = 0; i < Rules.OFFERS; i++) {
                         if (Math.abs(mouse.x - Battlefield.offerX(i)) <= Battlefield.OFFER_WIDTH / 2
                             && Math.abs(mouse.y - Battlefield.offerY(i)) <= Battlefield.OFFER_HEIGHT / 2) {
-                            if (match.shop.buy(player, i)) startDelivery(i);
+                            buyOffer(player, i);
                             return true;
                         }
                     }
                     Road selected = field.pick(player, mouse.x, mouse.y);
-                    if (selected != null) player.route = selected;
+                    if (selected != null && selected != player.route) {
+                        player.route = selected;
+                        audio.play(ROAD);
+                    }
                 }
             }
             if (button == Input.Buttons.RIGHT) {
@@ -128,6 +173,7 @@ class BattleScreen extends ScreenAdapter {
 
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
+            if (controlsOpen || appPaused) return true;
             if (pointer == 0 && panning) {
                 float scale = camera.zoom * world.getWorldWidth() / world.getScreenWidth();
                 camera.translate((last.x - x) * scale, (y - last.y) * scale);
@@ -139,9 +185,17 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean touchUp(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
+            if (appPaused) return true;
+            if (!welcome || !audio.needsGesture()) audio.gesture();
+            if (button == Input.Buttons.LEFT && consumeRelease) {
+                consumeRelease = false;
+                return true;
+            }
+            if (controlsOpen) return true;
             if (button == Input.Buttons.LEFT && match != null && match.started && !match.finished) {
                 world.unproject(mouse.set(x, y));
-                match.player.place(mouse.x, mouse.y);
+                Card card = match.player.held;
+                if (match.player.place(mouse.x, mouse.y)) audio.play(card == Card.SWORD ? EQUIP : PLACE);
             }
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
@@ -156,18 +210,53 @@ class BattleScreen extends ScreenAdapter {
     private void startMatch() {
         if (!setup.complete()) return;
         match = new Match(random, setup.side, setup.bag);
+        match.events = audio;
         field.clearDeliveries();
-        match.shop.aiPurchases = field::animatePurchase;
+        match.shop.aiPurchases = this::aiPurchased;
         pending = 0;
         deliveryTime = DELIVERY;
         introTime = -1;
         camera.position.set(0, OPEN_Y, 0);
         camera.zoom = OVERVIEW;
+        audio.theme(GameAudio.Theme.BATTLE);
     }
 
     private void showSetup() {
+        welcome = false;
         match = null;
         panning = false;
+        audio.quietField();
+        audio.theme(GameAudio.Theme.SETUP);
+        audio.gesture();
+    }
+
+    private void setControls(boolean open) {
+        controlsOpen = open;
+        panning = false;
+        if (open) audio.quietField();
+        else skipDelta = true;
+    }
+
+    private void confirmOpening() {
+        if (!match.started) {
+            match.start();
+            audio.play(CONFIRM);
+        }
+    }
+
+    private void buyOffer(Faction player, int offer) {
+        if (match.shop.buyers[offer] != null) return;
+        if (player.purchased != null) audio.play(SLOT_FULL);
+        else if (player.gold < match.shop.stock[offer].cost) audio.play(NO_GOLD);
+        else if (match.shop.buy(player, offer)) {
+            audio.play(PURCHASE);
+            startDelivery(offer);
+        }
+    }
+
+    private void aiPurchased(Card card, Side buyer, int offer) {
+        field.animatePurchase(card, buyer, offer);
+        audio.rivalPurchase(Battlefield.offerX(offer), Battlefield.offerY(offer));
     }
 
     private boolean opening() {
@@ -225,28 +314,22 @@ class BattleScreen extends ScreenAdapter {
         if (match == null) {
             beginHud();
             setup.draw();
+            controls.drawButton();
+            if (controlsOpen) controls.draw();
             art.batch.end();
             return;
         }
 
-        if (opening()) animateOpening(delta);
-        else moveCamera(delta);
-        float uiOpacity = MathUtils.clamp((introTime - CAMERA_MOVE) / HUD_FADE, 0, 1);
-        field.advanceDeliveries(delta);
-        if (match.started && !match.finished) {
-            deliveryTime = Math.min(DELIVERY, deliveryTime + delta);
-            int cycle = match.ticks / Rules.CYCLE;
-            pending += delta * Rules.HZ;
-            while (pending >= 1) {
-                match.step();
-                pending--;
-            }
-            if (!match.finished && match.ticks / Rules.CYCLE != cycle) clunk.play(.65f);
+        boolean advancing = !controlsOpen && !appPaused;
+        if (advancing) {
+            updateMatch(skipDelta ? 0 : delta);
+            skipDelta = false;
         }
+        float uiOpacity = MathUtils.clamp((introTime - CAMERA_MOVE) / HUD_FADE, 0, 1);
         beginWorld();
         world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
         Faction player = match.player;
-        boolean canOrder = match.started && !match.finished && player.alive();
+        boolean canOrder = advancing && match.started && !match.finished && player.alive();
         Site preview = canOrder && player.held != null && player.held.building()
             ? player.preview(mouse.x, mouse.y) : null;
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
@@ -265,9 +348,28 @@ class BattleScreen extends ScreenAdapter {
                 MathUtils.lerp(deliveryOrigin.y, Hud.HAND_Y, t));
         }
         art.opacity = uiOpacity;
-        overlay.draw(match, mouse.x, mouse.y, preview, fallback, equipTarget, delivery);
+        overlay.draw(match, mouse.x, mouse.y, preview, fallback, equipTarget, delivery, canOrder);
+        controls.drawButton();
         art.opacity = 1;
+        if (controlsOpen) controls.draw();
         art.batch.end();
+    }
+
+    private void updateMatch(float delta) {
+        if (opening()) animateOpening(delta);
+        else moveCamera(delta);
+        audio.listenAt(camera.position.x, camera.position.y, camera.zoom);
+        field.advanceDeliveries(delta);
+        if (!match.started || match.finished) return;
+        pending += delta * Rules.HZ;
+        while (pending >= 1 && !match.finished) {
+            match.step();
+            pending--;
+        }
+        if (deliveryTime < DELIVERY && !match.finished && match.player.alive()) {
+            deliveryTime = Math.min(DELIVERY, deliveryTime + delta);
+            if (deliveryTime == DELIVERY) audio.play(SLOT);
+        }
     }
 
     private void drawWelcome(float delta) {
@@ -284,6 +386,10 @@ class BattleScreen extends ScreenAdapter {
         art.opacity = .75f + .25f * MathUtils.cos(welcomeTime * 2.25f);
         art.label("Press any button", 640, 319, GOLD, 1.65f);
         art.opacity = 1;
+        if (audio.needsGesture()) {
+            art.panel(AUDIO_X, AUDIO_Y, AUDIO_W, AUDIO_H, GOLD);
+            art.label("Enable audio", AUDIO_X, AUDIO_Y, PAPER, 1.1f);
+        }
         art.batch.end();
     }
 
@@ -312,8 +418,19 @@ class BattleScreen extends ScreenAdapter {
     }
 
     @Override
+    public void pause() {
+        appPaused = true;
+        panning = false;
+    }
+
+    @Override
+    public void resume() {
+        appPaused = false;
+        skipDelta = true;
+    }
+
+    @Override
     public void dispose() {
-        clunk.dispose();
         art.dispose();
     }
 }
