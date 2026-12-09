@@ -11,7 +11,7 @@ import com.epicness.ancientplace.AncientPlaceGame;
 /** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
     public static void main(String[] args) {
-        if (StartupHelper.startNewJvmIfRequired()) return; // This handles macOS support and helps on Windows.
+        if (StartupHelper.startNewJvmIfRequired(args)) return; // This handles macOS support and helps on Windows.
 
         if (UIUtils.isLinux){
             // Prefer X11 when on Linux and there is a display.
