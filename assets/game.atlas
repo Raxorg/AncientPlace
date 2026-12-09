@@ -1,179 +1,320 @@
+
 game.png
-size: 490, 1294
+size: 885, 1302
 format: RGBA8888
 filter: Linear, Linear
 repeat: none
 ancientMachine
   rotate: true
-  xy: 247, 427
+  xy: 504, 861
   size: 205, 234
   orig: 205, 234
   offset: 0, 0
   index: -1
 bird
-  rotate: true
-  xy: 174, 1192
+  rotate: false
+  xy: 3, 10
   size: 99, 75
   orig: 99, 75
   offset: 0, 0
   index: -1
 campfire
   rotate: false
-  xy: 252, 1192
+  xy: 3, 111
   size: 71, 91
   orig: 71, 91
   offset: 0, 0
   index: -1
 cannon
-  rotate: false
-  xy: 190, 635
+  rotate: true
+  xy: 741, 583
   size: 185, 137
   orig: 185, 137
   offset: 0, 0
   index: -1
+cardSwap
+  rotate: true
+  xy: 3, 535
+  size: 176, 178
+  orig: 176, 178
+  offset: 0, 0
+  index: -1
 chest
   rotate: true
-  xy: 358, 952
+  xy: 365, 528
   size: 158, 117
   orig: 158, 117
   offset: 0, 0
   index: -1
+codexBook
+  rotate: true
+  xy: 741, 771
+  size: 192, 135
+  orig: 192, 135
+  offset: 0, 0
+  index: -1
+crystalOutcrop
+  rotate: true
+  xy: 248, 872
+  size: 189, 207
+  orig: 189, 207
+  offset: 0, 0
+  index: -1
 deer
   rotate: true
-  xy: 1, 1091
+  xy: 182, 379
   size: 141, 170
   orig: 141, 170
   offset: 0, 0
   index: -1
-dragon
+discoverySparkle
   rotate: true
-  xy: 253, 1
+  xy: 599, 5
+  size: 122, 118
+  orig: 122, 118
+  offset: 0, 0
+  index: -1
+dragon
+  rotate: false
+  xy: 255, 1064
   size: 246, 235
   orig: 246, 235
   offset: 0, 0
   index: -1
 fish
-  rotate: false
-  xy: 378, 635
+  rotate: true
+  xy: 665, 644
   size: 108, 63
   orig: 108, 63
   offset: 0, 0
   index: -1
 fortress
   rotate: false
-  xy: 1, 239
+  xy: 504, 1069
   size: 243, 230
   orig: 243, 230
   offset: 0, 0
   index: -1
 frog
   rotate: false
-  xy: 378, 701
+  xy: 621, 130
   size: 106, 75
   orig: 106, 75
   offset: 0, 0
   index: -1
+goldCoin
+  rotate: true
+  xy: 157, 88
+  size: 148, 150
+  orig: 148, 150
+  offset: 0, 0
+  index: -1
 golem
   rotate: false
-  xy: 1, 472
+  xy: 3, 714
   size: 186, 170
   orig: 186, 170
   offset: 0, 0
   index: -1
-horse
+grassTuft
   rotate: false
-  xy: 174, 1094
+  xy: 456, 50
+  size: 140, 134
+  orig: 140, 134
+  offset: 0, 0
+  index: -1
+holdPennant
+  rotate: true
+  xy: 182, 239
+  size: 137, 173
+  orig: 137, 173
+  offset: 0, 0
+  index: -1
+horse
+  rotate: true
+  xy: 634, 333
   size: 117, 95
   orig: 117, 95
   offset: 0, 0
   index: -1
 house
   rotate: false
-  xy: 1, 752
+  xy: 184, 523
   size: 178, 174
   orig: 178, 174
   offset: 0, 0
   index: -1
+houseAlternate
+  rotate: false
+  xy: 192, 700
+  size: 187, 169
+  orig: 187, 169
+  offset: 0, 0
+  index: -1
+key
+  rotate: true
+  xy: 365, 349
+  size: 176, 93
+  orig: 176, 93
+  offset: 0, 0
+  index: -1
+magnifyingGlass
+  rotate: true
+  xy: 461, 187
+  size: 150, 157
+  orig: 150, 157
+  offset: 0, 0
+  index: -1
+musicNote
+  rotate: false
+  xy: 310, 40
+  size: 143, 150
+  orig: 143, 150
+  offset: 0, 0
+  index: -1
+opposingArrows
+  rotate: true
+  xy: 650, 453
+  size: 188, 79
+  orig: 188, 79
+  offset: 0, 0
+  index: -1
+padlock
+  rotate: false
+  xy: 750, 966
+  size: 130, 160
+  orig: 130, 160
+  offset: 0, 0
+  index: -1
+pebbleCluster
+  rotate: true
+  xy: 358, 193
+  size: 153, 100
+  orig: 153, 100
+  offset: 0, 0
+  index: -1
+pickaxe
+  rotate: false
+  xy: 3, 205
+  size: 151, 149
+  orig: 151, 149
+  offset: 0, 0
+  index: -1
+resume
+  rotate: false
+  xy: 621, 208
+  size: 107, 122
+  orig: 107, 122
+  offset: 0, 0
+  index: -1
+settingsGear
+  rotate: false
+  xy: 3, 357
+  size: 176, 175
+  orig: 176, 175
+  offset: 0, 0
+  index: -1
 ship
   rotate: false
-  xy: 182, 919
+  xy: 489, 686
   size: 173, 172
   orig: 173, 172
   offset: 0, 0
   index: -1
+shoppingBasket
+  rotate: true
+  xy: 485, 502
+  size: 181, 162
+  orig: 181, 162
+  offset: 0, 0
+  index: -1
 shroom
   rotate: false
-  xy: 402, 1198
+  xy: 193, 7
   size: 84, 78
   orig: 84, 78
   offset: 0, 0
   index: -1
 skull
   rotate: false
-  xy: 294, 1113
+  xy: 77, 128
   size: 74, 74
   orig: 74, 74
   offset: 0, 0
   index: -1
+soldTag
+  rotate: true
+  xy: 731, 70
+  size: 154, 151
+  orig: 154, 151
+  offset: 0, 0
+  index: -1
+speaker
+  rotate: true
+  xy: 732, 404
+  size: 176, 150
+  orig: 176, 150
+  offset: 0, 0
+  index: -1
 spider
   rotate: true
-  xy: 359, 779
+  xy: 750, 1129
   size: 170, 126
   orig: 170, 126
   offset: 0, 0
   index: -1
 sprite
   rotate: true
-  xy: 1, 1
+  xy: 3, 1064
   size: 235, 249
   orig: 235, 249
   offset: 0, 0
   index: 24
 stickman
   rotate: true
-  xy: 1, 1235
+  xy: 720, 10
   size: 57, 92
   orig: 57, 92
   offset: 0, 0
   index: -1
 sword
   rotate: false
-  xy: 402, 1113
+  xy: 105, 3
   size: 85, 82
   orig: 85, 82
   offset: 0, 0
   index: -1
 tower
-  rotate: true
-  xy: 1, 645
+  rotate: false
+  xy: 382, 689
   size: 104, 180
   orig: 104, 180
   offset: 0, 0
   index: -1
 tree
   rotate: false
-  xy: 1, 929
+  xy: 461, 340
   size: 170, 159
   orig: 170, 159
   offset: 0, 0
   index: -1
 wheat
   rotate: false
-  xy: 326, 1190
+  xy: 665, 755
   size: 73, 103
   orig: 73, 103
   offset: 0, 0
   index: -1
 windmill
-  rotate: true
-  xy: 182, 775
+  rotate: false
+  xy: 732, 227
   size: 141, 174
   orig: 141, 174
   offset: 0, 0
   index: -1
 zeppelin
   rotate: false
-  xy: 247, 250
+  xy: 3, 887
   size: 242, 174
   orig: 242, 174
   offset: 0, 0
