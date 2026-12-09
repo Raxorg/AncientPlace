@@ -34,6 +34,12 @@ class Art implements Disposable {
     final Sprite castle = atlas.createSprite("fortress");
     final Sprite chest = atlas.createSprite("chest");
     final Sprite clock = atlas.createSprite("ancientMachine");
+    final Sprite outcrop = atlas.createSprite("crystalOutcrop");
+    final Sprite sparkle = atlas.createSprite("discoverySparkle");
+    final Sprite book = atlas.createSprite("codexBook");
+    final Sprite lock = atlas.createSprite("padlock");
+    private final Sprite dragonSitting = atlas.createSprite("goofyDragonSitting");
+    private final Sprite dragonJumping = atlas.createSprite("goofyDragonJumping");
     private final Sprite[] cards = new Sprite[Card.values().length];
 
     private TextureAtlas loadAtlas() {
@@ -55,9 +61,29 @@ class Art implements Disposable {
     }
 
     void cardIcon(Card card, float x, float y, float size, Color color, float flip) {
-        Sprite sprite = cards[card.ordinal()];
+        fittedIcon(cards[card.ordinal()], x, y, size, color, flip, 0);
+    }
+
+    void fittedIcon(Sprite sprite, float x, float y, float size, Color color) {
+        fittedIcon(sprite, x, y, size, color, 1, 0);
+    }
+
+    private void fittedIcon(Sprite sprite, float x, float y, float size, Color color, float flip, float rotation) {
         float width = size * Math.min(1, sprite.getWidth() / sprite.getHeight());
-        icon(sprite, x, y, width, color, flip);
+        icon(sprite, x, y, width, color, flip, rotation);
+    }
+
+    void dragon(float x, float y, float lift, float size, boolean goofy, float facing, Color color) {
+        Sprite sprite = goofy ? (lift > 0 ? dragonJumping : dragonSitting) : cards[Card.DRAGON.ordinal()];
+        float height = size * .95f;
+        float width = height * sprite.getWidth() / sprite.getHeight();
+        float anchor = goofy && lift > 0 ? .58f : .55f;
+        // The planted feet, rather than the bounds of the head and tail, anchor both poses.
+        icon(sprite, x + facing * (.5f - anchor) * width, y + lift, width, color, facing);
+    }
+
+    void equippedTool(Card tool, float x, float y, float size, float facing, float swing, Color color) {
+        fittedIcon(cards[tool.ordinal()], x + facing * size * .36f, y, size * .56f, color, facing, swing);
     }
 
     Art() {
@@ -90,9 +116,14 @@ class Art implements Disposable {
     }
 
     void icon(Sprite sprite, float x, float y, float width, Color color, float flip) {
+        icon(sprite, x, y, width, color, flip, 0);
+    }
+
+    private void icon(Sprite sprite, float x, float y, float width, Color color, float flip, float rotation) {
         sprite.setColor(color.r * opacity, color.g * opacity, color.b * opacity, color.a * opacity);
         sprite.setScale(width * flip / sprite.getWidth(), width / sprite.getWidth());
         sprite.setCenter(x, y);
+        sprite.setRotation(rotation);
         // The atlas has transparent black around white strokes. Avoid dimming filtered edges twice.
         batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
         sprite.draw(batch);

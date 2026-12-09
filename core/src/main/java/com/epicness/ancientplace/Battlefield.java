@@ -118,7 +118,7 @@ class Battlefield {
         for (Chest chest : match.chests) drawChest(chest);
         drawShop(match, uiOpacity);
         for (Faction faction : match.factions) {
-            base(faction, faction == player ? preview : null);
+            base(faction, faction == player ? preview : null, match.ticks);
         }
         drawUnits(match.combat.marching, match.ticks);
         if (preview != null) {
@@ -136,9 +136,19 @@ class Battlefield {
         }
     }
 
-    void drawEquipTarget(Creature target) {
-        shapes.setColor(GOLD);
-        shapes.circle(target.x, target.y, 23 * scale, 2 * scale);
+    void drawEquipTargets(Match match, Creature selected) {
+        Faction player = match.player;
+        drawEquipTargets(player, player.home, selected);
+        drawEquipTargets(player, match.combat.marching, selected);
+    }
+
+    private void drawEquipTargets(Faction player, List<Creature> units, Creature selected) {
+        for (Creature unit : units) {
+            if (!player.canEquip(player.held, unit)) continue;
+            boolean target = unit == selected;
+            shapes.setColor(target ? GOLD : PAPER);
+            shapes.circle(unit.x, unit.y, (target ? 25 : 21) * scale, (target ? 3 : 1) * scale);
+        }
     }
 
     // Keep the simulation on the road centerline. Show a count when allies pile up at a gate.
@@ -221,13 +231,18 @@ class Battlefield {
     }
 
     private void drawUnit(Creature unit, int ticks) {
-        float bounce = !unit.engaged && unit.road != null && unit.distance < unit.road.length
-            ? (float)Math.abs(Math.sin(ticks * .2f)) * (unit.type == Card.FROG ? 6 : 3) : 0;
+        float bounce = unit.lift(ticks);
         Color tint = color(unit.owner.side);
         float y = unit.y + bounce;
         float size = Math.max(32, scale * 21);
-        art.cardIcon(unit.type, unit.x, y, size, unit.cooldown > unit.type.interval - 4 ? PAPER : tint);
-        if (unit.armed) art.cardIcon(Card.SWORD, unit.x + size * .36f, y, size * .49f, tint);
+        Color body = unit.cooldown > unit.type.interval - 4 ? PAPER : tint;
+        float facing = unit.facingLeft ? -1 : 1;
+        if (unit.type == Card.DRAGON) art.dragon(unit.x, unit.y, bounce, size, unit.goofy, facing, body);
+        else art.cardIcon(unit.type, unit.x, y, size, body);
+        if (unit.equipment != null) {
+            float swing = unit.owner.mine.worker == unit && unit.owner.mine.active() ? facing * MathUtils.sin(ticks * .23f) * 57 : 0;
+            art.equippedTool(unit.equipment, unit.x, y, size, facing, swing, tint);
+        }
         if (unit.hp < unit.type.health) {
             shapes.filledRectangle(unit.x - size / 2, y + size / 2, size, 3 * scale, INK);
             shapes.filledRectangle(unit.x - size / 2, y + size / 2, size * unit.hp / unit.type.health, 3 * scale, tint);
@@ -248,7 +263,7 @@ class Battlefield {
         }
     }
 
-    private void base(Faction faction, Site preview) {
+    private void base(Faction faction, Site preview, int ticks) {
         Side side = faction.side;
         Color tint = faction.alive() ? color(side) : STONE;
         float start = (float)side.angle(-.5f), span = MathUtils.PI / 3;
@@ -286,13 +301,21 @@ class Battlefield {
                 shapes.circle(site.x, site.y, preview == null ? 9 : 22, 1.2f * scale);
             }
         }
-        drawUnits(faction.home, 0);
+        Mine mine = faction.mine;
+        if (mine.worker != null) {
+            shapes.line(mine.worker.x, mine.worker.y, mine.x, mine.y, mine.active() ? GOLD : MUTED, 1.2f * scale);
+        }
+        art.fittedIcon(art.outcrop, mine.x, mine.y, 72, faction.alive() ? GOLD : STONE);
+        drawUnits(faction.home, ticks);
     }
 
     private void drawBaseFeedback(Faction faction, float cycleProgress) {
         Side side = faction.side;
         Color tint = faction.alive() ? color(side) : STONE;
         if (faction.alive()) {
+            Mine mine = faction.mine;
+            String status = mine.active() ? "MINING  +" + Rules.MINING_INCOME : mine.worker == null ? "MINE  0/1" : "ASSIGNED  1/1";
+            art.label(status, mine.x, mine.y - 39, mine.active() ? GOLD : PAPER, .85f * scale);
             productionBar(side.x, side.y + 62 * MAP_SCALE, 66 * MAP_SCALE, cycleProgress, tint);
             for (Site site : faction.sites) {
                 if (site.type == Card.TREE) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);

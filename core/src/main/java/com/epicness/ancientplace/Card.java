@@ -15,7 +15,8 @@ enum Card {
     GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 2),
     DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 7),
     TOWER("tower", "Defends nearby", 3, Kind.BUILDING),
-    WINDMILL("windmill", "+1 gold per cycle", 2, Kind.BUILDING);
+    WINDMILL("windmill", "+1 gold per cycle", 2, Kind.BUILDING),
+    PICKAXE("pickaxe", "Assigns a miner", Rules.PICKAXE_COST, Kind.TOOL);
 
     private enum Kind { CREATURE, BUILDING, TOOL }
 
@@ -45,6 +46,10 @@ enum Card {
 
     boolean building() {
         return kind == Kind.BUILDING;
+    }
+
+    boolean tool() {
+        return kind == Kind.TOOL;
     }
 
     boolean beats(Card other) {

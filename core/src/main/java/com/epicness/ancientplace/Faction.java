@@ -12,20 +12,22 @@ class Faction {
     final List<Card> bag = new ArrayList<>();
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
-    private final List<Creature> marching;
+    private final Combat combat;
+    final Mine mine;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
     int houses, windmills, built, lastIncome;
     Card held, purchased;
     boolean placingPurchase;
-    private int swordSlot = -1;
+    private int toolSlot = -1;
     Road route;
     int departure, kills, chests;
     int hp = WALL, gold = START_GOLD, incoming;
 
-    Faction(Side side, List<Creature> marching, List<Card> startingBag) {
+    Faction(Side side, Combat combat, List<Card> startingBag) {
         this.side = side;
-        this.marching = marching;
+        this.combat = combat;
+        mine = new Mine(side);
         for (int i = 0; i < lanes.length; i++) lanes[i] = new Road(side, side.destination(i));
         for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
         bag.addAll(startingBag);
@@ -54,7 +56,15 @@ class Faction {
     }
 
     int income() {
-        return INCOME + windmills * WINDMILL_INCOME;
+        return INCOME + windmillIncome() + miningIncome();
+    }
+
+    int windmillIncome() {
+        return windmills * WINDMILL_INCOME;
+    }
+
+    int miningIncome() {
+        return mine.active() ? MINING_INCOME : 0;
     }
 
     void collectIncome() {
@@ -64,7 +74,7 @@ class Faction {
 
     int population() {
         int count = home.size();
-        for (Creature unit : marching) {
+        for (Creature unit : combat.marching) {
             if (unit.owner == this) count++;
         }
         return count;
@@ -72,7 +82,7 @@ class Faction {
 
     private boolean canPlace(Card card) {
         if (!alive() || held != null || card == null) return false;
-        if (card == Card.SWORD) return unarmedStickman() != null;
+        if (card.tool()) return preferredToolTarget(card) != null;
         return card.building() ? built < sites.length : population() < capacity();
     }
 
@@ -81,7 +91,7 @@ class Faction {
     }
 
     boolean pay(Card card) {
-        if (card == Card.SWORD || !canTake(card)) return false;
+        if (card == null || card.tool() || !canTake(card)) return false;
         held = card;
         gold -= card.cost;
         return true;
@@ -89,10 +99,10 @@ class Faction {
 
     boolean take(int index) {
         Card card = hand[index];
-        if (card == Card.SWORD) {
+        if (card != null && card.tool()) {
             if (!canTake(card)) return false;
             held = card;
-            swordSlot = index;
+            toolSlot = index;
         } else if (!pay(card)) return false;
         hand[index] = null;
         return true;
@@ -111,45 +121,71 @@ class Faction {
 
     boolean place(float x, float y) {
         if (held == null) return false;
-        if (held == Card.SWORD) {
-            Creature target = swordTarget(x, y);
-            if (target == null || !placingPurchase && gold < held.cost) {
-                if (swordSlot >= 0) hand[swordSlot] = held;
-                clearPlacement();
-                return false;
-            }
-            target.armed = true;
-            if (!placingPurchase) gold -= held.cost;
-        } else if (held.building()) build(x, y);
-        else home.add(new Creature(this, held, x, y));
+        if (held.tool()) return equip(toolTarget(held, x, y));
+        if (held.building()) build(x, y);
+        else home.add(combat.spawn(this, held, x, y));
+        finishPlacement();
+        return true;
+    }
+
+    boolean equip(Creature target) {
+        if (held == null || !held.tool()) return false;
+        if (target == null || !canEquip(held, target) || !placingPurchase && gold < held.cost) {
+            if (toolSlot >= 0) hand[toolSlot] = held;
+            clearPlacement();
+            return false;
+        }
+        target.equipment = held;
+        if (held == Card.PICKAXE && target.type == Card.STICKMAN) mine.assign(target);
+        if (!placingPurchase) gold -= held.cost;
+        finishPlacement();
+        return true;
+    }
+
+    private void finishPlacement() {
         if (placingPurchase) {
             bag.add(purchased);
             purchased = null;
         }
         clearPlacement();
-        return true;
     }
 
     void clearPlacement() {
         held = null;
-        swordSlot = -1;
+        toolSlot = -1;
         placingPurchase = false;
     }
 
-    Creature unarmedStickman() {
+    boolean canEquip(Card tool, Creature unit) {
+        if (!alive() || unit.owner != this || unit.hp <= 0 || unit.equipment != null) return false;
+        if (tool == Card.SWORD) return unit.type == Card.STICKMAN && unit.road == null;
+        if (tool != Card.PICKAXE) return false;
+        if (unit.type == Card.STICKMAN) return unit.road == null && mine.available();
+        return unit.type == Card.DRAGON || unit.type == Card.GOLEM;
+    }
+
+    Creature preferredToolTarget(Card tool) {
         for (Creature unit : home) {
-            if (!unit.canFight()) return unit;
+            if (unit.type == Card.STICKMAN && canEquip(tool, unit)) return unit;
+        }
+        if (tool == Card.PICKAXE) {
+            for (Creature unit : home) if (canEquip(tool, unit)) return unit;
+            for (Creature unit : combat.marching) if (canEquip(tool, unit)) return unit;
         }
         return null;
     }
 
-    Creature swordTarget(float x, float y) {
-        Creature target = null;
-        float best = EQUIP_REACH * EQUIP_REACH;
-        for (Creature unit : home) {
-            if (unit.canFight()) continue;
+    Creature toolTarget(Card tool, float x, float y) {
+        Creature target = nearestToolTarget(tool, home, x, y, null);
+        return tool == Card.PICKAXE ? nearestToolTarget(tool, combat.marching, x, y, target) : target;
+    }
+
+    private Creature nearestToolTarget(Card tool, List<Creature> units, float x, float y, Creature target) {
+        float best = target == null ? EQUIP_REACH * EQUIP_REACH : target.distanceSquared(x, y);
+        for (Creature unit : units) {
+            if (!canEquip(tool, unit)) continue;
             float distance = unit.distanceSquared(x, y);
-            if (distance > best) continue;
+            if (distance > best || distance == best && target != null) continue;
             best = distance;
             target = unit;
         }
@@ -216,9 +252,9 @@ class Faction {
     }
 
     private void send(Card card, float x, float y, Road lane) {
-        Creature unit = new Creature(this, card, x, y);
+        Creature unit = combat.spawn(this, card, x, y);
         unit.marchToGate(lane);
-        marching.add(unit);
+        combat.marching.add(unit);
     }
 
     boolean alive() {

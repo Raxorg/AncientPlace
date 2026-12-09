@@ -41,9 +41,8 @@ class Opponent {
     }
 
     private void deploy(Match m) {
-        if (faction.held == Card.SWORD) {
-            Creature target = faction.unarmedStickman();
-            faction.place(target.x, target.y);
+        if (faction.held.tool()) {
+            faction.equip(faction.preferredToolTarget(faction.held));
         } else if (faction.held == Card.TREE && faction.route != null) {
             // Supply this wave's road even after a later direct order changes.
             faction.place(faction.route.x(0), faction.route.y(0));

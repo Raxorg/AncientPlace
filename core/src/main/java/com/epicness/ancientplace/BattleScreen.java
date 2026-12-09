@@ -195,7 +195,7 @@ class BattleScreen extends ScreenAdapter {
             if (button == Input.Buttons.LEFT && match != null && match.started && !match.finished) {
                 world.unproject(mouse.set(x, y));
                 Card card = match.player.held;
-                if (match.player.place(mouse.x, mouse.y)) audio.play(card == Card.SWORD ? EQUIP : PLACE);
+                if (match.player.place(mouse.x, mouse.y)) audio.play(card.tool() ? EQUIP : PLACE);
             }
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
@@ -334,9 +334,10 @@ class BattleScreen extends ScreenAdapter {
             ? player.preview(mouse.x, mouse.y) : null;
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
         Road hover = canOrder && player.held == null ? field.pick(player, mouse.x, mouse.y) : null;
-        Creature equipTarget = canOrder && player.held == Card.SWORD ? player.swordTarget(mouse.x, mouse.y) : null;
+        boolean equipping = canOrder && player.held != null && player.held.tool();
+        Creature equipTarget = equipping ? player.toolTarget(player.held, mouse.x, mouse.y) : null;
         field.draw(match, hover, camera.zoom, preview, uiOpacity);
-        if (equipTarget != null) field.drawEquipTarget(equipTarget);
+        if (equipping) field.drawEquipTargets(match, equipTarget);
         art.batch.end();
         if (uiOpacity <= 0) return;
         beginHud();

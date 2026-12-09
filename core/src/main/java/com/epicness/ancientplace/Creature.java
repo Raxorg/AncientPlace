@@ -12,10 +12,21 @@ class Creature {
     float distance;
     private float entryX, entryY, crossingLength;
     Creature target;
-    boolean engaged, armed;
+    Card equipment;
+    boolean engaged, goofy, facingLeft;
+    int frustration;
 
     boolean canFight() {
-        return type != Card.STICKMAN || armed;
+        return type != Card.STICKMAN || equipment == Card.SWORD;
+    }
+
+    float lift(int ticks) {
+        if (engaged || road == null || distance >= road.length) return 0;
+        if (type == Card.DRAGON) {
+            int phase = ticks % 30;
+            return phase > 0 && phase < 19 ? (float)Math.sin(Math.PI * phase / 19) * 9 : 0;
+        }
+        return (float)Math.abs(Math.sin(ticks * .2f)) * (type == Card.FROG ? 6 : 3);
     }
 
     float distanceSquared(float px, float py) {
@@ -57,6 +68,7 @@ class Creature {
     }
 
     boolean advance(Faction enemy) {
+        float previousX = x;
         float step = (float)type.speed / HZ;
         boolean hitWall = false;
         if (atWall(enemy.side) && enemy.alive()) {
@@ -79,6 +91,7 @@ class Creature {
             x = road.x(distance);
             y = road.y(distance);
         }
+        if (x != previousX) facingLeft = x < previousX;
         return hitWall;
     }
 
@@ -87,6 +100,7 @@ class Creature {
         this.type = type;
         hp = type.health;
         Side base = owner.side;
+        facingLeft = base.forwardX < 0;
         float dx = x - base.x, dy = y - base.y;
         float behind = Math.min(0, dx * base.forwardX + dy * base.forwardY);
         dx -= behind * base.forwardX;

@@ -44,9 +44,8 @@ class Hud {
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
         art.label(player.gold + " GOLD", 110, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
         if (lift > 0) art.label("+" + player.lastIncome, 110, 642 - 15 * lift, GOLD, 1.1f);
-        if (player.windmills > 0) {
-            art.label("INCOME " + INCOME + " + " + (player.income() - INCOME) + " / CYCLE", 110, 605, GOLD, 1);
-        }
+        art.label("BASE " + INCOME + "  /  WINDMILL " + player.windmillIncome() + "  /  MINING " + player.miningIncome(),
+            128, 605, GOLD, .87f);
         disc(match.cycleFraction(), match.chestWarning());
         Color factionColor = color(player.side);
         art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
@@ -89,9 +88,9 @@ class Hud {
                 art.label(info, 1132, fallback ? 111 : 99, GOLD, 1.1f);
                 if (fallback) art.label("Sector full  /  Nearest free site", 1132, 86, PAPER, 1);
             }
-            if (placing && player.held == Card.SWORD) {
+            if (placing && player.held != null && player.held.tool()) {
                 art.panel(1132, 99, 270, 62, GOLD);
-                art.label(equipTarget != null ? "RELEASE TO EQUIP" : "DROP ON AN UNARMED STICKMAN", 1132, 99, GOLD, 1);
+                art.label(equipTarget != null ? "RELEASE TO EQUIP" : "DROP ON A HIGHLIGHTED UNIT", 1132, 99, GOLD, 1);
             }
             if (player.purchased != null && delivery != null) {
                 card(player.purchased, delivery.x, delivery.y, factionColor, true);

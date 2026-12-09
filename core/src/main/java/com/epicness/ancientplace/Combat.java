@@ -8,6 +8,13 @@ import static com.epicness.ancientplace.Rules.*;
 class Combat {
     final List<Creature> marching = new ArrayList<>();
     private final List<Creature> fighters = new ArrayList<>();
+    private int dragonSpawns;
+
+    Creature spawn(Faction owner, Card card, float x, float y) {
+        Creature unit = new Creature(owner, card, x, y);
+        unit.goofy = card == Card.DRAGON && ++dragonSpawns % 3 == 0;
+        return unit;
+    }
 
     void step(Match match) {
         fighters.clear();

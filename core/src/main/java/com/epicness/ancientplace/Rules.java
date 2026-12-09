@@ -26,12 +26,14 @@ final class Rules {
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
     static final int COUNTER_DAMAGE = 4;
     static final int EQUIP_REACH = 36;
+    static final int PICKAXE_COST = 2, MINING_INCOME = 2;
+    static final int[] FRUSTRATION_CHANCE = {10, 20, 30, 40, 50};
     static final int TOWER_REACH = 125, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ;
     static final int WINDMILL_INCOME = 1;
     static final int SIEGE_SWINGS = 4;
     static final int[] PRESET = {
         3, 3, 3, 4, 2, // Bird, fish, frog, house, tree
-        2, 2, 1, 1, 1, 1, 1, 1 // Stickman, sword, horse, cannon, golem, dragon, tower, windmill
+        2, 1, 1, 1, 1, 1, 1, 1, 1 // Stickman, sword, horse, cannon, golem, dragon, tower, windmill, pickaxe
     };
 
     private Rules() {}

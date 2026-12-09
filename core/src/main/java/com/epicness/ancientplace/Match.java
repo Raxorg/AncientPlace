@@ -47,7 +47,7 @@ class Match {
         opponents = new Opponent[withAI ? factions.length - 1 : 0];
         int nextOpponent = 0;
         for (Side side : Side.ALL) {
-            Faction faction = new Faction(side, combat.marching, side == selectedSide ? bag : Faction.preset());
+            Faction faction = new Faction(side, combat, side == selectedSide ? bag : Faction.preset());
             factions[side.ordinal()] = faction;
             if (withAI && side != selectedSide) opponents[nextOpponent++] = new Opponent(faction);
         }
@@ -97,7 +97,10 @@ class Match {
         applyDamage();
         combat.resolveFalls(this);
         for (Faction f : factions) {
-            if (f.alive()) f.produce();
+            if (f.alive()) {
+                f.mine.step();
+                f.produce();
+            }
         }
         boolean newChests = ticks % (CHEST_CYCLES * CYCLE) == 0 && refillChests();
         for (int i = chests.size() - 1; i >= 0; i--) {
@@ -148,6 +151,7 @@ class Match {
                 faction.clearPlacement();
                 faction.purchased = null;
                 faction.route = null;
+                faction.mine.clear();
                 faction.home.clear();
             }
         }
