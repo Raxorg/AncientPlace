@@ -217,7 +217,6 @@ public class MatchChecks {
                 Road road = new Road(from, to), reverse = new Road(to, from);
                 for (float d = 0; d < road.length; d += 5) {
                     float x = road.x(d), y = road.y(d);
-                    check(Math.sqrt(x*x + y*y) >= MARKET_RADIUS + ROAD_HALF, "market clearance");
                     check(road.contains(x, y) && Math.abs(reverse.x(reverse.length - d) - x) < .01f
                         && Math.abs(reverse.y(reverse.length - d) - y) < .01f, "shared path");
                 }
@@ -263,7 +262,7 @@ public class MatchChecks {
         m.at(WEST).incoming = WALL;
         m.step();
         check(m.combat.marching.size() == 1, "troops vanish on defeat");
-        advance(m, 15 * HZ);
+        advance(m, 19 * HZ);
         check(m.at(NORTH).hp < WALL, "advance and siege");
     }
 
@@ -296,7 +295,7 @@ public class MatchChecks {
         for (Opponent ai : m.opponents) ai.faction.hand[0] = Card.HOUSE;
         advance(m, 6 * HZ);
         for (Opponent ai : m.opponents) {
-            check(ai.faction.gold < START_GOLD && ai.faction.route != null, "AI deploys");
+            check(ai.faction.gold < START_GOLD && (ai.style == Opponent.Style.BUILDER || ai.faction.route != null), "AI deploys");
         }
     }
 

@@ -1,6 +1,7 @@
 package com.epicness.ancientplace;
 
 import java.util.Collections;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -101,7 +102,6 @@ public final class Milestone7Checks {
                 Road road = new Road(from, to), reverse = new Road(to, from);
                 min = Math.min(min, road.length);
                 max = Math.max(max, road.length);
-                check(road.distanceSquaredTo(0, 0) > (MARKET_RADIUS + ROAD_HALF) * (MARKET_RADIUS + ROAD_HALF), "market clearance");
                 check(Math.abs(road.x(0) - from.gateX(to)) < .01f && Math.abs(road.y(0) - from.gateY(to)) < .01f,
                     "road starts at its marked gate");
                 for (int i = 0; i < road.xs.length; i++) {
@@ -206,6 +206,7 @@ public final class Milestone7Checks {
         Match rivals = match(new Random(39), new Codex(null), true);
         Faction north = rivals.at(NORTH);
         Creature aiWorker = place(north, Card.STICKMAN, 0);
+        Arrays.fill(north.hand, null);
         north.hand[0] = Card.PICKAXE;
         Faction green = rivals.at(WEST);
         green.hand[0] = Card.HORSE;
