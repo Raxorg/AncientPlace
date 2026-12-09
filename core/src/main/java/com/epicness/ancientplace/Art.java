@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
@@ -136,6 +137,12 @@ class Art implements Disposable {
 
     void heading(String text, float x, float y, Color color, float scale) {
         text(bold, text, x, y, color, scale * .31f);
+    }
+
+    void paragraph(String copy, float x, float y, float width, Color color, float scale) {
+        regular.getData().setScale(scale * .54f);
+        layout.setText(regular, copy, tint(color), width, Align.center, true);
+        regular.draw(batch, layout, x - width / 2, y + layout.height / 2);
     }
 
     private void text(BitmapFont font, String text, float x, float y, Color color, float scale) {

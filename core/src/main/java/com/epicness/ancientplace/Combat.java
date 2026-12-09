@@ -11,9 +11,7 @@ class Combat {
     private int dragonSpawns;
 
     Creature spawn(Faction owner, Card card, float x, float y) {
-        Creature unit = new Creature(owner, card, x, y);
-        unit.goofy = card == Card.DRAGON && ++dragonSpawns % 3 == 0;
-        return unit;
+        return new Creature(owner, card, x, y, card == Card.DRAGON && ++dragonSpawns % 3 == 0);
     }
 
     void step(Match match) {

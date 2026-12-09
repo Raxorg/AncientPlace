@@ -13,7 +13,8 @@ class Creature {
     private float entryX, entryY, crossingLength;
     Creature target;
     Card equipment;
-    boolean engaged, goofy, facingLeft;
+    final boolean goofy;
+    boolean engaged, facingLeft;
     int frustration;
 
     boolean canFight() {
@@ -96,8 +97,13 @@ class Creature {
     }
 
     Creature(Faction owner, Card type, float x, float y) {
+        this(owner, type, x, y, false);
+    }
+
+    Creature(Faction owner, Card type, float x, float y, boolean goofy) {
         this.owner = owner;
         this.type = type;
+        this.goofy = goofy;
         hp = type.health;
         Side base = owner.side;
         facingLeft = base.forwardX < 0;

@@ -41,7 +41,7 @@ final class GameAudio implements Match.Events, Disposable {
         CONFIRM("confirm", .82f, .90f), PLACE("place", .27f, .85f), EQUIP("equip", .70f, .9f),
         ROAD("road", .28f, .77f), HOLD("hold", .31f, .82f), NO_GOLD("gold", .35f, .82f), SLOT_FULL("full", .29f, .82f),
         PURCHASE("purchase", .49f, .94f), SLOT("slot", .43f, .9f), RESET("reset", .64f, .95f),
-        WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f),
+        WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f), DISCOVERY("discovery", 1.21f, 1),
         BIRD("bird", .36f, .22f, 93), FROG("frog", .48f, .24f, 57), FISH("fish", .44f, .24f, 66),
         GOLEM("golem", .68f, .28f, 51), CANNON("cannon", 1.20f, .40f, 0);
 
@@ -75,11 +75,11 @@ final class GameAudio implements Match.Events, Disposable {
     private final List<Voice> voices = new ArrayList<>();
     private final int[] volume = new int[Channel.values().length];
     private final boolean[] mute = new boolean[Channel.values().length];
-    private Music music, outgoing;
+    private Music music, outgoing, codexMusic;
     private Theme requested, current;
     private float fade, outgoingLevel;
     private float listenerX, listenerY, hearingRange = 650;
-    private boolean unlocked = !browser, paused;
+    private boolean unlocked = !browser, paused, interlude;
 
     GameAudio() {
         for (Channel channel : Channel.values()) {
@@ -123,8 +123,8 @@ final class GameAudio implements Match.Events, Disposable {
         float musicGain = gain(Channel.MUSIC);
         if (music != null) music.setVolume(musicGain * fade);
         if (outgoing != null) outgoing.setVolume(musicGain * outgoingLevel * (1 - fade));
-        float effectsGain = gain(Channel.EFFECTS);
-        for (Voice voice : voices) voice.sound.setVolume(voice.id, effectsGain * voice.gain);
+        if (codexMusic != null) codexMusic.setVolume(musicGain);
+        for (Voice voice : voices) voice.sound.setVolume(voice.id, cueGain(voice.cue) * voice.gain);
     }
 
     boolean needsGesture() {
@@ -135,13 +135,46 @@ final class GameAudio implements Match.Events, Disposable {
     void gesture() {
         if (!browser || paused) return;
         unlocked = true;
+        if (interlude) {
+            if (codexMusic != null && !codexMusic.isPlaying()) codexMusic.play();
+            return;
+        }
         if (requested != current) startTrack();
         else if (music != null && !music.isPlaying()) music.play();
     }
 
     void theme(Theme theme) {
         requested = theme;
-        if (unlocked && !paused && requested != current) startTrack();
+        if (unlocked && !paused && !interlude && requested != current) startTrack();
+    }
+
+    void beginInterlude() {
+        interlude = true;
+        if (music != null) music.pause();
+        if (outgoing != null) {
+            outgoing.dispose();
+            outgoing = null;
+        }
+        for (int i = voices.size() - 1; i >= 0; i--) stopVoice(i);
+    }
+
+    void browseCodex() {
+        beginInterlude();
+        codexMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/music/lanterns-below.wav"));
+        codexMusic.setLooping(true);
+        codexMusic.setVolume(gain(Channel.MUSIC));
+        if (!paused && unlocked) codexMusic.play();
+    }
+
+    void endInterlude() {
+        if (codexMusic != null) {
+            codexMusic.dispose();
+            codexMusic = null;
+        }
+        interlude = false;
+        fade = 0;
+        applyLevels();
+        if (!paused && unlocked && music != null) music.play();
     }
 
     private void startTrack() {
@@ -163,7 +196,7 @@ final class GameAudio implements Match.Events, Disposable {
             voice.remaining -= delta;
             if (voice.remaining <= 0) voices.remove(i);
         }
-        if (music == null || fade == 1) return;
+        if (interlude || music == null || fade == 1) return;
         fade = Math.min(1, fade + delta / FADE_SECONDS);
         applyLevels();
         if (fade == 1 && outgoing != null) {
@@ -224,8 +257,8 @@ final class GameAudio implements Match.Events, Disposable {
     }
 
     private void play(Cue cue, float level, float pan, boolean positional) {
-        float mixed = gain(Channel.EFFECTS) * level;
-        if (paused || !unlocked || mixed < .005f) return;
+        float mixed = cueGain(cue) * level;
+        if (paused || !unlocked || mixed < .005f || interlude && cue != Cue.DISCOVERY) return;
         int field = 0;
         for (int i = voices.size() - 1; i >= 0; i--) {
             Voice voice = voices.get(i);
@@ -240,6 +273,10 @@ final class GameAudio implements Match.Events, Disposable {
         Sound sound = takes[takes.length == 1 ? 0 : variations.nextInt(takes.length)];
         long id = sound.play(mixed, 1, pan);
         if (id >= 0) voices.add(new Voice(cue, sound, id, level, positional));
+    }
+
+    private float cueGain(Cue cue) {
+        return gain(cue == Cue.DISCOVERY ? Channel.MUSIC : Channel.EFFECTS);
     }
 
     void quietField() {
@@ -257,13 +294,16 @@ final class GameAudio implements Match.Events, Disposable {
         paused = true;
         if (music != null) music.pause();
         if (outgoing != null) outgoing.pause();
+        if (codexMusic != null) codexMusic.pause();
         for (int i = voices.size() - 1; i >= 0; i--) stopVoice(i);
     }
 
     void resume() {
         paused = false;
         if (!unlocked) return;
-        if (requested != current) startTrack();
+        if (interlude) {
+            if (codexMusic != null) codexMusic.play();
+        } else if (requested != current) startTrack();
         else {
             if (music != null) music.play();
             if (outgoing != null) outgoing.play();
@@ -274,6 +314,7 @@ final class GameAudio implements Match.Events, Disposable {
     public void dispose() {
         if (music != null) music.dispose();
         if (outgoing != null) outgoing.dispose();
+        if (codexMusic != null) codexMusic.dispose();
         for (Sound[] bank : banks) {
             for (Sound sound : bank) sound.dispose();
         }

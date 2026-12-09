@@ -1,6 +1,9 @@
 package com.epicness.ancientplace;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
@@ -23,6 +26,8 @@ class Match {
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     final Faction player;
+    private final Codex codex;
+    private final Deque<Discovery> discoveries = new ArrayDeque<>();
     Events events = NO_EVENTS;
     int ticks;
     final boolean[] selected = new boolean[HAND];
@@ -35,15 +40,20 @@ class Match {
     }
 
     Match(Random random, boolean withAI) {
-        this(random, Side.SOUTH, Faction.preset(), withAI);
+        this(random, Side.SOUTH, Faction.preset(), withAI, new Codex(null));
     }
 
     Match(Random random, Side side, List<Card> bag) {
-        this(random, side, bag, true);
+        this(random, side, bag, new Codex(null));
     }
 
-    private Match(Random random, Side selectedSide, List<Card> bag, boolean withAI) {
+    Match(Random random, Side side, List<Card> bag, Codex codex) {
+        this(random, side, bag, true, codex);
+    }
+
+    Match(Random random, Side selectedSide, List<Card> bag, boolean withAI, Codex codex) {
         this.random = random;
+        this.codex = codex;
         opponents = new Opponent[withAI ? factions.length - 1 : 0];
         int nextOpponent = 0;
         for (Side side : Side.ALL) {
@@ -89,7 +99,7 @@ class Match {
     }
 
     void step() {
-        if (!started || finished) return;
+        if (!started || finished || discovery() != null) return;
         ticks++;
         if (ticks % CYCLE != 0) shop.resolve(this);
         for (Opponent ai : opponents) ai.step(this);
@@ -110,8 +120,13 @@ class Match {
                 events.chestAwarded(chest, chest.claimant == player);
             }
         }
+        boolean cycleBoundary = ticks % CYCLE == 0;
+        if (cycleBoundary) {
+            for (Faction faction : factions) resolveFrustration(faction.home);
+            resolveFrustration(combat.marching);
+        }
         checkResult();
-        if (!finished && ticks % CYCLE == 0) {
+        if (!finished && cycleBoundary) {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;
                 faction.collectIncome();
@@ -121,6 +136,26 @@ class Match {
             shop.refresh(random);
             for (Opponent ai : opponents) ai.plan(this);
             events.marketReset(newChests);
+        }
+    }
+
+    Discovery discovery() {
+        return discoveries.peekFirst();
+    }
+
+    void dismissDiscovery() {
+        discoveries.pollFirst();
+    }
+
+    private void resolveFrustration(List<Creature> units) {
+        for (Iterator<Creature> iterator = units.iterator(); iterator.hasNext(); ) {
+            Creature unit = iterator.next();
+            Pairing pairing = Pairing.of(unit);
+            if (pairing == null) continue;
+            int chance = FRUSTRATION_CHANCE[Math.min(unit.frustration++, FRUSTRATION_CHANCE.length - 1)];
+            if (random.nextInt(100) >= chance) continue;
+            if (unit.owner == player && codex.unlock(pairing)) discoveries.addLast(new Discovery(pairing, unit, ticks));
+            iterator.remove();
         }
     }
 

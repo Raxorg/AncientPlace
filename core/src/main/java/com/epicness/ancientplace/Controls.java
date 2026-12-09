@@ -7,9 +7,11 @@ import static com.epicness.ancientplace.Art.*;
 
 /** The same controls and audio settings are available in setup and during the match. */
 final class Controls {
+    enum Action { NONE, CODEX, RESUME }
     private static final Color SHADE = new Color(0, 0, 0, .76f);
     private static final int HELP_X = 1233, HELP_Y = 39, HELP_W = 54, HELP_H = 46;
     private static final int RESUME_Y = 130;
+    private static final int CODEX_X = 527, RESUME_X = 753;
     private static final int BAR_X = 646, BAR_W = 274, MUTE_X = 897;
     private final Art art;
     private final GameAudio audio;
@@ -28,8 +30,7 @@ final class Controls {
         art.heading("?", HELP_X, HELP_Y, PAPER, 1.6f);
     }
 
-    /** Returns true when the modal's Resume button was selected. */
-    boolean click(float x, float y) {
+    Action click(float x, float y) {
         for (GameAudio.Channel channel : GameAudio.Channel.values()) {
             int row = row(channel);
             if (inside(x, y, BAR_X, row, BAR_W, 34)) {
@@ -39,10 +40,11 @@ final class Controls {
                 audio.toggleMute(channel);
             }
         }
-        return inside(x, y, 640, RESUME_Y, 232, 44);
+        if (inside(x, y, CODEX_X, RESUME_Y, 200, 46)) return Action.CODEX;
+        return inside(x, y, RESUME_X, RESUME_Y, 200, 46) ? Action.RESUME : Action.NONE;
     }
 
-    void draw() {
+    void draw(CodexView codex) {
         art.shapes.filledRectangle(0, 0, 1280, 720, SHADE);
         art.panel(640, 358, 744, 558, GOLD);
         art.heading("CONTROLS", 640, 591, GOLD, 2);
@@ -55,8 +57,9 @@ final class Controls {
         control("Pause", "? or Esc", 335);
         art.heading("AUDIO", 640, 284, GOLD, 1.25f);
         for (GameAudio.Channel channel : GameAudio.Channel.values()) drawChannel(channel);
-        art.panel(640, RESUME_Y, 232, 44, GOLD);
-        art.heading("RESUME", 640, RESUME_Y, PAPER, 1.3f);
+        codex.drawButton(CODEX_X, RESUME_Y, 200);
+        art.panel(RESUME_X, RESUME_Y, 200, 46, GOLD);
+        art.heading("RESUME", RESUME_X, RESUME_Y, PAPER, 1.3f);
     }
 
     private void control(String action, String input, int y) {
