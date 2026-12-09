@@ -8,10 +8,10 @@ final class Mine {
     private boolean working;
 
     Mine(Side side) {
-        x = side.x - side.forwardY * 335 + side.forwardX * 145;
-        y = side.y + side.forwardX * 335 + side.forwardY * 145;
-        workX = side.x + (x - side.x) * .88f;
-        workY = side.y + (y - side.y) * .88f;
+        x = side.x - side.forwardY * 255 - side.forwardX * 175;
+        y = side.y + side.forwardX * 255 - side.forwardY * 175;
+        workX = side.x + (x - side.x) * .84f;
+        workY = side.y + (y - side.y) * .84f;
     }
 
     boolean active() {
@@ -31,24 +31,14 @@ final class Mine {
         assign(null);
     }
 
-    void step() {
+    void step(Spacing spacing) {
         if (worker == null) return;
         if (worker.hp <= 0 || !worker.owner.alive()) {
             clear();
             return;
         }
         if (working) return;
-        float dx = workX - worker.x, dy = workY - worker.y;
-        float distance = (float)Math.sqrt(dx * dx + dy * dy);
-        float step = (float)worker.type.speed / Rules.HZ;
-        if (distance <= step) {
-            worker.x = workX;
-            worker.y = workY;
-            working = true;
-        } else {
-            worker.x += dx * step / distance;
-            worker.y += dy * step / distance;
-        }
+        working = worker.walkTo(workX, workY, spacing, null);
         worker.facingLeft = x < worker.x;
     }
 }

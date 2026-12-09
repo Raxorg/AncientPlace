@@ -15,6 +15,8 @@ class Match {
         default void chestAwarded(Chest chest, boolean player) {}
         default void creatureMoved(Creature unit, int tick) {}
         default void cannonShot(Creature unit) {}
+        default void creatureHit(Creature unit) {}
+        default void creatureKilled(Creature unit) {}
     }
 
     private static final Events NO_EVENTS = new Events() {};
@@ -29,6 +31,7 @@ class Match {
     private final Codex codex;
     private final Deque<Discovery> discoveries = new ArrayDeque<>();
     Events events = NO_EVENTS;
+    Runnable onComplete = () -> {};
     int ticks;
     final boolean[] selected = new boolean[HAND];
     int replacements;
@@ -61,6 +64,14 @@ class Match {
             factions[side.ordinal()] = faction;
         }
         Opponent.Style[] styles = Opponent.Style.values();
+        if (withAI) {
+            for (int i = styles.length - 1; i > 0; i--) {
+                int other = random.nextInt(i + 1);
+                Opponent.Style style = styles[i];
+                styles[i] = styles[other];
+                styles[other] = style;
+            }
+        }
         for (int i = 0; i < opponents.length; i++) {
             Side side = Side.ALL[(selectedSide.ordinal() + i + 1) % factions.length];
             opponents[i] = new Opponent(at(side), styles[i]);
@@ -112,7 +123,6 @@ class Match {
         combat.resolveFalls(this);
         for (Faction f : factions) {
             if (f.alive()) {
-                f.mine.step();
                 f.produce();
             }
         }
@@ -159,6 +169,7 @@ class Match {
             int chance = FRUSTRATION_CHANCE[Math.min(unit.frustration++, FRUSTRATION_CHANCE.length - 1)];
             if (random.nextInt(100) >= chance) continue;
             if (unit.owner == player && codex.unlock(pairing)) discoveries.addLast(new Discovery(pairing, unit, ticks));
+            combat.removeFootprint(unit);
             iterator.remove();
         }
     }
@@ -191,7 +202,9 @@ class Match {
                 faction.purchased = null;
                 faction.route = null;
                 faction.mine.clear();
+                for (Creature unit : faction.home) combat.removeFootprint(unit);
                 faction.home.clear();
+                faction.waiting.clear();
             }
         }
     }
@@ -213,6 +226,7 @@ class Match {
         if (survivors <= 1 || ticks == LIMIT) {
             finished = true;
             winner = leader;
+            onComplete.run();
         }
     }
 }

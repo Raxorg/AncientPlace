@@ -9,23 +9,52 @@ class Combat {
     final List<Creature> marching = new ArrayList<>();
     final List<TowerShot> towerShots = new ArrayList<>();
     private final List<Creature> fighters = new ArrayList<>();
+    private final Spacing spacing = new Spacing();
     private int dragonSpawns;
 
     Creature spawn(Faction owner, Card card, float x, float y) {
         return new Creature(owner, card, x, y, card == Card.DRAGON && ++dragonSpawns % 3 == 0);
     }
 
+    void enter(Creature unit, Road lane) {
+        if (lane != null) unit.marchToGate(lane);
+        if (!unit.owner.waiting.isEmpty() || !admit(unit)) unit.owner.waiting.add(unit);
+    }
+
+    private boolean admit(Creature unit) {
+        if (!spacing.spawn(unit)) return false;
+        spacing.add(unit);
+        if (unit.road == null) unit.owner.home.add(unit);
+        else {
+            unit.marchToGate(unit.road);
+            marching.add(unit);
+        }
+        return true;
+    }
+
+    void removeFootprint(Creature unit) {
+        spacing.remove(unit);
+    }
+
     void step(Match match) {
         towerShots.removeIf(shot -> match.ticks - shot.tick >= TOWER_FLIGHT);
+        spacing.rebuild(match.factions, marching);
         fighters.clear();
         for (Faction f : match.factions) {
+            if (!f.alive()) continue;
+            for (int i = 0; i < f.waiting.size();) {
+                if (admit(f.waiting.get(i))) f.waiting.remove(i);
+                else i++;
+            }
             if (f.departure > 0) f.departure--;
-            if (f.route != null && f.departure == 0 && (f.opponent == null || match.at(f.route.to).alive())) dispatch(f);
+            if (f.route != null && f.departure == 0
+                && (f.opponent == null || match.at(f.route.to).alive())) dispatch(f);
             fighters.addAll(f.home);
         }
         fighters.addAll(marching);
         // Acquire from one snapshot, so movement and lethal hits never give first-mover immunity.
         for (Creature unit : fighters) {
+            unit.beginTick();
             unit.target = unit.hp > 0 && unit.canFight() ? closest(unit) : null;
             unit.engaged = unit.target != null && unit.distanceSquared(unit.target.x, unit.target.y) <= REACH * REACH;
             if (unit.target != null) {
@@ -37,31 +66,34 @@ class Combat {
         for (Creature unit : fighters) {
             if (unit.target == null && unit.offRoad && unit.rejoinRoad == null) chooseRejoin(unit, match);
             if (unit.cooldown > 0) unit.cooldown--;
-            float x = unit.x, y = unit.y;
             if (unit.engaged) {
-                if (unit.cooldown == 0 && unit.hit() && unit.type == Card.CANNON) match.events.cannonShot(unit);
+                if (unit.cooldown == 0 && unit.hit(match.events) && unit.type == Card.CANNON) match.events.cannonShot(unit);
+            } else if (unit.hp <= 0) {
+                continue;
             } else if (unit.target != null) {
-                unit.pursue();
+                unit.pursue(spacing);
             } else if (unit.rejoinRoad != null) {
-                unit.rejoin();
+                unit.rejoin(spacing);
             } else if (unit.road != null && !unit.offRoad) {
-                if (unit.advance(match.at(unit.road.to)) && unit.type == Card.CANNON) match.events.cannonShot(unit);
+                if (unit.advance(match.at(unit.road.to), spacing) && unit.type == Card.CANNON) match.events.cannonShot(unit);
             } else if (unit.road == null && unit.canFight()) {
-                unit.returnToPost();
+                unit.returnToPost(spacing);
             }
-            if (unit.road != null && (unit.x != x || unit.y != y)) match.events.creatureMoved(unit, match.ticks);
+            if (unit.road != null && unit.moved > 0) match.events.creatureMoved(unit, match.ticks);
         }
         for (Faction f : match.factions) {
-            if (f.alive()) fireTowers(f, match.ticks);
+            if (f.alive()) fireTowers(f, match);
             for (int i = f.home.size() - 1; i >= 0; i--) {
-                if (f.home.get(i).hp <= 0) f.home.remove(i);
+                if (f.home.get(i).hp <= 0) spacing.remove(f.home.remove(i));
             }
             if (f.opponent != null) f.opponent.clearCasualties();
+            if (f.alive()) f.mine.step(spacing);
         }
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);
-            if (unit.hp <= 0) marching.remove(i);
+            if (unit.hp <= 0) spacing.remove(marching.remove(i));
         }
+        for (Creature unit : fighters) unit.finishTick();
     }
 
     private void chooseRejoin(Creature unit, Match match) {
@@ -92,8 +124,8 @@ class Combat {
         for (int i = 0; i < faction.home.size(); i++) {
             Creature unit = faction.home.get(i);
             if (unit.hp <= 0 || !unit.canFight() || faction.opponent != null && !faction.opponent.canDispatch(unit)) continue;
+            if (!spacing.depart(unit, faction.route)) return;
             faction.home.remove(i);
-            unit.leave(faction.route);
             marching.add(unit);
             faction.departure = DISPATCH;
             if (faction.opponent != null) faction.opponent.departed(unit);
@@ -101,7 +133,7 @@ class Combat {
         }
     }
 
-    private void fireTowers(Faction faction, int tick) {
+    private void fireTowers(Faction faction, Match match) {
         for (Site site : faction.sites) {
             if (site.type != Card.TOWER) continue;
             if (site.cooldown > 0 && --site.cooldown > 0) continue;
@@ -115,8 +147,8 @@ class Combat {
                 target = unit;
             }
             if (target != null) {
-                towerShots.add(new TowerShot(site, target, faction.side, tick));
-                target.takeDamage(faction, TOWER_DAMAGE);
+                towerShots.add(new TowerShot(site, target, faction.side, match.ticks));
+                target.takeDamage(faction, TOWER_DAMAGE, site.x, site.y, match.events);
                 site.cooldown = TOWER_INTERVAL;
             }
         }
@@ -126,7 +158,7 @@ class Combat {
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);
             if (!unit.owner.alive()) {
-                marching.remove(i);
+                spacing.remove(marching.remove(i));
                 continue;
             }
             Side destination = unit.road.to;

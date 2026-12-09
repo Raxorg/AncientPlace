@@ -197,7 +197,7 @@ public class MatchChecks {
 
     private static Creature march(Match m, Card card, Side from, Side to, float fraction) {
         Creature c = new Creature(m.at(from), card, from.x, from.y);
-        c.leave(new Road(from, to));
+        c.enter(new Road(from, to));
         c.distance = c.road.length * fraction;
         c.x = c.road.x(c.distance);
         c.y = c.road.y(c.distance);
@@ -245,7 +245,10 @@ public class MatchChecks {
                     Match m = new Match(new Random(1), false);
                     startWithoutRecruits(m);
                     march(m, a, SOUTH, NORTH, .46f);
-                    for (int i = 0; i < count; i++) march(m, b, NORTH, SOUTH, .46f);
+                    for (int i = 0; i < count; i++) {
+                        Creature opponent = march(m, b, NORTH, SOUTH, .46f);
+                        opponent.x += i * (2 * FOOTPRINT + 1);
+                    }
                     advance(m, 7 * HZ);
                     check(m.at(count == 1 ? SOUTH : NORTH).kills == 1, "counter and pair " + a);
                 }
@@ -253,10 +256,8 @@ public class MatchChecks {
         }
         Match m = new Match(new Random(2), false);
         startWithoutRecruits(m);
-        Creature bird = march(m, Card.BIRD, SOUTH, NORTH, 0);
-        Creature fish = march(m, Card.FISH, WEST, EAST, 0);
-        while (bird.y < fish.road.y(fish.road.length / 2)) bird.advance(m.at(NORTH));
-        while (fish.x < bird.x) fish.advance(m.at(EAST));
+        Creature bird = march(m, Card.BIRD, SOUTH, NORTH, .49f);
+        Creature fish = march(m, Card.FISH, WEST, EAST, .49f);
         m.step();
         check(bird.target == fish && fish.target == bird, "crossing interception");
         m.at(WEST).incoming = WALL;

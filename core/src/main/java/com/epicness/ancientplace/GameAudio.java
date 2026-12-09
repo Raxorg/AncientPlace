@@ -43,7 +43,8 @@ final class GameAudio implements Match.Events, Disposable {
         PURCHASE("purchase", .49f, .94f), SLOT("slot", .43f, .9f), RESET("reset", .64f, .95f),
         WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f), DISCOVERY("discovery", 1.21f, 1),
         BIRD("bird", .36f, .22f, 93), FROG("frog", .48f, .24f, 57), FISH("fish", .44f, .24f, 66),
-        GOLEM("golem", .68f, .28f, 51), CANNON("cannon", 1.20f, .40f, 0);
+        GOLEM("golem", .68f, .28f, 51), CANNON("cannon", 1.20f, .40f, 0),
+        IMPACT("impact", .14f, .18f), DEATH("combat-death", .28f, .22f);
 
         final String file;
         final float seconds, gain;
@@ -63,6 +64,14 @@ final class GameAudio implements Match.Events, Disposable {
             this.gain = gain;
             this.takes = takes;
             this.repeatTicks = repeatTicks;
+        }
+
+        boolean combatDetail() {
+            return this == IMPACT || this == DEATH;
+        }
+
+        boolean background() {
+            return repeatTicks > 0 || combatDetail();
         }
     }
 
@@ -250,6 +259,16 @@ final class GameAudio implements Match.Events, Disposable {
         positional(Cue.CANNON, unit.x, unit.y, Cue.CANNON.gain);
     }
 
+    @Override
+    public void creatureHit(Creature unit) {
+        if (unit.hp > 0) positional(Cue.IMPACT, unit.x, unit.y, Cue.IMPACT.gain);
+    }
+
+    @Override
+    public void creatureKilled(Creature unit) {
+        positional(Cue.DEATH, unit.x, unit.y, Cue.DEATH.gain);
+    }
+
     private void positional(Cue cue, float x, float y, float level) {
         float dx = x - listenerX, dy = y - listenerY;
         float near = 1 - (float)Math.sqrt(dx * dx + dy * dy) / hearingRange;
@@ -259,16 +278,35 @@ final class GameAudio implements Match.Events, Disposable {
     private void play(Cue cue, float level, float pan, boolean positional) {
         float mixed = cueGain(cue) * level;
         if (paused || !unlocked || mixed < .005f || interlude && cue != Cue.DISCOVERY) return;
-        int field = 0;
+        int field = 0, quietest = -1;
+        float quietestLevel = Float.MAX_VALUE;
         for (int i = voices.size() - 1; i >= 0; i--) {
             Voice voice = voices.get(i);
-            if (voice.positional) field++;
+            if (voice.positional) {
+                if (cue.combatDetail() && voice.cue.combatDetail()) {
+                    if (cue == Cue.DEATH && voice.cue == Cue.IMPACT) {
+                        stopVoice(i);
+                        quietest = -1;
+                        quietestLevel = Float.MAX_VALUE;
+                        continue;
+                    }
+                    return;
+                }
+                field++;
+                if (voice.cue.background() && voice.gain < quietestLevel) {
+                    quietest = i;
+                    quietestLevel = voice.gain;
+                }
+            }
             // A repeated click or simultaneous local award occupies just one foreground voice.
             else if (!positional && voice.cue == cue) stopVoice(i);
         }
         // Leave one voice available for a shot, purchase, or capture while troops are moving.
-        int limit = cue.repeatTicks > 0 ? FIELD_VOICES - 1 : FIELD_VOICES;
-        if (positional && field >= limit) return;
+        int limit = cue.background() ? FIELD_VOICES - 1 : FIELD_VOICES;
+        if (positional && field >= limit) {
+            if (cue.background() || quietest < 0) return;
+            stopVoice(quietest);
+        }
         Sound[] takes = banks[cue.ordinal()];
         Sound sound = takes[takes.length == 1 ? 0 : variations.nextInt(takes.length)];
         long id = sound.play(mixed, 1, pan);

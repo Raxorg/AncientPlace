@@ -12,6 +12,7 @@ class Faction {
     final List<Card> bag = new ArrayList<>();
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
+    final List<Creature> waiting = new ArrayList<>();
     private final Combat combat;
     final Mine mine;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
@@ -74,7 +75,7 @@ class Faction {
     }
 
     int population() {
-        int count = home.size();
+        int count = home.size() + waiting.size();
         for (Creature unit : combat.marching) {
             if (unit.owner == this) count++;
         }
@@ -135,7 +136,7 @@ class Faction {
         if (held == null) return false;
         if (held.tool()) return equip(toolTarget(held, x, y));
         if (held.building()) build(x, y);
-        else home.add(combat.spawn(this, held, x, y));
+        else combat.enter(combat.spawn(this, held, x, y), null);
         finishPlacement();
         return true;
     }
@@ -264,9 +265,7 @@ class Faction {
     }
 
     private void send(Card card, float x, float y, Road lane) {
-        Creature unit = combat.spawn(this, card, x, y);
-        unit.marchToGate(lane);
-        combat.marching.add(unit);
+        combat.enter(combat.spawn(this, card, x, y), lane);
     }
 
     boolean alive() {

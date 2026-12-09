@@ -25,7 +25,21 @@ public class AncientPlaceGame extends Game {
                 discoveries.putBoolean(id, true).flush();
             }
         });
-        setScreen(new BattleScreen(audio, codex));
+        Preferences colors = Gdx.app.getPreferences("ancient-war-profile");
+        HueProfile profile = new HueProfile(new HueProfile.Storage() {
+            @Override
+            public boolean unlocked() { return colors.getBoolean("hue-unlocked", false); }
+
+            @Override
+            public int hue() { return colors.getInteger("hue", HueProfile.DEFAULT); }
+
+            @Override
+            public void saveUnlock() { colors.putBoolean("hue-unlocked", true).flush(); }
+
+            @Override
+            public void saveHue(int hue) { colors.putInteger("hue", hue).flush(); }
+        });
+        setScreen(new BattleScreen(audio, codex, profile));
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.epicness.ancientplace;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
 
@@ -11,6 +12,8 @@ import static com.epicness.ancientplace.Side.*;
 
 /** Tactical and geometry fixtures without playing matches end to end. */
 final class Milestone8Checks {
+    // Pin the randomized seats for scenarios that refer to a particular map corner.
+    private static final int TACTICS_SEED = 3;
     public static void main(String[] args) {
         seatsAndGreen();
         raider();
@@ -27,7 +30,11 @@ final class Milestone8Checks {
     }
 
     private static Match match(Side human, boolean ai) {
-        Match match = new Match(new Random(39), human, Faction.preset(), ai, new Codex(null));
+        return match(human, ai, TACTICS_SEED);
+    }
+
+    private static Match match(Side human, boolean ai, int seed) {
+        Match match = new Match(new Random(seed), human, Faction.preset(), ai, new Codex(null));
         match.start();
         match.combat.marching.clear();
         for (Faction faction : match.factions) hand(faction);
@@ -57,7 +64,7 @@ final class Milestone8Checks {
 
     private static Creature march(Match match, Side owner, Card card, Road road, float along) {
         Creature unit = new Creature(match.at(owner), card, owner.x, owner.y);
-        unit.leave(road);
+        unit.enter(road);
         unit.distance = along;
         unit.x = road.x(along);
         unit.y = road.y(along);
@@ -71,32 +78,42 @@ final class Milestone8Checks {
     }
 
     private static void seatsAndGreen() {
-        Side[][] seats = {{WEST, NORTH, EAST}, {NORTH, EAST, SOUTH}, {EAST, SOUTH, WEST}, {SOUTH, WEST, NORTH}};
         for (Side human : ALL) {
-            Match match = match(human, true);
-            check(match.player.opponent == null && match.opponents.length == 3, "one human and three rivals");
-            for (int i = 0; i < 3; i++) {
-                Opponent ai = match.opponents[i];
-                check(ai.faction.side == seats[human.ordinal()][i] && ai.style.ordinal() == i, "clockwise styles from " + human);
-                ai.plan(match);
-                check(ai.faction.opponent == ai && ai.style.ordinal() == i, "planning keeps style and seat");
-            }
-            Faction green = match.at(WEST);
-            if (human == WEST) {
-                List<Card> custom = Collections.nCopies(BAG_SIZE, Card.PICKAXE);
-                Match chosen = new Match(new Random(39), WEST, custom);
-                check(chosen.player.bag.equals(custom), "human Green keeps its customized bag");
-                continue;
-            }
-            for (Card card : green.bag) check(card == Card.FROG, "AI Green starts with frogs");
-            hand(green, Card.BIRD, Card.FROG);
-            decide(match, green.opponent, AI_FIRST);
-            check(green.home.size() == 1 && green.home.get(0).type == Card.FROG, "Green prefers frogs as " + green.opponent.style);
-            if (green.opponent.style == Opponent.Style.BUILDER) {
-                hand(green, Card.FROG, Card.TREE);
-                decide(match, green.opponent, AI_FIRST + AI_INTERVAL);
-                check(green.built == 1 && green.route == null, "Green Builder still ranks investment over troops and holds");
-            }
+            EnumSet<Opponent.Style> firstSeat = EnumSet.noneOf(Opponent.Style.class);
+            EnumSet<Opponent.Style> greenStyles = EnumSet.noneOf(Opponent.Style.class);
+            for (int seed = 0; seed < 9; seed++) seatsAndGreen(human, seed, firstSeat, greenStyles);
+            check(firstSeat.size() > 1 && (human == WEST || greenStyles.size() == 3), "style varies independently of compass position");
+        }
+    }
+
+    private static void seatsAndGreen(Side human, int seed, EnumSet<Opponent.Style> firstSeat,
+                                      EnumSet<Opponent.Style> greenStyles) {
+        Match match = match(human, true, seed);
+        check(match.player.opponent == null && match.opponents.length == 3, "one human and three rivals");
+        EnumSet<Opponent.Style> assigned = EnumSet.noneOf(Opponent.Style.class);
+        firstSeat.add(match.opponents[0].style);
+        for (Opponent ai : match.opponents) {
+            Opponent.Style style = ai.style;
+            check(ai.faction.side != human && assigned.add(style), "one of each randomized style for " + human);
+            ai.plan(match);
+            check(ai.faction.opponent == ai && ai.style == style, "planning keeps style and seat");
+        }
+        Faction green = match.at(WEST);
+        if (human == WEST) {
+            List<Card> custom = Collections.nCopies(BAG_SIZE, Card.PICKAXE);
+            Match chosen = new Match(new Random(39), WEST, custom);
+            check(chosen.player.bag.equals(custom), "human Green keeps its customized bag");
+            return;
+        }
+        greenStyles.add(green.opponent.style);
+        for (Card card : green.bag) check(card == Card.FROG, "AI Green starts with frogs");
+        hand(green, Card.BIRD, Card.FROG);
+        decide(match, green.opponent, AI_FIRST);
+        check(green.home.size() == 1 && green.home.get(0).type == Card.FROG, "Green prefers frogs as " + green.opponent.style);
+        if (green.opponent.style == Opponent.Style.BUILDER) {
+            hand(green, Card.FROG, Card.TREE);
+            decide(match, green.opponent, AI_FIRST + AI_INTERVAL);
+            check(green.built == 1 && green.route == null, "Green Builder still ranks investment over troops and holds");
         }
     }
 
@@ -193,12 +210,12 @@ final class Milestone8Checks {
         decide(match, ai, CYCLE + AI_FIRST + AI_INTERVAL);
         check(build.route != null && build.route.to != fallen.side, "Builder replaces a fallen target mid-wave");
         Creature later = home(build, Card.FROG);
-        for (int i = 0; i <= 3 * DISPATCH; i++) match.combat.step(match);
+        for (int i = 0; i <= 3 * DISPATCH + HZ; i++) match.combat.step(match);
         check(build.route == null && later.road == null && build.home.contains(later), "only the released group leaves at normal cadence");
     }
 
     private static void opportunist() {
-        Match match = new Match(new Random(39), SOUTH, Faction.preset());
+        Match match = new Match(new Random(TACTICS_SEED), SOUTH, Faction.preset());
         match.at(WEST).hp = 50;
         match.start();
         match.combat.marching.clear();
@@ -269,19 +286,19 @@ final class Milestone8Checks {
         Creature fish = march(fight, WEST, Card.FISH, crossing, crossing.length / 2 + 70);
         int hp = fish.hp;
         fight.combat.step(fight);
-        check(bird.offRoad && bird.x > 0 && fish.hp == hp, "marcher pursues off centerline and cannot strike at detection range");
+        check(bird.onRoad() && bird.x > 0 && fish.hp == hp, "pursuit can use lane width and cannot strike at detection range");
         for (int i = 0; i < 35 && fish.hp == hp; i++) fight.combat.step(fight);
         check(fish.hp < hp && bird.cooldown > 0, "pursuer closes to real attack range and uses cooldown");
 
         fight.combat.marching.remove(fish);
         bird.x = 105;
-        bird.y = 20;
+        bird.y = 40;
         bird.offRoad = true;
         bird.distance = prior.length;
         check(!bird.atWall(NORTH), "stale end-of-road distance cannot siege");
         fight.combat.step(fight);
-        check(bird.road == prior && bird.rejoinRoad == crossing && bird.y > 0 && bird.y < 20, "walk to closest different lane without teleporting");
-        for (int i = 0; i < 12 && bird.offRoad; i++) fight.combat.step(fight);
+        check(bird.road == prior && bird.rejoinRoad == crossing && bird.y > 0 && bird.y < 40, "walk to closest different lane without teleporting");
+        for (int i = 0; i < 24 && bird.offRoad; i++) fight.combat.step(fight);
         check(bird.onRoad() && bird.road == crossing && Math.abs(bird.x - 105) < .01f, "rejoin sets projected progress on the new route");
         float progress = bird.distance;
         fight.combat.step(fight);
@@ -377,6 +394,9 @@ final class Milestone8Checks {
                 for (Site site : match.at(side).sites) check(squared(layout.x - site.x, layout.y - site.y) > 225 * 225, "market clears plots");
                 Mine mine = match.at(side).mine;
                 check(squared(layout.x - mine.x, layout.y - mine.y) > 230 * 230, "market clears outcrops");
+                float rear = (side.x - mine.x) * side.forwardX + (side.y - mine.y) * side.forwardY;
+                float across = (mine.x - side.x) * side.forwardY - (mine.y - side.y) * side.forwardX;
+                check(rear > 0 && rear < BASE_RADIUS && Math.abs(across) < BASE_RADIUS, "all four outcrops sit in their backyards");
             }
             for (int i = 0; i < OFFERS; i++) {
                 check(layout.offerAt(layout.offerX(i), layout.offerY(i)) == i, "offer hitbox uses rendered position");

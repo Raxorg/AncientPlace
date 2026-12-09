@@ -33,7 +33,8 @@ class BattleScreen extends ScreenAdapter {
     private final CodexView codexView = new CodexView(art);
     private final Battlefield field = new Battlefield(art);
     private final Hud overlay = new Hud(art);
-    private final Setup setup = new Setup(art);
+    private final Setup setup;
+    private final HueProfile profile;
     private final Random random = new Random();
     private final Match backdrop = new Match(new Random(39), false);
     private Match match;
@@ -52,9 +53,11 @@ class BattleScreen extends ScreenAdapter {
     private boolean controlsOpen, codexOpen, appPaused, skipDelta, consumeRelease;
     private int consumeKey = -1;
 
-    BattleScreen(GameAudio audio, Codex codex) {
+    BattleScreen(GameAudio audio, Codex codex, HueProfile profile) {
         this.audio = audio;
         this.codex = codex;
+        this.profile = profile;
+        setup = new Setup(art, profile);
         controls = new Controls(art, audio);
     }
 
@@ -256,6 +259,8 @@ class BattleScreen extends ScreenAdapter {
         if (!setup.complete()) return;
         match = new Match(random, setup.side, setup.bag, codex);
         match.events = audio;
+        match.onComplete = profile::completeMatch;
+        art.playerHue(setup.side, profile.hue());
         field.clearDeliveries();
         match.shop.purchases = this::purchased;
         pending = 0;
@@ -349,7 +354,7 @@ class BattleScreen extends ScreenAdapter {
         Side side = match.player.side;
         MarketLayout market = match.shop.layout;
         float focusX = MathUtils.lerp(side.x, market.x, .28f);
-        float focusY = MathUtils.lerp(side.y, market.y, market.y < side.y ? .60f : .28f);
+        float focusY = MathUtils.lerp(side.y, market.y, market.y < side.y ? .68f : .28f);
         camera.position.set(move * focusX, MathUtils.lerp(OPEN_Y, focusY, move), 0);
         camera.zoom = MathUtils.lerp(OVERVIEW, BASE_ZOOM, move);
     }

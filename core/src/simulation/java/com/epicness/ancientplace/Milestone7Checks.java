@@ -53,7 +53,7 @@ public final class Milestone7Checks {
 
     private static Creature march(Match match, Road road, float distance) {
         Creature unit = new Creature(match.at(road.from), Card.FROG, road.from.x, road.from.y);
-        unit.leave(road);
+        unit.enter(road);
         unit.distance = distance;
         unit.x = road.x(distance);
         unit.y = road.y(distance);
@@ -203,7 +203,8 @@ public final class Milestone7Checks {
         match.step();
         check(player.mine.available() && player.miningIncome() == 0, "death frees node");
 
-        Match rivals = match(new Random(39), new Codex(null), true);
+        // Seed 3 puts Builder in North and Raider in Green for this fixture.
+        Match rivals = match(new Random(3), new Codex(null), true);
         Faction north = rivals.at(NORTH);
         Creature aiWorker = place(north, Card.STICKMAN, 0);
         Arrays.fill(north.hand, null);

@@ -19,12 +19,16 @@ class Setup {
     private static final int COUNT_Y = 45, COUNT_OFFSET = 44, COUNT_BUTTON = 34;
     private static final int ACTION_Y = 56, ACTION_HEIGHT = 46;
     private static final int CLEAR_X = 445, PRESET_X = 640, START_X = 835, ACTION_WIDTH = 180;
+    private static final int HUE_X = 1047, HUE_Y = 626, HUE_WIDTH = 222, DEFAULT_X = 1199;
     private final Art art;
+    private final HueProfile profile;
+    private final Color swatch = new Color();
     final List<Card> bag = new ArrayList<>(BAG_SIZE);
     Side side = Side.SOUTH;
 
-    Setup(Art art) {
+    Setup(Art art, HueProfile profile) {
         this.art = art;
+        this.profile = profile;
     }
 
     boolean complete() {
@@ -32,6 +36,17 @@ class Setup {
     }
 
     boolean click(float x, float y) {
+        if (profile.unlocked()) {
+            if (hit(x, y, HUE_X, HUE_Y, HUE_WIDTH, 30)) {
+                int hue = Math.min(359, (int)((x - HUE_X + HUE_WIDTH / 2f) * 360 / HUE_WIDTH));
+                profile.select(hue);
+                return false;
+            }
+            if (hit(x, y, DEFAULT_X, HUE_Y, 66, 30)) {
+                profile.select(HueProfile.DEFAULT);
+                return false;
+            }
+        }
         for (int i = 0; i < COMPASS.length; i++) {
             if (hit(x, y, factionX(i), FACTION_Y, FACTION_WIDTH, FACTION_HEIGHT)) side = COMPASS[i];
         }
@@ -50,13 +65,15 @@ class Setup {
     }
 
     void draw() {
+        art.playerHue(side, profile.hue());
         art.shapes.filledRectangle(0, 0, 1280, 720, INK);
         art.heading(AncientPlaceGame.TITLE, 640, 644, PAPER, 3.7f);
+        drawHue();
         art.heading("CHOOSE YOUR FACTION", 640, 580, GOLD, 1.25f);
         for (int i = 0; i < COMPASS.length; i++) {
             Side faction = COMPASS[i];
             int x = factionX(i);
-            Color color = color(faction);
+            Color color = art.factionColor(faction);
             art.panel(x, FACTION_Y, FACTION_WIDTH, FACTION_HEIGHT, faction == side ? color : MUTED,
                 faction == side ? 3 : 1);
             art.icon(art.castle, x - 65, FACTION_Y, 55, color);
@@ -67,12 +84,31 @@ class Setup {
         for (int i = 0; i < CARDS.length; i++) drawCard(CARDS[i], cardX(i), cardY(i));
         button("CLEAR BAG", CLEAR_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, bag.isEmpty() ? MUTED : PAPER);
         button("BALANCED PRESET", PRESET_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, PAPER);
-        button("START  /  Enter", START_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, complete() ? color(side) : MUTED);
+        button("START  /  Enter", START_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT, complete() ? art.factionColor(side) : MUTED);
+    }
+
+    private void drawHue() {
+        if (!profile.unlocked()) {
+            art.heading("FACTION HUE", 1085, 657, MUTED, 1);
+            art.label("Complete a match to unlock", 1085, 632, PAPER, .97f);
+            return;
+        }
+        Color tint = art.factionColor(side);
+        art.heading("FACTION HUE", HUE_X, 657, tint, 1);
+        float left = HUE_X - HUE_WIDTH / 2f;
+        int segments = HUE_WIDTH / 3;
+        for (int i = 0; i < segments; i++) {
+            art.shapes.filledRectangle(left + 3 * i, HUE_Y - 9, 3, 18, art.hueColor(side, i * 360 / segments, swatch));
+        }
+        float selected = profile.hue() == HueProfile.DEFAULT ? art.defaultHue(side) : profile.hue();
+        float x = left + HUE_WIDTH * selected / 360;
+        art.shapes.filledRectangle(x - 2, HUE_Y - 14, 4, 28, PAPER);
+        button("DEFAULT", DEFAULT_X, HUE_Y, 66, 30, tint);
     }
 
     private void drawCard(Card card, int x, int y) {
         int count = Collections.frequency(bag, card);
-        Color tint = color(side);
+        Color tint = art.factionColor(side);
         art.panel(x, y, CARD_WIDTH, CARD_HEIGHT, count == 0 ? MUTED : tint, 1);
         art.heading(card.name(), x - 17, y + 51, PAPER, 1);
         art.label(card.cost + " G", x + 51, y + 51, GOLD, .9f);

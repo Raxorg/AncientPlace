@@ -18,7 +18,8 @@ class Battlefield {
     private float scale;
 
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
-        GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a"), SELECTED = Color.valueOf("463619");
+        GRASS = Color.valueOf("547f43"), STONE = Color.valueOf("45424a"), SELECTED = Color.valueOf("463619"),
+        MIDDLE_EDGE = Color.valueOf("202229"), MIDDLE_SHOULDER = Color.valueOf("1c1e25"), YARD = Color.valueOf("171a1d");
     private final Art art;
     private final ShapeDrawer shapes;
     private final Random terrain = new Random();
@@ -61,7 +62,7 @@ class Battlefield {
             float move = Interpolation.smooth.apply(progress);
             float x = MathUtils.lerp(flight.x, flight.buyer.x, move);
             float y = MathUtils.lerp(flight.y, flight.buyer.y, move);
-            Color tint = color(flight.buyer);
+            Color tint = art.factionColor(flight.buyer);
             art.opacity = 1 - progress;
             art.panel(x, y, MarketLayout.OFFER_WIDTH, MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(flight.card, x, y + 7, 48, tint);
@@ -98,8 +99,12 @@ class Battlefield {
                 shapes.filledRectangle(x - 9, y + 6, 4, 4, BORDER);
             }
         }
-        for (Road road : roads) road(road, BORDER, Rules.ROAD_HALF);
-        for (Road road : roads) road(road, PATH, Rules.ROAD_HALF - 3);
+        for (Road road : roads) {
+            boolean middle = road.from.destination(1) == road.to;
+            road(road, middle ? MIDDLE_EDGE : BORDER, Rules.ROAD_HALF);
+            if (middle) road(road, MIDDLE_SHOULDER, Rules.ROAD_HALF - 5);
+        }
+        for (Road road : roads) road(road, PATH, Rules.ROAD_HALF - (road.from.destination(1) == road.to ? 10 : 3));
         Faction player = match.player;
         Road active = player.route;
         if (hovered != null) arrows(hovered, PAPER);
@@ -107,7 +112,7 @@ class Battlefield {
             Road lane = player.lanes[preview.sector];
             road(lane, SELECTED, Rules.ROAD_HALF - 3);
             arrows(lane, GOLD);
-        } else if (active != null) arrows(active, color(player.side));
+        } else if (active != null) arrows(active, art.factionColor(player.side));
         for (Chest chest : match.chests) drawChest(chest);
         drawShop(match, uiOpacity);
         for (Faction faction : match.factions) {
@@ -134,7 +139,7 @@ class Battlefield {
         for (TowerShot shot : match.combat.towerShots) {
             float t = MathUtils.clamp((match.ticks - shot.tick) / (float)Rules.TOWER_FLIGHT, 0, 1);
             shapes.filledCircle(MathUtils.lerp(shot.x, shot.targetX, t), MathUtils.lerp(shot.y, shot.targetY, t),
-                3.5f * scale, color(shot.owner));
+                3.5f * scale, art.factionColor(shot.owner));
         }
     }
 
@@ -153,28 +158,8 @@ class Battlefield {
         }
     }
 
-    // Show a count when allies pile up at the same position.
     private void drawUnits(List<Creature> units, int ticks) {
-        for (int i = 0; i < units.size(); i++) {
-            Creature unit = units.get(i);
-            int count = 1;
-            for (int j = 0; j < units.size(); j++) {
-                Creature other = units.get(j);
-                if (other == unit || other.owner != unit.owner || other.x != unit.x || other.y != unit.y) continue;
-                if (j < i) {
-                    count = 0;
-                    break;
-                }
-                count++;
-            }
-            if (count == 0) continue;
-            drawUnit(unit, ticks);
-            if (count > 1) {
-                float x = unit.x + 13 * scale, y = unit.y + 8 * scale;
-                shapes.filledCircle(x, y, 9 * scale, color(unit.owner.side));
-                art.label("" + count, x, y, INK, .9f * scale);
-            }
-        }
+        for (Creature unit : units) if (unit.hp > 0) drawUnit(unit, ticks);
     }
 
     private void drawChest(Chest chest) {
@@ -187,7 +172,7 @@ class Battlefield {
     }
 
     private void drawProgress(Chest chest) {
-        Color tint = chest.claimant == null ? GOLD : color(chest.claimant.side);
+        Color tint = chest.claimant == null ? GOLD : art.factionColor(chest.claimant.side);
         float y = chest.y + Rules.RADIUS + 9 * scale;
         art.panel(chest.x, y, 46 * scale, 7 * scale, tint, scale);
         shapes.filledRectangle(chest.x - 22 * scale, y - 2.5f * scale,
@@ -211,7 +196,7 @@ class Battlefield {
             int y = market.offerY(i);
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
-            Color tint = buyer != null ? color(buyer.side)
+            Color tint = buyer != null ? art.factionColor(buyer.side)
                 : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? GOLD : MUTED;
             art.panel(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(card, x, y + 8, 48, tint, flip);
@@ -235,20 +220,23 @@ class Battlefield {
 
     private void drawUnit(Creature unit, int ticks) {
         float bounce = unit.lift(ticks);
-        Color tint = color(unit.owner.side);
-        float y = unit.y + bounce;
-        float size = Math.max(32, scale * 21);
-        Color body = unit.cooldown > unit.type.interval - 4 ? PAPER : tint;
+        Color tint = art.factionColor(unit.owner.side);
+        float x = unit.x + unit.recoilX(), groundY = unit.y + unit.recoilY();
+        float y = groundY + bounce;
+        float size = Rules.CREATURE_SIZE;
+        Color body = unit.recoiling() ? PAPER : tint;
         float facing = unit.facingLeft ? -1 : 1;
-        if (unit.type == Card.DRAGON) art.dragon(unit.x, unit.y, bounce, size, unit.goofy, facing, body);
-        else art.cardIcon(unit.type, unit.x, y, size, body);
+        if (unit.type == Card.DRAGON) art.dragon(x, groundY, bounce, size, unit.goofy, facing, body);
+        else if (unit.type == Card.FISH) art.fish(x, y, size, body, facing, unit.travel, unit.fishMotion);
+        else art.cardIcon(unit.type, x, y, size, body);
         if (unit.equipment != null) {
             float swing = unit.owner.mine.worker == unit && unit.owner.mine.active() ? facing * MathUtils.sin(ticks * .23f) * 57 : 0;
-            art.equippedTool(unit.equipment, unit.x, y, size, facing, swing, tint);
+            art.equippedTool(unit.equipment, x, y, size, facing, swing, tint);
         }
         if (unit.hp < unit.type.health) {
-            shapes.filledRectangle(unit.x - size / 2, y + size / 2, size, 3 * scale, INK);
-            shapes.filledRectangle(unit.x - size / 2, y + size / 2, size * unit.hp / unit.type.health, 3 * scale, tint);
+            float height = Math.min(3, scale);
+            shapes.filledRectangle(unit.x - size / 2, unit.y + size / 2 + 4, size, height, INK);
+            shapes.filledRectangle(unit.x - size / 2, unit.y + size / 2 + 4, size * unit.hp / unit.type.health, height, tint);
         }
     }
 
@@ -268,11 +256,17 @@ class Battlefield {
 
     private void base(Faction faction, Site preview, int ticks) {
         Side side = faction.side;
-        Color tint = faction.alive() ? color(side) : STONE;
+        Color tint = faction.alive() ? art.factionColor(side) : STONE;
         float start = (float)side.angle(-.5f), span = MathUtils.PI / 3;
         float stroke = 1.55f * scale;
         float dx = BASE_RADIUS * side.forwardY, dy = -BASE_RADIUS * side.forwardX;
-        shapes.line(side.x - dx, side.y - dy, side.x + dx, side.y + dy, tint, stroke);
+        float backX = side.x - side.forwardX * BASE_RADIUS, backY = side.y - side.forwardY * BASE_RADIUS;
+        shapes.filledRectangle(Math.min(side.x, backX) - Math.abs(dx), Math.min(side.y, backY) - Math.abs(dy),
+            Math.abs(side.x - backX) + 2 * Math.abs(dx), Math.abs(side.y - backY) + 2 * Math.abs(dy), YARD);
+        shapes.line(side.x - dx, side.y - dy, backX - dx, backY - dy, BORDER, stroke);
+        shapes.line(backX - dx, backY - dy, backX + dx, backY + dy, BORDER, stroke);
+        shapes.line(backX + dx, backY + dy, side.x + dx, side.y + dy, BORDER, stroke);
+        shapes.line(side.x - dx, side.y - dy, side.x + dx, side.y + dy, BORDER, stroke);
         for (int i = 0; i < 3; i++) {
             float angle = start + i * span;
             boolean highlight = preview != null && preview.sector == i;
@@ -314,7 +308,7 @@ class Battlefield {
 
     private void drawBaseFeedback(Faction faction, float cycleProgress) {
         Side side = faction.side;
-        Color tint = faction.alive() ? color(side) : STONE;
+        Color tint = faction.alive() ? art.factionColor(side) : STONE;
         if (faction.alive()) {
             Mine mine = faction.mine;
             String status = mine.active() ? "MINING  +" + Rules.MINING_INCOME : mine.worker == null ? "MINE  0/1" : "ASSIGNED  1/1";

@@ -3,7 +3,7 @@ package com.epicness.ancientplace;
 /** World coordinates of the shared market, anchored behind the human's castle. */
 final class MarketLayout {
     static final int RADIUS = 186, OFFER_WIDTH = 100, OFFER_HEIGHT = 112;
-    private static final int OFFER_OFFSET = 116, RIGHT = 510, REAR = 270;
+    private static final int OFFER_OFFSET = 116, RIGHT = 620, REAR = 270;
     final int x, y;
 
     MarketLayout(Side human) {

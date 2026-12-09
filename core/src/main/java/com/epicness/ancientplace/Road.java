@@ -3,6 +3,8 @@ package com.epicness.ancientplace;
 /** Gate-to-gate polyline shared by movement, rendering and road selection. */
 class Road {
     private static final float CORNER_APPROACH = 80, STRAIGHT_CENTER = 260;
+    private static final int ROUND_STEPS = 6;
+    private static final float[][] MIDDLE = middle();
     private static final Road[][] ROUTES = routes();
     final Side from, to;
     final float[] xs, ys, distances;
@@ -12,23 +14,12 @@ class Road {
         this.from = from;
         this.to = to;
         if (from.destination(1) == to) {
-            // Each approach has two equal legs. Add the perimeter's extra length outside the central crossing.
-            float tangent = Side.SOUTH.gateX(Side.EAST);
-            float inset = Side.SOUTH.gateY(Side.EAST) - Side.SOUTH.y;
-            float approachLength = (float)Math.sqrt(CORNER_APPROACH * CORNER_APPROACH + inset * inset);
-            float extra = Rules.BASE_RADIUS - tangent - CORNER_APPROACH + approachLength;
             boolean vertical = from.x == 0;
             int direction = vertical ? from.forwardY : from.forwardX;
-            float gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
-            float run = (gate - STRAIGHT_CENTER) / 2;
-            float leg = run + extra / 2;
-            float offset = (float)Math.sqrt(leg * leg - run * run);
-            float bend = STRAIGHT_CENTER + run;
-            float[] across = {0, offset, 0, 0, -offset, 0};
-            float[] along = {-gate, -bend, -STRAIGHT_CENTER, STRAIGHT_CENTER, bend, gate};
+            float[] across = new float[MIDDLE[0].length], along = new float[across.length];
             for (int i = 0; i < along.length; i++) {
-                along[i] *= direction;
-                across[i] *= vertical ? direction : -direction;
+                along[i] = MIDDLE[1][i] * direction;
+                across[i] = MIDDLE[0][i] * (vertical ? direction : -direction);
             }
             xs = vertical ? across : along;
             ys = vertical ? along : across;
@@ -54,6 +45,48 @@ class Road {
         return ROUTES[from.ordinal()][to.ordinal()];
     }
 
+    private static float[][] middle() {
+        float tangent = Side.SOUTH.gateX(Side.EAST);
+        float inset = Side.SOUTH.gateY(Side.EAST) - Side.SOUTH.y;
+        float target = Rules.BASE_DISTANCE - tangent - CORNER_APPROACH + length(CORNER_APPROACH, inset);
+        float[][] points = new float[2][2 * (1 + 2 * (ROUND_STEPS + 1))];
+        float low = 0, high = Rules.BASE_RADIUS;
+        for (int iteration = 0; iteration < 24; iteration++) {
+            float offset = (low + high) / 2;
+            float gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
+            float bend = (gate + STRAIGHT_CENTER) / 2;
+            points[1][0] = -gate;
+            round(points, 1, 0, -gate, offset, -bend, 0, -STRAIGHT_CENTER);
+            round(points, ROUND_STEPS + 2, offset, -bend, 0, -STRAIGHT_CENTER, 0, STRAIGHT_CENTER);
+            int half = points[0].length / 2;
+            float measured = -points[1][half - 1];
+            for (int i = 1; i < half; i++) {
+                measured += length(points[0][i] - points[0][i - 1], points[1][i] - points[1][i - 1]);
+            }
+            if (measured < target) low = offset;
+            else high = offset;
+            for (int i = 0; i < half; i++) {
+                points[0][points[0].length - 1 - i] = -points[0][i];
+                points[1][points[1].length - 1 - i] = -points[1][i];
+            }
+        }
+        return points;
+    }
+
+    private static void round(float[][] points, int index, float ax, float ay, float bx, float by, float cx, float cy) {
+        float start = 58 / length(ax - bx, ay - by), end = 58 / length(cx - bx, cy - by);
+        for (int i = 0; i <= ROUND_STEPS; i++) {
+            float t = i / (float)ROUND_STEPS;
+            float lead = (1 - t) * (1 - t) * start, tail = t * t * end;
+            points[0][index + i] = bx + lead * (ax - bx) + tail * (cx - bx);
+            points[1][index + i] = by + lead * (ay - by) + tail * (cy - by);
+        }
+    }
+
+    private static float length(float dx, float dy) {
+        return (float)Math.sqrt(dx * dx + dy * dy);
+    }
+
     private static Road[][] routes() {
         Road[][] roads = new Road[Side.ALL.length][Side.ALL.length];
         for (Side from : Side.ALL) {
@@ -72,6 +105,18 @@ class Road {
         return sample(ys, distance);
     }
 
+    float gateX(boolean end, int across) {
+        float gate = end ? length : 0;
+        float inside = end ? length - 1 : 1;
+        return x(gate) + across * (end ? y(gate) - y(inside) : y(inside) - y(gate));
+    }
+
+    float gateY(boolean end, int across) {
+        float gate = end ? length : 0;
+        float inside = end ? length - 1 : 1;
+        return y(gate) - across * (end ? x(gate) - x(inside) : x(inside) - x(gate));
+    }
+
     private float sample(float[] points, float distance) {
         for (int i = 1; i < distances.length; i++) {
             if (distance > distances[i]) continue;
@@ -83,6 +128,14 @@ class Road {
 
     boolean contains(float x, float y) {
         return distanceSquaredTo(x, y) <= Rules.ROAD_HALF * Rules.ROAD_HALF;
+    }
+
+    float steeringDistance(float along) {
+        // Look ahead on the current segment, so a marcher at lane width rounds each bend into the next segment.
+        for (int i = 1; i < distances.length; i++) {
+            if (along < distances[i] - .05f) return Math.min(distances[i], along + Rules.LANE_WIDTH);
+        }
+        return length;
     }
 
     float distanceSquaredTo(float x, float y) {

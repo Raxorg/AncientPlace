@@ -42,12 +42,10 @@ class Hud {
         Faction player = match.player;
         art.panel(110, 674, 176, 48, GOLD);
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
-        art.label(player.gold + " GOLD", 110, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
-        if (lift > 0) art.label("+" + player.lastIncome, 110, 642 - 15 * lift, GOLD, 1.1f);
-        art.label("BASE " + INCOME + "  /  WINDMILL " + player.windmillIncome() + "  /  MINING " + player.miningIncome(),
-            128, 605, GOLD, .87f);
+        art.label(player.gold + " GOLD", 92, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
+        art.label("+" + (player.alive() ? player.income() : 0), 168, 674, PAPER, 1.2f);
         disc(match.cycleFraction(), match.chestWarning());
-        Color factionColor = color(player.side);
+        Color factionColor = art.factionColor(player.side);
         art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
         art.panel(321, 674, 206, 48, housing);
@@ -102,14 +100,14 @@ class Hud {
         art.heading("PURCHASE SLOT", PURCHASE_X, 156, GOLD, 1);
         art.panel(PURCHASE_X, HAND_Y, CARD_W, CARD_H, MUTED);
         if (player.purchased == null || player.placingPurchase || transferring) return;
-        Color tint = player.canTakePurchase() ? color(player.side) : MUTED;
+        Color tint = player.canTakePurchase() ? art.factionColor(player.side) : MUTED;
         card(player.purchased, PURCHASE_X, HAND_Y, tint, true);
     }
 
     private void result(Match match) {
         art.panel(640, 360, 680, 314, GOLD);
         art.heading(match.winner == null ? "DRAW" : match.winner.side.name() + " WINS",
-            640, 476, match.winner == null ? PAPER : color(match.winner.side), 2);
+            640, 476, match.winner == null ? PAPER : art.factionColor(match.winner.side), 2);
         art.label(match.ticks == LIMIT ? "Time limit" : "Wall battle", 640, 444, MUTED, 1);
         art.label("FACTION", 388, 408, PAPER, 1);
         art.label("WALL", 510, 408, PAPER, 1);
@@ -118,7 +116,7 @@ class Hud {
         art.label("SCORE", 885, 408, PAPER, 1);
         int y = 378;
         for (Faction f : match.factions) {
-            Color tint = color(f.side);
+            Color tint = art.factionColor(f.side);
             art.label(f.side.name(), 388, y, tint, 1);
             art.label("" + f.hp, 510, y, tint, 1);
             art.label("" + f.kills, 612, y, tint, 1);

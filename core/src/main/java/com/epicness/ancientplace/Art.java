@@ -29,6 +29,10 @@ class Art implements Disposable {
     private final BitmapFont bold = font("Barlow-Bold");
     private final GlyphLayout layout = new GlyphLayout();
     private final Color faded = new Color();
+    private final Color playerTint = new Color();
+    private final float[] hsv = new float[3];
+    private Side customSide;
+    private final float[] fishQuads = new float[40];
     float opacity = 1;
     private final Texture pixel;
     private final TextureAtlas atlas = loadAtlas();
@@ -108,6 +112,25 @@ class Art implements Disposable {
         return COLORS[side.ordinal()];
     }
 
+    void playerHue(Side side, int hue) {
+        customSide = hue == HueProfile.DEFAULT ? null : side;
+        if (customSide != null) hueColor(side, hue, playerTint);
+    }
+
+    Color factionColor(Side side) {
+        return side == customSide ? playerTint : color(side);
+    }
+
+    Color hueColor(Side side, int hue, Color out) {
+        color(side).toHsv(hsv);
+        out.a = 1;
+        return out.fromHsv(hue, hsv[1], hsv[2]);
+    }
+
+    float defaultHue(Side side) {
+        return color(side).toHsv(hsv)[0];
+    }
+
     Color tint(Color color) {
         return opacity == 1 ? color : faded.set(color.r, color.g, color.b, color.a * opacity);
     }
@@ -121,14 +144,51 @@ class Art implements Disposable {
     }
 
     private void icon(Sprite sprite, float x, float y, float width, Color color, float flip, float rotation) {
-        sprite.setColor(color.r * opacity, color.g * opacity, color.b * opacity, color.a * opacity);
-        sprite.setScale(width * flip / sprite.getWidth(), width / sprite.getWidth());
-        sprite.setCenter(x, y);
-        sprite.setRotation(rotation);
+        pose(sprite, x, y, width, color, flip, rotation);
         // The atlas has transparent black around white strokes. Avoid dimming filtered edges twice.
         batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
         sprite.draw(batch);
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    private void pose(Sprite sprite, float x, float y, float width, Color color, float flip, float rotation) {
+        sprite.setColor(color.r * opacity, color.g * opacity, color.b * opacity, color.a * opacity);
+        sprite.setScale(width * flip / sprite.getWidth(), width / sprite.getWidth());
+        sprite.setCenter(x, y);
+        sprite.setRotation(rotation);
+    }
+
+    void fish(float x, float y, float size, Color color, float flip, float travel, float motion) {
+        Sprite sprite = cards[Card.FISH.ordinal()];
+        float roll = MathUtils.sin(travel * .16f) * 24 * motion * flip;
+        pose(sprite, x, y, size, color, flip, roll);
+        if (motion < .01f) {
+            icon(sprite, x, y, size, color, flip);
+            return;
+        }
+        // Split the original fish quad at the tail root. Only the outside tail edge flicks.
+        // Interpolation preserves the UV orientation of the rotated atlas region.
+        float[] vertices = sprite.getVertices();
+        System.arraycopy(vertices, 0, fishQuads, 0, 20);
+        System.arraycopy(vertices, 0, fishQuads, 20, 20);
+        splitFish(vertices, 0, 15, 15, 20);
+        splitFish(vertices, 5, 10, 10, 25);
+        float flick = MathUtils.sin(travel * .33f) * 3 * motion;
+        fishQuads[0] -= MathUtils.sinDeg(roll) * flick;
+        fishQuads[1] += MathUtils.cosDeg(roll) * flick;
+        fishQuads[5] -= MathUtils.sinDeg(roll) * flick;
+        fishQuads[6] += MathUtils.cosDeg(roll) * flick;
+        batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        batch.draw(sprite.getTexture(), fishQuads, 0, fishQuads.length);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    private void splitFish(float[] vertices, int tail, int nose, int tailQuad, int bodyQuad) {
+        for (int component = 0; component < 5; component++) {
+            float value = component == 2 ? vertices[tail + component]
+                : MathUtils.lerp(vertices[tail + component], vertices[nose + component], .29f);
+            fishQuads[tailQuad + component] = fishQuads[bodyQuad + component] = value;
+        }
     }
 
     void label(String text, float x, float y, Color color, float scale) {

@@ -10,8 +10,13 @@ class Creature {
     int nextMovementCue;
     Road road;
     float distance;
-    private float entryX, entryY, crossingLength;
-    private final float homeX, homeY;
+    private float homeX, homeY;
+    float moved, travel, fishMotion;
+    private float budget, hopPhase;
+    private int hopTick, recoil;
+    private float recoilX, recoilY;
+    private Creature passing;
+    private int passOffset;
     boolean offRoad;
     Road rejoinRoad;
     float rejoinDistance;
@@ -27,12 +32,15 @@ class Creature {
     }
 
     float lift(int ticks) {
-        if (engaged || road == null || !offRoad && distance >= road.length) return 0;
+        if (engaged) return 0;
+        if (type == Card.FISH) return (float)Math.abs(Math.sin(travel * .16f)) * 3 * fishMotion;
+        if (moved == 0) return 0;
         if (type == Card.DRAGON) {
             int phase = ticks % 30;
             return phase > 0 && phase < 19 ? (float)Math.sin(Math.PI * phase / 19) * 9 : 0;
         }
-        return (float)Math.abs(Math.sin(ticks * .2f)) * (type == Card.FROG ? 6 : 3);
+        if (type == Card.FROG) return (float)Math.sin(Math.PI * hopPhase) * 6;
+        return (float)Math.abs(Math.sin(ticks * .2f)) * 3;
     }
 
     float distanceSquared(float px, float py) {
@@ -40,110 +48,177 @@ class Creature {
         return dx * dx + dy * dy;
     }
 
-    void leave(Road route) {
+    void enter(Road route) {
         road = route;
         offRoad = false;
         rejoinRoad = null;
+        passing = null;
         distance = 0;
-        x = road.x(0);
-        y = road.y(0);
     }
 
     boolean atWall(Side side) {
-        return road != null && road.to == side && distance >= road.length && onRoad();
+        return road != null && road.to == side && distance >= road.length - .05f && onRoad()
+            && distanceSquared(road.x(road.length), road.y(road.length)) <= LANE_WIDTH * LANE_WIDTH;
     }
 
     boolean onRoad() {
         return road != null && !offRoad && distance >= 0
-            && distanceSquared(road.x(distance), road.y(distance)) < .01f;
+            && distanceSquared(road.x(distance), road.y(distance)) <= LANE_WIDTH * LANE_WIDTH;
     }
 
     void marchToGate(Road next) {
         road = next;
         offRoad = false;
         rejoinRoad = null;
+        passing = null;
         siegeSwings = 0;
-        entryX = x;
-        entryY = y;
-        float dx = next.x(0) - x, dy = next.y(0) - y;
-        crossingLength = (float)Math.sqrt(dx * dx + dy * dy);
-        // Negative distance is inside a base, before the next road's gate.
-        distance = -crossingLength;
+        distance = -(float)Math.sqrt(distanceSquared(next.x(0), next.y(0)));
     }
 
-    void pursue() {
-        walkTo(targetX, targetY);
+    void beginTick() {
+        moved = 0;
+        budget = -1;
+        if (recoil > 0) recoil--;
+    }
+
+    void finishTick() {
+        if (type != Card.FISH) return;
+        float amount = Math.min(1, moved * HZ / type.speed);
+        fishMotion += (amount - fishMotion) * .42f;
+    }
+
+    void pursue(Spacing spacing) {
+        walkTo(targetX, targetY, spacing, null);
         if (road == null) return;
         float along = road.project(x, y);
-        offRoad = distanceSquared(road.x(along), road.y(along)) >= .01f;
-        if (!offRoad) distance = along;
+        offRoad |= distanceSquared(road.x(along), road.y(along)) > LANE_WIDTH * LANE_WIDTH;
+        if (!offRoad && (distance >= 0 || along > 0)) distance = along;
     }
 
-    void returnToPost() {
-        walkTo(homeX, homeY);
+    void returnToPost(Spacing spacing) {
+        walkTo(homeX, homeY, spacing, null);
     }
 
-    void rejoin() {
-        if (!walkTo(rejoinRoad.x(rejoinDistance), rejoinRoad.y(rejoinDistance))) return;
+    void rejoin(Spacing spacing) {
+        float joinX = rejoinRoad.x(rejoinDistance), joinY = rejoinRoad.y(rejoinDistance);
+        boolean arrived = walkTo(joinX, joinY, spacing, null);
+        float along = rejoinRoad.project(x, y);
+        if (!arrived && (spacing.free(this, joinX, joinY) || Math.abs(along - rejoinDistance) > 2 * FOOTPRINT
+            || rejoinRoad.distanceSquaredTo(x, y) > (LANE_WIDTH - FOOTPRINT) * (LANE_WIDTH - FOOTPRINT))) return;
         if (road.from != rejoinRoad.from || road.to != rejoinRoad.to) siegeSwings = 0;
         road = rejoinRoad;
-        distance = rejoinDistance;
+        distance = along;
         rejoinRoad = null;
         offRoad = false;
+        passing = null;
     }
 
-    private boolean walkTo(float px, float py) {
+    boolean walkTo(float px, float py, Spacing spacing, Road lane) {
         float dx = px - x, dy = py - y;
         float remaining = (float)Math.sqrt(dx * dx + dy * dy);
-        float step = (float)type.speed / HZ;
-        if (dx != 0) facingLeft = dx < 0;
-        if (remaining <= step) {
-            x = px;
-            y = py;
-            return true;
+        if (remaining < .01f) return true;
+        if (budget < 0) {
+            budget = (float)type.speed / HZ;
+            if (type == Card.FROG) {
+                hopPhase = (hopTick + 1f) / HOP_TICKS;
+                budget = hopTick < HOP_TICKS ? budget * HOP_CYCLE / HOP_TICKS : 0;
+                hopTick = (hopTick + 1) % HOP_CYCLE;
+            }
         }
-        x += dx * step / remaining;
-        y += dy * step / remaining;
-        return false;
+        float step = Math.min(remaining, budget);
+        float beforeX = x, beforeY = y;
+        spacing.move(this, dx * step / remaining, dy * step / remaining, lane);
+        float travelled = (float)Math.sqrt(distanceSquared(beforeX, beforeY));
+        budget -= step;
+        moved += travelled;
+        travel += travelled;
+        if (Math.abs(x - beforeX) > .01f) facingLeft = x < beforeX;
+        return distanceSquared(px, py) < .0001f;
     }
 
-    boolean hit() {
-        boolean landed = target.hp > 0;
-        target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage);
+    boolean hit(Match.Events events) {
         cooldown = type.interval;
-        return landed;
+        return target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage, x, y, events);
     }
 
-    void takeDamage(Faction attacker, int damage) {
-        if (hp > 0 && (hp -= damage) <= 0) attacker.kills++;
+    boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events) {
+        if (hp <= 0 || damage <= 0) return false;
+        hp -= damage;
+        float length = (float)Math.sqrt(distanceSquared(fromX, fromY));
+        recoilX = length == 0 ? 0 : (x - fromX) * 5 / length;
+        recoilY = length == 0 ? 0 : (y - fromY) * 5 / length;
+        recoil = RECOIL_TICKS;
+        events.creatureHit(this);
+        if (hp <= 0) {
+            attacker.kills++;
+            events.creatureKilled(this);
+        }
+        return true;
     }
 
-    boolean advance(Faction enemy) {
-        float previousX = x;
-        float step = (float)type.speed / HZ;
-        boolean hitWall = false;
+    float recoilX() { return recoilX * recoil / RECOIL_TICKS; }
+    float recoilY() { return recoilY * recoil / RECOIL_TICKS; }
+    boolean recoiling() { return recoil >= RECOIL_TICKS - 1; }
+
+    boolean advance(Faction enemy, Spacing spacing) {
         if (atWall(enemy.side) && enemy.alive()) {
             if (cooldown == 0) {
+                cooldown = type.interval;
                 if (++siegeSwings == SIEGE_SWINGS) {
                     enemy.incoming += type.siege;
                     siegeSwings = 0;
-                    hitWall = true;
+                    return true;
                 }
-                cooldown = type.interval;
             }
-        } else {
-            distance = Math.min(road.length, distance + step);
+            return false;
         }
         if (distance < 0) {
-            float t = 1 + distance / crossingLength;
-            x = entryX + (road.x(0) - entryX) * t;
-            y = entryY + (road.y(0) - entryY) * t;
-        } else {
-            x = road.x(distance);
-            y = road.y(distance);
+            float gateX = road.x(0), gateY = road.y(0);
+            int slot = distance > -LANE_WIDTH ? spacing.gateSlot(this, road, false) : 0;
+            if (slot != Integer.MIN_VALUE) {
+                gateX = road.gateX(false, slot);
+                gateY = road.gateY(false, slot);
+            }
+            if (walkTo(gateX, gateY, spacing, null) || road.project(x, y) > 0
+                && road.distanceSquaredTo(x, y) <= LANE_WIDTH * LANE_WIDTH) {
+                distance = road.project(x, y);
+            } else {
+                distance = -(float)Math.sqrt(distanceSquared(road.x(0), road.y(0)));
+            }
+            if (distance < 0) return false;
         }
-        if (x != previousX) facingLeft = x < previousX;
-        return hitWall;
+        float aim = road.steeringDistance(distance);
+        if (passing != null && (passing.hp <= 0 || distance > road.project(passing.x, passing.y) + FOOTPRINT
+            || distanceSquared(passing.x, passing.y) > 3 * LANE_WIDTH * LANE_WIDTH || road.length - distance < 2 * LANE_WIDTH)) {
+            passing = null;
+        }
+        int slot = aim == road.length ? spacing.gateSlot(this, road, true) : 0;
+        if (passing != null) {
+            float next = Math.min(road.length, aim + 1);
+            float dx = road.x(next) - road.x(aim), dy = road.y(next) - road.y(aim);
+            walkTo(road.x(aim) + passOffset * dy, road.y(aim) - passOffset * dx, spacing, road);
+        } else if (slot != 0 && slot != Integer.MIN_VALUE) {
+            walkTo(road.gateX(true, slot), road.gateY(true, slot), spacing, road);
+        } else if (walkTo(road.x(aim), road.y(aim), spacing, road) && aim < road.length && budget > 0) {
+            // Spend the remainder on the far side of a vertex.
+            float next = road.steeringDistance(aim);
+            walkTo(road.x(next), road.y(next), spacing, road);
+        }
+        distance = road.project(x, y);
+        return false;
+    }
+
+    void yieldTo(Creature blocker, float dx, float dy) {
+        if (passing != null || road.length - distance < 2 * LANE_WIDTH) return;
+        passing = blocker;
+        // Keep the chosen passing side until clear, so steering back to the center cannot pin a faster follower.
+        int clearance = LANE_WIDTH - 6;
+        passOffset = (blocker.x - x) * dy - (blocker.y - y) * dx > 0 ? -clearance : clearance;
+    }
+
+    void setSpawn(float px, float py) {
+        x = homeX = px;
+        y = homeY = py;
     }
 
     Creature(Faction owner, Card type, float x, float y) {
@@ -162,9 +237,6 @@ class Creature {
         dx -= behind * base.forwardX;
         dy -= behind * base.forwardY;
         float scale = BASE_RADIUS / Math.max(BASE_RADIUS, (float)Math.sqrt(dx * dx + dy * dy));
-        this.x = base.x + dx * scale;
-        this.y = base.y + dy * scale;
-        homeX = this.x;
-        homeY = this.y;
+        setSpawn(base.x + dx * scale, base.y + dy * scale);
     }
 }

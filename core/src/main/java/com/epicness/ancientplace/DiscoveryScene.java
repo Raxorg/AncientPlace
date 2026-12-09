@@ -46,7 +46,7 @@ final class DiscoveryScene {
         float facing = incident.facingLeft ? -1 : 1;
         float size = 42 + 42 * Math.min(1, elapsed / PAN);
         float lift = incident.lift + 19 * MathUtils.sin(animation * MathUtils.PI);
-        Color tint = color(incident.side);
+        Color tint = art.factionColor(incident.side);
         art.opacity = 1 - .38f * animation;
         if (incident.pairing.creature == Card.DRAGON) {
             art.dragon(incident.x, incident.y, lift, size, incident.goofy, facing, tint);

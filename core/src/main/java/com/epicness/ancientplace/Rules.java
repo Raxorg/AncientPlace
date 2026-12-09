@@ -23,6 +23,9 @@ final class Rules {
     static final int RADIUS = 92, CAPTURE = 12 * HZ, DECAY = 1, PAYOUT = 2;
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
     static final int DISPATCH = 12, DETECTION = 112, REACH = 32;
+    static final int FOOTPRINT = 13, CREATURE_SIZE = 26, GRID_CELL = 64;
+    static final int HOP_TICKS = 8, HOP_CYCLE = 12, RECOIL_TICKS = 5;
+    static final int LANE_WIDTH = ROAD_HALF - FOOTPRINT;
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
     static final int BUILDER_WAVE = 3, OPPORTUNIST_SWITCH = 6 * HZ, EXPOSED_DEFENDERS = 1;
     static final int COUNTER_DAMAGE = 4;
