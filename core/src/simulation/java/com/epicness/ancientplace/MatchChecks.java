@@ -38,7 +38,7 @@ public class MatchChecks {
         m.start();
         m.start();
         for (Faction f : m.factions) {
-            check(f.gold == 4 && f.population() == 4 && f.route == null, "four free opening recruits");
+            check(f.gold == START_GOLD && f.population() == 4 && f.route == null, "four free opening recruits");
             for (int i = 0; i < 4; i++) {
                 Creature recruit = m.combat.marching.get(4 * f.side.ordinal() + i);
                 int lane = i == 0 ? 2 : i == 3 ? 0 : 1;
@@ -48,11 +48,11 @@ public class MatchChecks {
         }
         m.ticks = CYCLE - 1;
         m.step();
-        for (Faction f : m.factions) check(f.gold == 8 && f.population() == 8, "shared payday and recruits");
+        for (Faction f : m.factions) check(f.gold == START_GOLD + INCOME && f.population() == 8, "shared payday and recruits");
         m.ticks = LIMIT - 1;
         m.step();
         check(m.finished && m.winner == null && m.ticks == LIMIT, "ten minute tie");
-        check(m.at(SOUTH).gold == 8 && m.at(SOUTH).population() == 8, "no 26th payday or recruit");
+        check(m.at(SOUTH).gold == START_GOLD + INCOME && m.at(SOUTH).population() == 8, "no 26th payday or recruit");
     }
 
     private static void cards() {
@@ -73,7 +73,7 @@ public class MatchChecks {
         m.toggle(1);
         check(!m.selected[1], "opening confirmed once");
         Card first = f.hand[0] = Card.FROG;
-        check(f.take(0) && f.gold == 4 - first.cost && !f.take(1), "pay once on pickup");
+        check(f.take(0) && f.gold == START_GOLD - first.cost && !f.take(1), "pay once on pickup");
         advance(m, CYCLE);
         check(f.hand[0] != null && f.held == first, "paid across reset");
         for (int i = 0; i < f.capacity(); i++) f.home.add(new Creature(f, Card.BIRD, 0, 0));
@@ -180,13 +180,13 @@ public class MatchChecks {
             Faction buyer = m.shop.buyers[1];
             north |= buyer == m.at(NORTH);
             east |= buyer == m.at(EAST);
-            int remaining = INCOME - Card.HOUSE.cost;
+            int remaining = START_GOLD - Card.HOUSE.cost;
             check(player.gold == remaining && player.purchased == Card.HOUSE && player.bag.size() == BAG_SIZE,
                 "locked on purchase");
             check(!m.shop.buy(player, 2) && m.shop.buyers[2] == null && player.gold == remaining, "slot blocks purchase");
             check(m.shop.buyers[0] == player && buyer.gold == remaining && buyer.bag.size() == BAG_SIZE + 1,
                 "winning AI pays once and places");
-            check(m.at(WEST).gold + m.at(NORTH).gold + m.at(EAST).gold == 2 * INCOME + remaining, "losers keep gold");
+            check(m.at(WEST).gold + m.at(NORTH).gold + m.at(EAST).gold == 2 * START_GOLD + remaining, "losers keep gold");
             check(player.takePurchase(), "purchased card can be placed");
             player.place(0, 0);
             check(player.purchased == null && player.gold == remaining && player.bag.size() == BAG_SIZE + 1,
@@ -296,7 +296,7 @@ public class MatchChecks {
         for (Opponent ai : m.opponents) ai.faction.hand[0] = Card.HOUSE;
         advance(m, 6 * HZ);
         for (Opponent ai : m.opponents) {
-            check(ai.faction.gold < INCOME && ai.faction.route != null, "AI deploys");
+            check(ai.faction.gold < START_GOLD && ai.faction.route != null, "AI deploys");
         }
     }
 
@@ -315,7 +315,7 @@ public class MatchChecks {
         check(!m.chestWarning() && m.chests.size() == 4, "first wave at 72 seconds");
         for (Chest site : m.chests) {
             check(site.road.from.x != site.road.to.x && site.road.from.y != site.road.to.y
-                && site.distance == site.road.length / 2, "diagonal midpoints");
+                && Math.abs(site.distance - site.road.length / 2) < .01f, "perimeter corners");
         }
         Chest held = m.chests.get(0);
         check(held.progress == 1 && held.claimant == m.at(WEST), "immediate reverse coverage");

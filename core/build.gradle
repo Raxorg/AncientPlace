@@ -33,4 +33,12 @@ tasks.register('matchChecks', JavaExec) {
   classpath = sourceSets.simulation.runtimeClasspath
   mainClass = 'com.epicness.ancientplace.MatchChecks'
 }
+
+tasks.register('milestone7Checks', JavaExec) {
+  group = 'verification'
+  dependsOn simulationClasses
+  classpath = sourceSets.simulation.runtimeClasspath + sourceSets.main.runtimeClasspath
+  mainClass = 'com.epicness.ancientplace.Milestone7Checks'
+}
 test.dependsOn matchChecks
+test.dependsOn milestone7Checks
