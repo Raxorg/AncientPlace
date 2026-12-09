@@ -133,7 +133,7 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.10</div>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Draft 0.11</div>
         <h1>Ancient War</h1>
         <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
@@ -147,7 +147,7 @@
         <ol class="cycle">
           <li style="--fill:12%"><b>Start with four</b>Take 4 gold and four random cards. Keep your hand or replace up to two cards, then start the clock.</li>
           <li style="--fill:60%"><b>Play at any time</b>Drop cards from your hand or the dedicated purchase slot. Pick a road for direct deployments or build a spawner to supply one road permanently.</li>
-          <li style="--fill:100%"><b>Refill</b>Each new cycle pays 4 gold plus earned income, replaces the four-card hand and refreshes the shared shop. The purchase slot keeps its card. Each surviving castle sends a random creature down its middle road.</li>
+          <li style="--fill:100%"><b>Refill</b>Each new cycle pays 4 gold plus earned income, replaces the four-card hand and refreshes the shared shop. The purchase slot keeps its card. Each surviving castle sends four basic creatures across its three roads.</li>
         </ol>
         <h3>Place on drop</h3>
         <p>Pay when you start dragging a creature or structure from the hand. A purchase slot card is prepaid. Both sources require room. Gray out creatures at or above housing capacity, structures when every site is full, and unaffordable hand cards. Sword payment waits for a valid drop.</p>
@@ -180,13 +180,14 @@
         <h2>Pick a side and pack the bag</h2>
         <p>Play Again returns to setup with the last faction and starting bag selected for editing.</p>
         <h3>Welcome screen</h3>
-        <p>Ancient War opens over a slowly panning battlefield with a gently pulsing <strong>“Press any button”</strong> prompt. A keyboard press, mouse click or touch opens setup. The opening input is consumed before setup accepts selections.</p>
+        <p>Ancient War opens over a slowly panning battlefield with a gently pulsing <strong>“Press any button”</strong> prompt. A keyboard press, mouse click or touch opens setup. The opening input is consumed before setup accepts selections. Browsers require input to start audio. Select <strong>Enable audio</strong> to hear the welcome loop before entering setup.</p>
         <h3>Faction choice</h3>
         <p>Choose your starting compass point and color. The AI controls the other three factions.</p>
         <p class="sample"><span style="color:var(--red)">North / Red</span> · <span style="color:var(--green)">West / Green</span> · <span style="color:var(--blue)">South / Blue</span> · <span style="color:var(--gold)">East / Yellow</span></p>
         <p>Later milestones will add five optional exclusive cards per faction and unlock custom hues after the first win. Saturation and value stay fixed. The player’s hue may match or closely resemble a rival’s.</p>
         <h3>Bag building</h3>
-        <p>The bag starts <strong>empty</strong>. Fill all <strong>25 slots</strong> with any mix of the 13 implemented cards, or load the balanced preset of 6 birds, 6 fish, 7 frogs, 2 houses and 4 trees. Setup shows each card’s sprite, cost, role and count. Any mix is legal, including 25 copies of one card. Start becomes available when the bag is full.</p>
+        <p>The bag starts <strong>empty</strong>. Fill all <strong>25 slots</strong> with any mix of the 13 implemented cards, or load the balanced preset. Setup shows each card’s sprite, cost, role and count. Any mix is legal, including 25 copies of one card. Start becomes available when the bag is full.</p>
+        <p><strong>Balanced preset.</strong> 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen, 2 swords and 1 each of horse, cannon, golem, dragon, tower and windmill. The extra houses make room for the new castle recruits.</p>
         <p>Draw four random entries from the original 25 plus purchased cards whose first placement succeeded. Each entry can appear only once per hand. To draw two frogs together, pack at least two frogs. The next draw uses the full bag again, so even the entire previous hand can recur. Playing a normal hand card leaves future odds unchanged.</p>
         <h3>Opening mulligan</h3>
         <p>Select <strong>zero, one or two cards</strong> from the opening hand and confirm once. Keep the unselected cards. Draw each replacement from a different one of the <strong>21 bag entries outside the opening hand</strong>. Another copy of the same card can appear. All 25 original entries return to the pool for the next cycle.</p>
@@ -253,11 +254,11 @@
         <p>Give every base a large <strong>semicircular building area</strong> facing the battlefield. The castle sits at the center of the full imaginary circle, halfway along the straight edge. Rotate the layout for each faction so the arc faces the market.</p>
         <p>Divide the semicircle into <strong>three clearly marked sectors</strong>, one per outgoing road. Give each sector space for multiple structures. Keep boundaries and road entrances readable after construction. While dragging a spawner, highlight the destination sector and trace its road to the rival.</p>
         <p><strong>Placement fixes the route for the lifetime of the spawner.</strong> A tree in South’s western sector sends every bird toward West. A tree in the middle sends its birds toward North. Both continue independently when the player selects East for directly played creatures. Houses add housing to the whole faction wherever they stand.</p>
-        <h3>One recruit per castle per cycle</h3>
-        <p>Every surviving base automatically produces <strong>one random creature each 24-second cycle</strong> and sends it toward the opposite castle on the middle lane. This costs no card or gold. The same rule applies to the player and all three opponents.</p>
+        <h3>Four recruits per castle per cycle</h3>
+        <p>Each surviving castle sends <strong>one creature left, two down the middle and one right</strong> when the opening hand is confirmed and again at each 24-second reset. The same rule applies to the player and all three opponents. Recruits cost no card or gold.</p>
         <div class="note"><span class="tag">Confirmed recruitment rules</span>
-          <p>Spawn the first recruit when the opening hand is confirmed, then one at each new cycle. Stop at match end. Roll independently for each castle with equal chances for a bird, fish or frog, including for Green.</p>
-          <p>Resolve ready trees first. The castle recruit enters even at full housing and counts toward population. This can delay creature card placement and tree production. Spawners and castles keep sending new troops down their assigned road even after the destination falls. Those troops choose their next road upon arrival.</p>
+          <p>Roll each creature independently with equal chances for a bird, fish or frog, including for Green. The two middle recruits can match. Recruitment stops at match end.</p>
+          <p>Resolve ready trees first. All four castle recruits enter even at full housing and count toward population. This can delay creature card placement and tree production. Spawners and castles keep sending new troops down their assigned roads after a destination falls. Those troops choose their next road upon arrival.</p>
         </div>
         <h3>Housing and production</h3>
         <dl class="rows">
@@ -280,10 +281,10 @@
         <p>Place the indestructible shop at the exact center of the map. Arrange <strong>four offers</strong> around it, one above, one below, one left and one right. Show prices directly on the map without a click or separate screen. Keep draw odds hidden.</p>
         <p>Enclose the shop and all four cards in a single circular area that creatures cannot enter. Keep the entire area blocked even when an offer sells, so paths stay clear of the shop and its cards.</p>
         <p>Stock the four offers from houses, trees, stickmen, horses, cannons, golems, dragons, towers and windmills. Repeats are allowed. Birds, fish, frogs and swords are available through bag building.</p>
-        <p>Click an offer to pay immediately and move the card to your faction’s one <strong>purchase slot</strong>, separate from the four-card hand. The human player sees the card fly from the stall into that slot. A faction can buy if it can afford the offer and its slot is empty. A full slot blocks payment and leaves the offer available.</p>
+        <p>Click an offer to pay immediately and move the card to your faction’s one <strong>purchase slot</strong>, separate from the four-card hand. The human player hears the purchase when it succeeds, then hears a separate slot cue as the card reaches the slot 0.48 seconds later. A faction can buy if it can afford the offer and its slot is empty. A full slot blocks payment and leaves the offer available.</p>
         <p>Drag the purchased card from its slot for a free first placement. Check housing and building space when the drag begins. If blocked, keep the paid card in the slot, including across cycle resets. A successful drop empties the slot and adds exactly one copy to the bag. A sword in a purchase slot follows the same rule and enters the bag after a successful equip. Future draws put the added copy in the regular hand at its usual play cost. AI factions use the same checks.</p>
         <h3>Who gets the offer?</h3>
-        <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the stall marks the offer sold in the buyer’s color until restock. For an AI purchase, a visual copy flies toward the buyer’s base and fades out. Claiming and placing the card use the normal rules while the visual finishes independently of restock.</p>
+        <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the stall marks the offer sold in the buyer’s color until restock. For an AI purchase, a quieter cue plays at the offer’s position while a visual copy flies toward the buyer’s base and fades out. Claiming and placing the card use the normal rules while the visual finishes independently of restock.</p>
         <dl class="rows">
           <div><dt>Fresh stock</dt><dd>At the start of every cycle, the shop refreshes and each AI rolls its own hidden delay of <strong>4 to 7 seconds</strong>. The human can buy immediately. Each AI can buy remaining offers once its delay expires. In the opening cycle, the delays start when the player confirms the opening hand.</dd></div>
           <div><dt>Purchase ties</dt><dd>If the human and one or more eligible AIs try to buy the same offer at the same instant, the <strong>human wins</strong>. If only AIs tie, choose one of them at random. Only the winner pays and receives the card.</dd></div>
@@ -317,13 +318,26 @@
         <p>Use a black ground so faction-colored sprite outlines carry the scene. A few tufts of grass, pebbles and subtle changes in texture can describe the land. Keep the roads wide enough for horses, cannons, golems and dragons to look at home on them.</p>
         <p>Use locally bundled Barlow Regular for interface labels and prices, and Barlow Bold for titles and headings. Cards and battlefield objects share the original atlas sprites.</p>
         <h3>Camera and controls</h3>
+        <p>The desktop game opens as a borderless window sized to the selected display and keeps the same fitted viewport. The bottom-right <strong>?</strong> opens the controls and audio settings, as does Esc. The modal freezes simulation, both clocks, AI and battlefield input. <strong>Resume</strong> continues from the same state while music plays through the pause.</p>
         <dl class="rows">
           <div><dt>Pan</dt><dd>Hold the right mouse button and drag, or use WASD or the arrow keys.</dd></div>
-          <div><dt>Zoom</dt><dd>Use the scroll wheel or Q and E to zoom out for an overview and back in for placement.</dd></div>
+          <div><dt>Zoom</dt><dd>Use the scroll wheel or Q and E to zoom out for an overview and back in for placement. Space returns to the full overview.</dd></div>
           <div><dt>Hand and timer</dt><dd>Keep the hand, purchase slot and timer on screen as the camera moves. Use the selected faction’s color for playable cards. Gray out blocked placements in both card areas. At the stall, gray out offers the player cannot buy.</dd></div>
         </dl>
         <h3>The market keeps time</h3>
-        <p>Use the <strong>ancientMachine</strong> sprite from <code>assets/game.atlas</code> as the market’s centerpiece. Turn a toothed rim around it in step with the HUD disc. At the reset, let the teeth click into place with a short mechanical clunk as the four offers flip and the income counter rises. Keep the sound audible when the camera is back at the base.</p>
+        <p>Use the <strong>ancientMachine</strong> sprite from <code>assets/game.atlas</code> as the market’s centerpiece. Turn a toothed rim around it in step with the HUD disc. Let the four offers flip and the income counter rise at the reset.</p>
+        <h3>Soundtrack</h3>
+        <dl class="rows">
+          <div><dt>Welcome</dt><dd>Loop <strong>The Ancient Engine</strong>.</dd></div>
+          <div><dt>Setup</dt><dd>Loop <strong>Frog Tax</strong> through faction selection, bag building and Play Again.</dd></div>
+          <div><dt>Gameplay</dt><dd>Loop <strong>Clockwork Kingdom</strong> through the match, cycle resets, controls modal and results.</dd></div>
+          <div><dt>Backlog</dt><dd><strong>Tiny Armies</strong> is the alternate battle theme. <strong>Lanterns Below</strong> is the future codex and discovery theme. Try a short comedic variation of Lanterns Below followed by silence for a discovery. Adaptive music, victory, defeat and draw themes, dedicated combat impacts and creature death sounds are deferred until after playtesting.</dd></div>
+        </dl>
+        <p>Crossfade for 0.45 seconds when the game changes tracks. Music defaults to 45% and effects to 75%. Each channel has independent saved volume and mute controls. The app pauses music when suspended and resumes the selected track when it returns.</p>
+        <h3>Interaction and battlefield cues</h3>
+        <p>Play cues on opening-hand confirmation, successful placements and sword equips, changed road or Hold orders, and rejected attempts caused by low gold or a full purchase slot. Pay and arrival are separate events. A successful chest capture gives its claimant gold and plays the capture cue. Rival capture feedback comes from the chest’s position.</p>
+        <p>Each market reset plays one global cue audible from any base. Use the full <strong>Reset</strong> cue normally. Use <strong>Reset + chest wave</strong> when at least one new chest spawns at that reset. The isolated clunk, refill and chest arrival clips stay in the Listening Room for comparison.</p>
+        <p>Bird chirps, frog hops, fish flops and golem footsteps come from moving units. Cannon shots follow a landed unit hit or a siege hit that damages the wall. Each sound has three takes selected independently of gameplay rolls. Distance from the camera reduces their level, and at most four positional sounds play together. Per-unit movement spacing keeps repeated calls from masking player cues. <a href="listening-room/index.html">Audition the source cues in the Listening Room</a>.</p>
         <h3>Movement between decisions</h3>
         <p>Use tweens instead of sprite sheets. Take inspiration from <cite>Hero’s Hour</cite> for the energy of a crowded fight. Frogs hop in short arcs and birds bob in flight. Fish flop like fish out of water, bending, flicking their tails and landing on their sides before the next lurch. Try a quick recoil on impact. Pivot the equipped pickaxe into the nearby resource and back.</p>
         <h3>Planned Easter egg · Every third dragon</h3>
@@ -371,8 +385,10 @@
         <p>Three sectors replaced the fixed building sites. Trees send birds down their sector’s road, creature health is 24 HP, and castles recruit on the middle lane. Surviving troops keep marching through fallen bases.</p>
         <h3>Milestone 4 · Complete</h3>
         <p>Choose any compass faction and build a starting bag before the mulligan. The shop delivers cards into a persistent purchase slot. The opening camera move, production bars and chest point breakdown provide match feedback. The battlefield uses a square compass layout.</p>
-        <h3>Milestone 5 · Ancient War</h3>
+        <h3>Milestone 5 · Complete</h3>
         <p>The welcome screen leads to the expanded bag editor. The new cards add sword equipment, cavalry, siege, frontline troops, towers and windmill income. Longer roads, earlier enemy detection and visible AI purchases carry through to the match.</p>
+        <h3>Milestone 6 · First audio integration</h3>
+        <p>Welcome, setup and gameplay have their own loops. Action, market and field cues have a first-pass mix. The controls modal pauses combat and saves audio settings. Castles recruit four creatures, and the balanced preset covers all thirteen cards.</p>
         <p class="sample">Still deferred · Faction exclusives, custom hues, broader tool compatibility, mining, discoveries, the codex and the dragon Easter egg.</p>
         <div class="note">
           <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
