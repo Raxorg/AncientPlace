@@ -1,0 +1,244 @@
+package com.epicness.ancientplace;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+import static com.epicness.ancientplace.Card.*;
+import static com.epicness.ancientplace.Rules.*;
+import static com.epicness.ancientplace.Side.*;
+
+/** Small setup, profile and deployment fixtures with no active graphics context. */
+final class Milestone10Checks {
+    public static void main(String[] args) {
+        startingBags();
+        completionAndHue();
+        buildingsAndTroops();
+        greenSupport();
+        System.out.println("Milestone 10 checks passed: faction cards, starting bags, match completion, hue gestures, and Green support");
+    }
+
+    private static void check(boolean pass, String message) {
+        if (!pass) throw new AssertionError(message);
+    }
+
+    private static void startingBags() {
+        StartingBag bag = new StartingBag();
+        Card[] first = {CAMP, MUSHROOM_HUT, LODGE, GRANARY};
+        Card[] unlock = {STAG, SPIDER, SENTINEL, AIRSHIP};
+        for (Side side : ALL) {
+            bag.choose(side);
+            check(bag.choiceCount() == 16 && bag.choice(14) == first[side.ordinal()] && bag.choice(15) == unlock[side.ordinal()],
+                "exactly two roster cards for " + side);
+            for (int i = 0; i < 14; i++) check(bag.choice(i).faction == null, "14 shared choices");
+            bag.clear();
+            bag.add(unlock[side.ordinal()], false);
+            bag.add(first[side.destination(1).ordinal()], true);
+            check(bag.size() == 0, "locked and foreign additions are rejected");
+            for (int i = 0; i < BAG_SIZE + 1; i++) bag.add(first[side.ordinal()], false);
+            check(bag.valid(false) && bag.count(first[side.ordinal()]) == BAG_SIZE, "fresh legal duplicates fill the bag");
+            bag.preset();
+            check(bag.valid(false) && bag.forMatch(false).equals(Faction.preset()), "shared starting recipe stays legal");
+        }
+        bag.choose(SOUTH);
+        bag.remove(BIRD);
+        bag.remove(FISH);
+        bag.add(CAMP, true);
+        bag.add(STAG, true);
+        check(bag.valid(true) && !bag.valid(false), "every starting slot is validated for unlock");
+        check(bag.choose(NORTH) == 2 && bag.size() == 23 && bag.count(BIRD) == 2 && !bag.valid(true),
+            "switching removes only incompatible slots and keeps shared counts");
+        List<Card> illegal = new ArrayList<>(Faction.preset());
+        illegal.set(0, CAMP);
+        check(!StartingBag.valid(illegal, NORTH, true), "a full bag can still be illegal");
+        illegal.set(0, null);
+        check(!StartingBag.valid(illegal, SOUTH, true), "null is not a legal bag entry");
+
+        Setup setup = new Setup(null, new HueProfile(new Saves()));
+        check(setup.click(835, 56) && setup.startingCards() == null, "mouse Start requests the same gate as Enter");
+        setup.click(640, 56);
+        check(setup.click(835, 56) && setup.startingCards().size() == BAG_SIZE, "both start paths accept the full legal preset");
+        setup.startingCards().clear();
+        check(setup.startingCards().size() == BAG_SIZE, "shuffling the match bag cannot mutate setup");
+    }
+
+    private static void completionAndHue() {
+        for (int outcome = 0; outcome < 3; outcome++) {
+            Saves saves = new Saves();
+            HueProfile profile = new HueProfile(saves);
+            Match live = fixture(SOUTH);
+            live.onComplete = profile::completeMatch;
+            live.step();
+            check(!profile.unlocked() && !new HueGesture(profile).begin(.5f), "a fresh or abandoned match leaves both unlocks locked");
+            live.ticks = LIMIT - 1;
+            if (outcome == 0) live.player.kills++;
+            if (outcome == 1) live.at(NORTH).kills++;
+            live.step();
+            check(live.finished && (outcome == 2 ? live.winner == null : live.winner == live.at(outcome == 0 ? SOUTH : NORTH)),
+                "the fixture resolves a win, defeat or draw");
+            HueProfile returning = new HueProfile(saves);
+            StartingBag bag = new StartingBag();
+            for (int i = 0; i < BAG_SIZE; i++) bag.add(STAG, returning.unlocked());
+            check(bag.valid(returning.unlocked()) && saves.unlocks == 1, "returning profiles have completion cards immediately");
+
+            Setup setup = new Setup(null, returning);
+            setup.click(640, 56);
+            check(setup.beginHue(1047, 626) && setup.hue.hue() == 180 && setup.startingCards() == null,
+                "press previews and captures the gesture including Enter");
+            check(!setup.click(445, 56) && !setup.click(271, 510) && setup.side() == SOUTH,
+                "captured motion cannot clear the bag or choose a different faction");
+            setup.hue.drag(Setup.hueFraction(700));
+            check(setup.hue.hue() == 0 && saves.hueWrites == 0, "drag clamps at left and stays unsaved");
+            setup.hue.drag(Setup.hueFraction(1280));
+            check(setup.hue.hue() == 359 && saves.hueWrites == 0, "drag clamps at right and stays unsaved");
+            setup.hue.release(Setup.hueFraction(1280));
+            check(setup.startingCards() != null && new HueProfile(saves).hue() == 359 && saves.hueWrites == 1,
+                "release ends capture and writes only the final choice");
+            check(setup.beginHue(1047, 626), "a later gesture can begin");
+            setup.hue.cancel();
+            check(setup.hue.hue() == 359 && saves.hueWrites == 1, "cancellation restores the saved hue");
+            setup.click(1199, 626);
+            check(new HueProfile(saves).hue() == HueProfile.DEFAULT && saves.hueWrites == 2, "Reset persists the faction default");
+        }
+    }
+
+    private static Match fixture(Side side) {
+        Match match = new Match(new Random(3), side, Faction.preset(), false, new Codex(null));
+        match.started = true;
+        match.player.gold = 30;
+        return match;
+    }
+
+    private static Site build(Faction faction, Card card, int sector) {
+        Site site = faction.openSite(sector);
+        int balance = faction.gold;
+        check(site != null && faction.pay(card) && faction.place(site.x, site.y) && site.type == card
+            && faction.gold == balance - card.cost, card + " uses a normal sector site and payment");
+        return site;
+    }
+
+    private static void buildingsAndTroops() {
+        Match north = fixture(NORTH);
+        Match west = fixture(WEST);
+        for (Match match : Arrays.asList(north, west)) {
+            Faction owner = match.player;
+            while (owner.population() < START_CAP) {
+                match.combat.enter(match.combat.spawn(owner, STICKMAN, owner.side.x, owner.side.y), null);
+            }
+            Site tree = build(owner, TREE, 1);
+            tree.remaining = 0;
+            Card variant = owner.side == NORTH ? LODGE : MUSHROOM_HUT;
+            build(owner, variant, 2);
+            check(owner.capacity() == START_CAP + (variant == LODGE ? 5 : 1)
+                && owner.population() == START_CAP + 1 && tree.remaining == PRODUCTION_PERIOD,
+                variant + " immediately releases a waiting recruit");
+        }
+        Site sentinel = build(north.player, SENTINEL, 1);
+        Road invasion = Road.between(SOUTH, NORTH);
+        Creature target = new Creature(north.at(SOUTH), STAG, SOUTH.x, SOUTH.y);
+        target.enter(invasion);
+        target.distance = invasion.length;
+        target.setSpawn(invasion.x(invasion.length), invasion.y(invasion.length));
+        target.hp = 4;
+        north.combat.marching.add(target);
+        north.combat.step(north);
+        check(target.hp == 0 && north.player.kills == 1 && sentinel.cooldown == HZ && north.combat.towerShots.size() == 1,
+            "Sentinel's wall-sector shot uses its own damage, Tower cooldown, projectile and kill credit");
+        Opponent raider = new Opponent(north.at(SOUTH), Opponent.Style.RAIDER);
+        north.player.hp = 30;
+        raider.plan(north);
+        check(raider.faction.route.to != NORTH, "Raider counts the Sentinel defending its approach");
+
+        Match east = fixture(EAST);
+        build(east.player, WINDMILL, 0);
+        build(east.player, GRANARY, 1);
+        int gold = east.player.gold;
+        check(east.player.income() == INCOME + 3, "total income includes Windmill and Granary");
+        east.ticks = CYCLE - 1;
+        east.step();
+        check(east.player.gold == gold + INCOME + 3, "Granary pays at the subsequent reset");
+
+        Match south = fixture(SOUTH);
+        Faction blue = south.player;
+        Site tree = build(blue, TREE, 0), camp = build(blue, CAMP, 2);
+        check(camp.produces() && camp.productionProgress() == 0, "Camp begins a full production cycle");
+        for (int i = 0; i < START_CAP - 1; i++) south.combat.enter(south.combat.spawn(blue, STICKMAN, SOUTH.x, SOUTH.y), null);
+        tree.remaining = camp.remaining = 1;
+        blue.route = blue.lanes[1];
+        blue.produce();
+        check(blue.population() == START_CAP + 1 && blue.waitingRecruits() == 0, "mixed producers release as one batch");
+        check(south.combat.marching.stream().anyMatch(unit -> unit.type == FISH && unit.road == blue.lanes[2]),
+            "Camp's fish keeps its placement sector");
+        check(south.combat.marching.stream().anyMatch(unit -> unit.type == BIRD && unit.road == blue.lanes[0]),
+            "Tree's bird retains its own sector");
+
+        checkTroop(EAST, AIRSHIP, 5, 28, 66, 2, 36, 7);
+        checkTroop(SOUTH, STAG, 2, 14, 104, 2, 25, 1);
+        checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 1);
+        for (Card card : SHOP_POOL) check(card.faction == null, "no exclusives in the market");
+        for (Card card : RECRUITS) check(card == BIRD || card == FISH || card == FROG, "no exclusives in castle recruits");
+    }
+
+    private static void checkTroop(Side side, Card card, int cost, int hp, int speed, int damage, int cooldown, int wall) {
+        Match match = fixture(side);
+        Faction owner = match.player;
+        int balance = owner.gold;
+        check(card.cost == cost && card.health == hp && card.speed == speed && card.damage == damage
+            && card.interval == cooldown && card.siege == wall, card + " ships its specified stats");
+        check(owner.pay(card) && owner.place(side.x, side.y) && owner.population() == 1 && owner.gold == balance - cost,
+            card + " uses normal placement and housing");
+        owner.route = owner.lanes[1];
+        match.step();
+        Creature unit = match.combat.marching.get(0);
+        check(unit.onRoad() && unit.hp == hp && unit.distance > 0, card + " deploys and marches normally");
+        unit.distance = unit.road.length;
+        unit.x = unit.road.x(unit.distance);
+        unit.y = unit.road.y(unit.distance);
+        unit.siegeSwings = SIEGE_SWINGS - 1;
+        match.step();
+        check(match.at(unit.road.to).hp == WALL - wall, card + " uses normal siege cadence");
+    }
+
+    private static void greenSupport() {
+        for (Opponent.Style style : Opponent.Style.values()) {
+            Match match = fixture(SOUTH);
+            Faction green = match.at(WEST);
+            Opponent ai = new Opponent(green, style);
+            check(green.bag.size() == BAG_SIZE && Collections.frequency(green.bag, FROG) == 20
+                && Collections.frequency(green.bag, HOUSE) == 3 && Collections.frequency(green.bag, WINDMILL) == 2,
+                "exact Green bag for " + style);
+            while (green.population() < START_CAP) {
+                match.combat.enter(match.combat.spawn(green, STICKMAN, WEST.x, WEST.y), null);
+            }
+            Arrays.fill(green.hand, null);
+            green.hand[0] = WINDMILL;
+            green.hand[1] = HOUSE;
+            ai.plan(match);
+            match.ticks = AI_FIRST;
+            ai.step(match);
+            check(green.capacity() == START_CAP + HOUSE_CAP && green.income() == INCOME, style + " prioritizes useful housing");
+            match.ticks += AI_INTERVAL;
+            ai.step(match);
+            check(green.income() == INCOME + WINDMILL_INCOME, style + " can use a legal windmill");
+            if (style == Opponent.Style.RAIDER) {
+                green.gold = 10;
+                green.hand[0] = WINDMILL;
+                match.ticks += AI_INTERVAL;
+                ai.step(match);
+                check(green.income() == INCOME + WINDMILL_INCOME, "Raider saves after its first income upgrade");
+            }
+        }
+        Match humanGreen = new Match(new Random(3), WEST, Collections.nCopies(BAG_SIZE, MUSHROOM_HUT));
+        check(Collections.frequency(humanGreen.player.bag, MUSHROOM_HUT) == BAG_SIZE, "human Green keeps normal custom cards");
+    }
+
+    private static final class Saves implements HueProfile.Storage {
+        int unlocks, hueWrites, hue = HueProfile.DEFAULT;
+        @Override public boolean unlocked() { return unlocks > 0; }
+        @Override public int hue() { return hue; }
+        @Override public void saveUnlock() { unlocks++; }
+        @Override public void saveHue(int hue) { this.hue = hue; hueWrites++; }
+    }
+}

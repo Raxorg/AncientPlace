@@ -42,7 +42,7 @@ class Hud {
         Faction player = match.player;
         art.panel(110, 674, 176, 48, GOLD);
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
-        art.label(player.gold + " GOLD", 92, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
+        art.price(player.gold, 83, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
         art.label("+" + (player.alive() ? player.income() : 0), 168, 674, PAPER, 1.2f);
         disc(match.cycleFraction(), match.chestWarning());
         Color factionColor = art.factionColor(player.side);
@@ -50,8 +50,8 @@ class Hud {
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
         art.panel(321, 674, 206, 48, housing);
         art.label("POPULATION   " + player.population() + " / " + player.capacity(), 321, 674, housing, 1.1f);
-        if (player.alive() && player.waitingBirds() > 0) {
-            art.label("Birds waiting   " + player.waitingBirds(), 321, 633, GOLD, 1);
+        if (player.alive() && player.waitingRecruits() > 0) {
+            art.label("Recruits waiting   " + player.waitingRecruits(), 321, 633, GOLD, 1);
         }
         if (player.alive() && !match.finished) {
             drawPurchase(player, delivery != null);
@@ -80,8 +80,8 @@ class Hud {
                 START_Y, factionColor);
             art.label("Road orders affect direct cards", BUTTON_X, HINT_Y, PAPER, 1);
             if (preview != null) {
-                String info = player.held == Card.TREE ? "TREE  >  " + player.lanes[preview.sector].to + "  /  Permanent"
-                    : player.held.name() + "  /  " + player.held.role;
+                String info = player.held.producer() ? player.held.title() + "  >  " + player.lanes[preview.sector].to + "  /  Permanent"
+                    : player.held.title() + "  /  " + player.held.role;
                 art.panel(1132, 99, 270, 62, GOLD);
                 art.label(info, 1132, fallback ? 111 : 99, GOLD, 1.1f);
                 if (fallback) art.label("Sector full  /  Nearest free site", 1132, 86, PAPER, 1);
@@ -136,9 +136,11 @@ class Hud {
     private void card(Card card, float x, float y, Color tint, boolean prepaid) {
         art.panel(x, y, CARD_W, CARD_H, tint);
         art.cardIcon(card, x, y + 8, 50, tint);
-        art.heading(card.name(), x, y - 30, tint, 1);
+        art.heading(card.title(), x, y - 30, tint, card == Card.MUSHROOM_HUT ? .81f : 1);
         art.label(card.role, x, y - 46, tint, .72f);
-        art.label(prepaid ? "FREE" : card.cost + " G", x, y + 45, tint == MUTED ? MUTED : GOLD, 1);
+        Color price = tint == MUTED ? MUTED : GOLD;
+        if (prepaid) art.label("FREE", x, y + 45, price, 1);
+        else art.price(card.cost, x, y + 45, price, 1);
     }
 
     private void disc(float fraction, boolean warning) {

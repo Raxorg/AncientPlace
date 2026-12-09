@@ -106,7 +106,7 @@ final class Milestone8Checks {
             return;
         }
         greenStyles.add(green.opponent.style);
-        for (Card card : green.bag) check(card == Card.FROG, "AI Green starts with frogs");
+        check(Collections.frequency(green.bag, Card.FROG) == 20, "AI Green starts with a frog-heavy bag");
         hand(green, Card.BIRD, Card.FROG);
         decide(match, green.opponent, AI_FIRST);
         check(green.home.size() == 1 && green.home.get(0).type == Card.FROG, "Green prefers frogs as " + green.opponent.style);
@@ -144,11 +144,12 @@ final class Milestone8Checks {
         for (int i = 1; i < START_CAP; i++) home(raid, Card.STICKMAN);
         hand(raid, Card.FROG, Card.HOUSE);
         decide(match, ai, AI_FIRST + AI_INTERVAL);
-        check(raid.houses == 1 && raid.hand[0] == Card.FROG, "Raider falls back to housing at capacity");
+        check(raid.capacity() == START_CAP + HOUSE_CAP && raid.hand[0] == Card.FROG, "Raider falls back to housing at capacity");
         hand(raid, Card.PICKAXE, Card.WINDMILL);
         int gold = raid.gold;
         decide(match, ai, AI_FIRST + 2 * AI_INTERVAL);
-        check(raid.gold == gold, "Raider waits when support would not enable pressure");
+        check(raid.gold == gold - Card.WINDMILL.cost && raid.income() == INCOME + WINDMILL_INCOME,
+            "Raider takes a first windmill after higher-priority support");
         stock(match, Card.WINDMILL, Card.DRAGON, Card.HORSE);
         match.ticks = ai.shopTick;
         check(ai.chooseOffer(match) == 2, "shop uses the same cheap-attacker ranking");
@@ -182,7 +183,7 @@ final class Milestone8Checks {
         check(ai.chooseOffer(match) == 2, "Builder shop gives urgent housing top priority");
         hand(build, Card.HOUSE, Card.TREE);
         decide(match, ai, AI_FIRST + AI_INTERVAL);
-        check(build.route != null && build.houses == 1, "full housing releases one ready attacker and favors a house");
+        check(build.route != null && build.capacity() == START_CAP + HOUSE_CAP, "full housing releases one ready attacker and favors a house");
         match.combat.step(match);
         check(ready.road != null && build.route == null && build.population() == START_CAP, "last queued attacker leaves and returns to Hold");
 
@@ -190,7 +191,7 @@ final class Milestone8Checks {
         home(build, Card.FROG);
         hand(build, Card.WINDMILL);
         decide(match, ai, AI_FIRST + 2 * AI_INTERVAL);
-        check(build.windmills == 1 && build.route == null, "Builder takes a legal investment and holds a small wave");
+        check(build.income() == INCOME + WINDMILL_INCOME && build.route == null, "Builder takes a legal investment and holds a small wave");
         match.ticks = CYCLE;
         ai.plan(match);
         check(build.route != null, "reset releases a small wave");
@@ -272,7 +273,7 @@ final class Milestone8Checks {
         army.gold = 10;
         hand(army, Card.DRAGON, Card.WINDMILL);
         decide(fallback, waiting, 7 * HZ);
-        check(army.route.to == current && army.windmills == 1,
+        check(army.route.to == current && army.income() == INCOME + WINDMILL_INCOME,
             "covered and outnumbered corners fall back to the current living road and support");
         stock(fallback, Card.HORSE, Card.WINDMILL);
         waiting.shopTick = fallback.ticks;

@@ -48,10 +48,11 @@ final class DiscoveryScene {
         float lift = incident.lift + 19 * MathUtils.sin(animation * MathUtils.PI);
         Color tint = art.factionColor(incident.side);
         art.opacity = 1 - .38f * animation;
+        float centerY = incident.y + lift;
         if (incident.pairing.creature == Card.DRAGON) {
-            art.dragon(incident.x, incident.y, lift, size, incident.goofy, facing, tint);
-        } else art.cardIcon(incident.pairing.creature, incident.x, incident.y + lift, size, tint);
-        art.equippedTool(Card.PICKAXE, incident.x, incident.y + lift, size, facing, -facing * animation * 85, tint);
+            centerY = art.dragon(incident.x, incident.y - size * .4f, lift, size, incident.goofy, facing, tint);
+        } else art.cardIcon(incident.pairing.creature, incident.x, centerY, size, tint);
+        art.equippedTool(Card.PICKAXE, incident.x, centerY, size, facing, -facing * animation * 85, tint);
         if (animation > 0 && animation < 1) {
             art.opacity = MathUtils.sin(animation * MathUtils.PI);
             art.fittedIcon(art.sparkle, incident.x, incident.y + 16, 53 + 110 * animation, GOLD);

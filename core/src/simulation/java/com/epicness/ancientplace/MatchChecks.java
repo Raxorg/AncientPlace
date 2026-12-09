@@ -93,26 +93,26 @@ public class MatchChecks {
             check(f.pay(type), "valid structure");
             f.place(999, 999);
         }
-        check(f.capacity() == 5, "starting housing");
-        for (int i = 0; i < 4; i++) f.home.add(new Creature(f, Card.FROG, 0, 0));
+        check(f.capacity() == START_CAP, "starting housing");
+        for (int i = 0; i < START_CAP - 1; i++) f.home.add(new Creature(f, Card.FROG, f.side.x + i * 27, f.side.y));
         startWithoutRecruits(m);
         m.ticks = CYCLE - 1;
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
-        check(f.population() == 4 && f.pay(Card.FROG), "pay before production");
+        check(f.population() == START_CAP - 1 && f.pay(Card.FROG), "pay before production");
         m.step();
-        check(f.population() == 10, "both trees before castle overflow");
+        check(f.population() == START_CAP + 5, "both trees before castle overflow");
         f.place(0, 0);
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
-        advance(m, 2 * HZ);
-        check(f.population() == 11 && f.home.isEmpty() && !f.canTake(Card.BIRD)
-            && f.waitingBirds() == 2, "marchers occupy slots and trees wait");
+        advance(m, 4 * HZ);
+        check(f.population() == START_CAP + 6 && f.home.isEmpty() && !f.canTake(Card.BIRD)
+            && f.waitingRecruits() == 2, "marchers occupy slots and trees wait");
         int deaths = 0;
         for (Creature unit : m.combat.marching) {
             if (unit.owner == f && deaths++ < 6) unit.hp = 0;
         }
         m.step();
-        check(f.population() == 5 && f.waitingBirds() == 2, "full after deaths");
+        check(f.population() == START_CAP && f.waitingRecruits() == 2, "full after deaths");
         for (Creature unit : m.combat.marching) {
             if (unit.owner == f) {
                 unit.hp = 0;
@@ -120,15 +120,16 @@ public class MatchChecks {
             }
         }
         m.step();
-        check(f.population() == 6 && f.home.isEmpty() && f.waitingBirds() == 0, "mid-cycle batch");
+        check(f.population() == START_CAP + 1 && f.home.isEmpty() && f.waitingRecruits() == 0, "mid-cycle batch");
         f.route = null;
         for (Site site : f.sites) {
-            if (site.type == Card.TREE) check(site.remaining == TREE_PERIOD, "waiting earned no progress");
+            if (site.type == Card.TREE) check(site.remaining == PRODUCTION_PERIOD, "waiting earned no progress");
         }
-        for (int i = 0; i < TREE_PERIOD; i++) f.produce();
-        check(f.waitingBirds() == 2 && f.pay(Card.HOUSE), "one waiting bird per tree");
+        for (int i = 0; i < PRODUCTION_PERIOD; i++) f.produce();
+        check(f.waitingRecruits() == 2 && f.pay(Card.HOUSE), "one waiting bird per tree");
         f.place(0, 0);
-        check(f.population() == 8 && f.capacity() == 8 && f.waitingBirds() == 0, "house releases immediately");
+        check(f.population() == START_CAP + HOUSE_CAP && f.capacity() == START_CAP + HOUSE_CAP && f.waitingRecruits() == 0,
+            "house releases immediately");
         while (f.built < f.sites.length) {
             check(f.pay(Card.HOUSE), "available site");
             f.place(0, 0);
@@ -291,9 +292,14 @@ public class MatchChecks {
 
     private static void opponents() {
         Match m = new Match(new Random(39));
-        for (Card card : m.at(WEST).bag) check(card == Card.FROG, "Green starts with frogs");
         m.start();
-        for (Opponent ai : m.opponents) ai.faction.hand[0] = Card.HOUSE;
+        for (Opponent ai : m.opponents) {
+            Faction base = ai.faction;
+            while (base.population() < START_CAP) {
+                m.combat.enter(m.combat.spawn(base, Card.STICKMAN, base.side.x, base.side.y), null);
+            }
+            base.hand[0] = Card.HOUSE;
+        }
         advance(m, 6 * HZ);
         for (Opponent ai : m.opponents) {
             check(ai.faction.gold < START_GOLD && (ai.style == Opponent.Style.BUILDER || ai.faction.route != null), "AI deploys");

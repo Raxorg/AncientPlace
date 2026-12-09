@@ -57,7 +57,7 @@ final class Milestone9Checks {
     private static void blockedSpawn() {
         Match match = fixture();
         Faction player = match.player;
-        player.houses = 100;
+        player.extraHousing = 100 * HOUSE_CAP;
         while (player.waiting.isEmpty() && player.home.size() < 100) {
             match.combat.enter(match.combat.spawn(player, Card.STICKMAN, SOUTH.x, SOUTH.y), null);
         }
@@ -189,6 +189,7 @@ final class Milestone9Checks {
     }
 
     private static void frogTravel() {
+        check(HOP_CYCLE == 24 && HOP_TICKS == 16, "16 moving ticks and eight grounded ticks");
         Match match = fixture();
         Road lane = match.player.lanes[1];
         Creature frog = marcher(match, SOUTH, lane, Card.FROG, lane.length / 2 - 100, 0);
@@ -197,7 +198,7 @@ final class Milestone9Checks {
             match.step();
             check((frog.moved > 0) == (i < HOP_TICKS), "frog simulation hops then pauses");
         }
-        check(Math.abs(frog.distance - start - (float)Card.FROG.speed * HOP_CYCLE / HZ) < .003f,
+        check(Math.abs(frog.distance - start - 40.8f) < .003f && Card.FROG.speed == 51,
             "a complete unobstructed hop-and-pause cycle preserves average travel");
     }
 

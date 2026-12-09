@@ -8,8 +8,8 @@ final class Rules {
     static final Card[] RECRUITS = {Card.BIRD, Card.FISH, Card.FROG};
     static final int[] CASTLE_LANES = {2, 1, 1, 0}; // Left, middle, middle, right.
     static final int BAG_SIZE = 25, HAND = 4, MAX_REPLACEMENTS = 2;
-    static final int TREE_PERIOD = 2 * CYCLE;
-    static final int START_CAP = 5, HOUSE_CAP = 3, OFFERS = 4;
+    static final int PRODUCTION_PERIOD = 2 * CYCLE;
+    static final int START_CAP = 8, HOUSE_CAP = 3, OFFERS = 4;
     static final Card[] SHOP_POOL = {Card.HOUSE, Card.TREE, Card.STICKMAN, Card.HORSE, Card.CANNON,
         Card.GOLEM, Card.DRAGON, Card.TOWER, Card.WINDMILL};
     static final int SHOP_MIN = 4 * HZ, SHOP_MAX = 7 * HZ;
@@ -24,7 +24,8 @@ final class Rules {
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
     static final int DISPATCH = 12, DETECTION = 112, REACH = 32;
     static final int FOOTPRINT = 13, CREATURE_SIZE = 26, GRID_CELL = 64;
-    static final int HOP_TICKS = 8, HOP_CYCLE = 12, RECOIL_TICKS = 5;
+    static final int HOP_TICKS = 16, HOP_CYCLE = 24, RECOIL_TICKS = 5;
+    static final float LARGE_CREATURE_SCALE = 1.5f;
     static final int LANE_WIDTH = ROAD_HALF - FOOTPRINT;
     static final int AI_FIRST = HZ, AI_INTERVAL = 2 * HZ;
     static final int BUILDER_WAVE = 3, OPPORTUNIST_SWITCH = 6 * HZ, EXPOSED_DEFENDERS = 1;
@@ -35,10 +36,6 @@ final class Rules {
     static final int WALL_MARGIN = 72, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ, TOWER_FLIGHT = 9;
     static final int WINDMILL_INCOME = 1;
     static final int SIEGE_SWINGS = 4;
-    static final int[] PRESET = {
-        3, 3, 3, 4, 2, // Bird, fish, frog, house, tree
-        2, 1, 1, 1, 1, 1, 1, 1, 1 // Stickman, sword, horse, cannon, golem, dragon, tower, windmill, pickaxe
-    };
 
     private Rules() {}
 }

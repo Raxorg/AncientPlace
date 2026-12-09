@@ -1,6 +1,7 @@
 package com.epicness.ancientplace;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static com.epicness.ancientplace.Rules.*;
@@ -32,7 +33,10 @@ final class Opponent {
         this.style = style;
         faction.opponent = this;
         if (faction.side == Side.WEST) {
-            for (int i = 0; i < faction.bag.size(); i++) faction.bag.set(i, Card.FROG);
+            faction.bag.clear();
+            faction.bag.addAll(Collections.nCopies(20, Card.FROG));
+            faction.bag.addAll(Collections.nCopies(3, Card.HOUSE));
+            faction.bag.addAll(Collections.nCopies(2, Card.WINDMILL));
         }
     }
 
@@ -87,7 +91,7 @@ final class Opponent {
         int tier;
         switch (style) {
             case RAIDER:
-                tier = troop ? 10 : raiderSupport(card, room);
+                tier = troop ? 10 : raiderSupport(match, card, room);
                 break;
             case BUILDER:
                 tier = troop ? 1 : investment(match, card, room);
@@ -101,23 +105,25 @@ final class Opponent {
         return tier * 100 + frogBonus - card.cost;
     }
 
-    private int raiderSupport(Card card, int room) {
-        if (card == Card.HOUSE && room <= 1) return 8;
+    private int raiderSupport(Match match, Card card, int room) {
+        if (card.housingBonus() > 0 && room <= 1) return 8;
         if (card == Card.SWORD) return 7;
-        return card == Card.STICKMAN && has(Card.SWORD) ? 6 : 0;
+        if (card == Card.STICKMAN && has(Card.SWORD)) return 6;
+        // Keep saving for pressure unless this buys the first income upgrade with a reset left to pay it.
+        return card.incomeBonus() > 0 && faction.buildingIncome == 0 && match.ticks < LIMIT - CYCLE ? 1 : 0;
     }
 
     private int investment(Match match, Card card, int room) {
+        if (card.housingBonus() > 0) return room <= 1 ? (faction.waitingRecruits() > 0 ? 12 : 11) : 4;
+        if (card.producer()) return room > 0 && productionSite(match) != null ? 10 : 0;
+        if (card.incomeBonus() > 0) return 8;
+        if (card.defenseDamage() > 0) return 5;
         switch (card) {
-            case HOUSE: return room <= 1 ? (faction.waitingBirds() > 0 ? 12 : 11) : 4;
-            case TREE: return room > 0 && treeSite(match) != null ? 10 : 0;
             case PICKAXE:
                 Creature target = faction.preferredToolTarget(card);
                 return target != null && target.type == Card.STICKMAN ? 9 : 0;
-            case WINDMILL: return 8;
             case SWORD: return 7;
             case STICKMAN: return has(Card.SWORD) || faction.mine.available() && has(Card.PICKAXE) ? 6 : 0;
-            case TOWER: return 5;
             default: return 0;
         }
     }
@@ -278,7 +284,7 @@ final class Opponent {
         for (Creature unit : rival.home) {
             if (unit.hp > 0 && unit.canFight() && (!local || rival.side.sector(unit.x, unit.y) == sector)) count++;
         }
-        for (Site site : rival.sites) if (site.type == Card.TOWER && site.sector == sector) count++;
+        for (Site site : rival.sites) if (site.defenseDamage() > 0 && site.sector == sector) count++;
         if (local) {
             float gateX = rival.side.gateX(faction.side), gateY = rival.side.gateY(faction.side);
             for (Creature unit : match.combat.marching) {
@@ -288,7 +294,7 @@ final class Opponent {
         return count;
     }
 
-    private Site treeSite(Match match) {
+    private Site productionSite(Match match) {
         if (living(match, faction.route)) {
             Site site = faction.openSite(faction.side.sector(faction.route.to));
             if (site != null) return site;
@@ -323,7 +329,7 @@ final class Opponent {
         if (card.tool()) {
             faction.equip(faction.preferredToolTarget(card));
         } else if (card.building()) {
-            Site site = card == Card.TREE ? treeSite(match) : card == Card.TOWER ? towerSite(match) : null;
+            Site site = card.producer() ? productionSite(match) : card.defenseDamage() > 0 ? towerSite(match) : null;
             if (site == null) site = faction.preview(faction.side.x, faction.side.y);
             faction.place(site.x, site.y);
         } else {

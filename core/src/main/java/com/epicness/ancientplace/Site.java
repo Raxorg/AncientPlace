@@ -6,12 +6,15 @@ class Site {
     final int sector;
     final float x, y;
     Card type;
-    int remaining = TREE_PERIOD;
+    int remaining = PRODUCTION_PERIOD;
     int cooldown;
 
     float productionProgress() {
-        return 1 - remaining / (float)TREE_PERIOD;
+        return 1 - remaining / (float)PRODUCTION_PERIOD;
     }
+
+    boolean produces() { return type != null && type.producer(); }
+    int defenseDamage() { return type == null ? 0 : type.defenseDamage(); }
 
     Site(Side side, int index) {
         sector = index / SITES_PER_SECTOR;

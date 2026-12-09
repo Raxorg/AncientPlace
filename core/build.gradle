@@ -22,7 +22,7 @@ jar {
 // Dependency-free simulation checks run without a test framework or a GL context.
 sourceSets {
   simulation {
-    compileClasspath += sourceSets.main.output
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     runtimeClasspath += sourceSets.main.output
   }
 }
@@ -52,7 +52,21 @@ tasks.register('milestone9Checks', JavaExec) {
   classpath = sourceSets.simulation.runtimeClasspath
   mainClass = 'com.epicness.ancientplace.Milestone9Checks'
 }
+tasks.register('milestone10Checks', JavaExec) {
+  group = 'verification'
+  dependsOn simulationClasses
+  classpath = sourceSets.simulation.runtimeClasspath + sourceSets.main.runtimeClasspath
+  mainClass = 'com.epicness.ancientplace.Milestone10Checks'
+}
+tasks.register('atlasChecks', JavaExec) {
+  group = 'verification'
+  dependsOn simulationClasses
+  classpath = sourceSets.simulation.runtimeClasspath + sourceSets.main.runtimeClasspath
+  mainClass = 'com.epicness.ancientplace.AtlasChecks'
+  workingDir = rootProject.projectDir
+}
 test.dependsOn matchChecks
 test.dependsOn milestone7Checks
 test.dependsOn milestone8Checks
 test.dependsOn milestone9Checks
+test.dependsOn milestone10Checks, atlasChecks

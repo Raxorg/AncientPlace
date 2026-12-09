@@ -135,7 +135,8 @@ class Combat {
 
     private void fireTowers(Faction faction, Match match) {
         for (Site site : faction.sites) {
-            if (site.type != Card.TOWER) continue;
+            int damage = site.defenseDamage();
+            if (damage == 0) continue;
             if (site.cooldown > 0 && --site.cooldown > 0) continue;
             Creature target = null;
             float best = Float.MAX_VALUE;
@@ -148,7 +149,7 @@ class Combat {
             }
             if (target != null) {
                 towerShots.add(new TowerShot(site, target, faction.side, match.ticks));
-                target.takeDamage(faction, TOWER_DAMAGE, site.x, site.y, match.events);
+                target.takeDamage(faction, damage, site.x, site.y, match.events);
                 site.cooldown = TOWER_INTERVAL;
             }
         }

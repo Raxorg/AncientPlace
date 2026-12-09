@@ -12,6 +12,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
+import java.util.List;
 import java.util.Random;
 
 import static com.badlogic.gdx.Input.Keys.*;
@@ -65,6 +66,7 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean keyDown(int keycode) {
             if (appPaused || keycode == consumeKey) return true;
+            if (setup.hue.active()) return true;
             if (welcome) {
                 showSetup();
                 return true;
@@ -122,6 +124,7 @@ class BattleScreen extends ScreenAdapter {
         public boolean touchDown(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
             if (appPaused) return true;
+            if (setup.hue.active()) return true;
             boolean left = button == Input.Buttons.LEFT;
             if (left) {
                 consumeRelease = false;
@@ -168,7 +171,7 @@ class BattleScreen extends ScreenAdapter {
                 if (codexView.setupButton(mouse.x, mouse.y)) {
                     consumeRelease = true;
                     openCodex();
-                } else if (setup.click(mouse.x, mouse.y)) startMatch();
+                } else if (!setup.beginHue(mouse.x, mouse.y) && setup.click(mouse.x, mouse.y)) startMatch();
                 return true;
             }
             if (left) {
@@ -222,6 +225,11 @@ class BattleScreen extends ScreenAdapter {
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
             if (controlsOpen || codexOpen || discovery != null || appPaused) return true;
+            if (pointer == 0 && setup.hue.active()) {
+                hud.unproject(mouse.set(x, y));
+                setup.hue.drag(Setup.hueFraction(mouse.x));
+                return true;
+            }
             if (pointer == 0 && panning) {
                 float scale = camera.zoom * world.getWorldWidth() / world.getScreenWidth();
                 camera.translate((last.x - x) * scale, (y - last.y) * scale);
@@ -234,6 +242,13 @@ class BattleScreen extends ScreenAdapter {
         public boolean touchUp(int x, int y, int pointer, int button) {
             if (pointer != 0) return false;
             if (appPaused) return true;
+            if (setup.hue.active()) {
+                if (button == Input.Buttons.LEFT) {
+                    hud.unproject(mouse.set(x, y));
+                    setup.hue.release(Setup.hueFraction(mouse.x));
+                }
+                return true;
+            }
             if (!welcome || !audio.needsGesture()) audio.gesture();
             if (button == Input.Buttons.LEFT && consumeRelease) {
                 consumeRelease = false;
@@ -248,6 +263,15 @@ class BattleScreen extends ScreenAdapter {
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
         }
+
+        @Override
+        public boolean touchCancelled(int x, int y, int pointer, int button) {
+            if (pointer == 0 && setup.hue.active()) {
+                setup.hue.cancel();
+                return true;
+            }
+            return false;
+        }
     };
 
     @Override
@@ -256,11 +280,12 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void startMatch() {
-        if (!setup.complete()) return;
-        match = new Match(random, setup.side, setup.bag, codex);
+        List<Card> bag = setup.startingCards();
+        if (bag == null) return;
+        match = new Match(random, setup.side(), bag, codex);
         match.events = audio;
         match.onComplete = profile::completeMatch;
-        art.playerHue(setup.side, profile.hue());
+        art.playerHue(setup.side(), profile.hue());
         field.clearDeliveries();
         match.shop.purchases = this::purchased;
         pending = 0;
@@ -400,7 +425,8 @@ class BattleScreen extends ScreenAdapter {
         }
         if (match == null) {
             beginHud();
-            setup.draw();
+            hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+            setup.draw(mouse.x, mouse.y);
             controls.drawButton();
             codexView.drawSetupButton();
             drawModal();
@@ -526,11 +552,13 @@ class BattleScreen extends ScreenAdapter {
 
     @Override
     public void hide() {
+        setup.hue.cancel();
         Gdx.input.setInputProcessor(null);
     }
 
     @Override
     public void pause() {
+        setup.hue.cancel();
         appPaused = true;
         panning = false;
         consumeKey = -1;

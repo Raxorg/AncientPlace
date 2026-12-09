@@ -4,6 +4,7 @@ import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.GL30;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -22,6 +23,7 @@ class Art implements Disposable {
         PAPER = Color.valueOf("fff2cf"), MUTED = Color.valueOf("969ca6");
     private static final Color[] COLORS = {Color.valueOf("41baff"), Color.valueOf("81ee70"),
         Color.valueOf("ff6569"), Color.valueOf("ffdf46")};
+    static final int ATLAS_MAX_MIP = 7;
 
     final SpriteBatch batch = new SpriteBatch();
     final ShapeDrawer shapes;
@@ -36,29 +38,46 @@ class Art implements Disposable {
     float opacity = 1;
     private final Texture pixel;
     private final TextureAtlas atlas = loadAtlas();
-    final Sprite castle = atlas.createSprite("fortress");
-    final Sprite chest = atlas.createSprite("chest");
-    final Sprite clock = atlas.createSprite("ancientMachine");
-    final Sprite outcrop = atlas.createSprite("crystalOutcrop");
-    final Sprite sparkle = atlas.createSprite("discoverySparkle");
-    final Sprite book = atlas.createSprite("codexBook");
-    final Sprite lock = atlas.createSprite("padlock");
-    private final Sprite dragonSitting = atlas.createSprite("goofyDragonSitting");
-    private final Sprite dragonJumping = atlas.createSprite("goofyDragonJumping");
+    final Sprite castle = sprite(atlas, "fortress", -1);
+    final Sprite chest = sprite(atlas, "chest", -1);
+    final Sprite clock = sprite(atlas, "ancientMachine", -1);
+    final Sprite outcrop = sprite(atlas, "crystalOutcrop", -1);
+    final Sprite sparkle = sprite(atlas, "discoverySparkle", -1);
+    final Sprite book = sprite(atlas, "codexBook", -1);
+    final Sprite lock = sprite(atlas, "padlock", -1);
+    private final Sprite dragonSitting = sprite(atlas, "goofyDragonSitting", -1);
+    private final Sprite dragonJumping = sprite(atlas, "goofyDragonJumping", -1);
+    private final Sprite coin = sprite(atlas, "goldCoin", -1);
     private final Sprite[] cards = new Sprite[Card.values().length];
 
     private TextureAtlas loadAtlas() {
         TextureAtlas.TextureAtlasData data = new TextureAtlas.TextureAtlasData(
             Gdx.files.internal("game.atlas"), Gdx.files.internal(""), false);
-        // Keep fine outlines visible at overview scale. WebGL 1 needs power-of-two mipmaps.
-        if (Gdx.app.getType() == Application.ApplicationType.Desktop) {
+        // Keep desktop trilinear minification within the mip levels guarded by the dragon padding.
+        boolean desktop = Gdx.app.getType() == Application.ApplicationType.Desktop;
+        if (desktop) {
             for (TextureAtlas.TextureAtlasData.Page page : data.getPages()) {
                 page.useMipMaps = true;
                 page.minFilter = Texture.TextureFilter.MipMapLinearLinear;
                 page.magFilter = Texture.TextureFilter.Nearest;
             }
         }
-        return new TextureAtlas(data);
+        TextureAtlas loaded = new TextureAtlas(data);
+        if (desktop) {
+            for (Texture texture : loaded.getTextures()) {
+                texture.bind();
+                Gdx.gl.glTexParameteri(GL20.GL_TEXTURE_2D, GL30.GL_TEXTURE_MAX_LEVEL, ATLAS_MAX_MIP);
+            }
+        }
+        return loaded;
+    }
+
+    static Sprite sprite(TextureAtlas atlas, String name, int index) {
+        // TextureAtlas decodes packed rotation into the UVs and restores the logical bounds.
+        Sprite sprite = atlas.createSprite(name, index);
+        if (sprite == null) throw new IllegalArgumentException("Missing atlas region " + name + " [" + index + "]");
+        sprite.setOriginCenter();
+        return sprite;
     }
 
     void cardIcon(Card card, float x, float y, float size, Color color) {
@@ -78,13 +97,16 @@ class Art implements Disposable {
         icon(sprite, x, y, width, color, flip, rotation);
     }
 
-    void dragon(float x, float y, float lift, float size, boolean goofy, float facing, Color color) {
-        Sprite sprite = goofy ? (lift > 0 ? dragonJumping : dragonSitting) : cards[Card.DRAGON.ordinal()];
+    float dragon(float x, float feetY, float lift, float size, boolean goofy, float facing, Color color) {
+        boolean airborne = lift > 0;
+        Sprite sprite = goofy ? (airborne ? dragonJumping : dragonSitting) : cards[Card.DRAGON.ordinal()];
         float height = size * .95f;
         float width = height * sprite.getWidth() / sprite.getHeight();
-        float anchor = goofy && lift > 0 ? .58f : .55f;
-        // The planted feet, rather than the bounds of the head and tail, anchor both poses.
-        icon(sprite, x + facing * (.5f - anchor) * width, y + lift, width, color, facing);
+        float anchorX = goofy ? (airborne ? .50f : .61f) : .70f;
+        float anchorY = goofy ? .01f : .09f;
+        float centerY = feetY + lift + (.5f - anchorY) * height;
+        icon(sprite, x + facing * (.5f - anchorX) * width, centerY, width, color, facing);
+        return centerY;
     }
 
     void equippedTool(Card tool, float x, float y, float size, float facing, float swing, Color color) {
@@ -98,7 +120,7 @@ class Art implements Disposable {
         pixel = new Texture(map);
         map.dispose();
         shapes = new ShapeDrawer(batch, new TextureRegion(pixel));
-        for (Card card : Card.values()) cards[card.ordinal()] = atlas.createSprite(card.region);
+        for (Card card : Card.values()) cards[card.ordinal()] = sprite(atlas, card.region, card.regionIndex);
     }
 
     private static BitmapFont font(String name) {
@@ -153,6 +175,10 @@ class Art implements Disposable {
 
     private void pose(Sprite sprite, float x, float y, float width, Color color, float flip, float rotation) {
         sprite.setColor(color.r * opacity, color.g * opacity, color.b * opacity, color.a * opacity);
+        transform(sprite, x, y, width, flip, rotation);
+    }
+
+    static void transform(Sprite sprite, float x, float y, float width, float flip, float rotation) {
         sprite.setScale(width * flip / sprite.getWidth(), width / sprite.getWidth());
         sprite.setCenter(x, y);
         sprite.setRotation(rotation);
@@ -168,27 +194,40 @@ class Art implements Disposable {
         }
         // Split the original fish quad at the tail root. Only the outside tail edge flicks.
         // Interpolation preserves the UV orientation of the rotated atlas region.
-        float[] vertices = sprite.getVertices();
-        System.arraycopy(vertices, 0, fishQuads, 0, 20);
-        System.arraycopy(vertices, 0, fishQuads, 20, 20);
-        splitFish(vertices, 0, 15, 15, 20);
-        splitFish(vertices, 5, 10, 10, 25);
         float flick = MathUtils.sin(travel * .33f) * 3 * motion;
-        fishQuads[0] -= MathUtils.sinDeg(roll) * flick;
-        fishQuads[1] += MathUtils.cosDeg(roll) * flick;
-        fishQuads[5] -= MathUtils.sinDeg(roll) * flick;
-        fishQuads[6] += MathUtils.cosDeg(roll) * flick;
+        fishTail(sprite.getVertices(), fishQuads, roll, flick);
         batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.draw(sprite.getTexture(), fishQuads, 0, fishQuads.length);
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    private void splitFish(float[] vertices, int tail, int nose, int tailQuad, int bodyQuad) {
+    static void fishTail(float[] vertices, float[] quads, float roll, float flick) {
+        System.arraycopy(vertices, 0, quads, 0, 20);
+        System.arraycopy(vertices, 0, quads, 20, 20);
+        splitFish(vertices, quads, 0, 15, 15, 20);
+        splitFish(vertices, quads, 5, 10, 10, 25);
+        quads[0] -= MathUtils.sinDeg(roll) * flick;
+        quads[1] += MathUtils.cosDeg(roll) * flick;
+        quads[5] -= MathUtils.sinDeg(roll) * flick;
+        quads[6] += MathUtils.cosDeg(roll) * flick;
+    }
+
+    private static void splitFish(float[] vertices, float[] quads, int tail, int nose, int tailQuad, int bodyQuad) {
         for (int component = 0; component < 5; component++) {
             float value = component == 2 ? vertices[tail + component]
                 : MathUtils.lerp(vertices[tail + component], vertices[nose + component], .29f);
-            fishQuads[tailQuad + component] = fishQuads[bodyQuad + component] = value;
+            quads[tailQuad + component] = quads[bodyQuad + component] = value;
         }
+    }
+
+    void price(int amount, float x, float y, Color color, float scale) {
+        String number = Integer.toString(amount);
+        regular.getData().setScale(scale * .54f);
+        layout.setText(regular, number);
+        float textWidth = layout.width;
+        float iconSize = 15 * scale, gap = 4 * scale;
+        fittedIcon(coin, x - (textWidth + gap) / 2, y, iconSize, color);
+        label(number, x + (iconSize + gap) / 2, y, color, scale);
     }
 
     void label(String text, float x, float y, Color color, float scale) {

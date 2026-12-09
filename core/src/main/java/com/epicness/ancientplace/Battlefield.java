@@ -66,7 +66,7 @@ class Battlefield {
             art.opacity = 1 - progress;
             art.panel(x, y, MarketLayout.OFFER_WIDTH, MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(flight.card, x, y + 7, 48, tint);
-            art.heading(flight.card.name(), x, y - 28, tint, 1);
+            art.heading(flight.card.title(), x, y - 28, tint, 1);
         }
         art.opacity = 1;
     }
@@ -108,7 +108,7 @@ class Battlefield {
         Faction player = match.player;
         Road active = player.route;
         if (hovered != null) arrows(hovered, PAPER);
-        if (preview != null && player.held == Card.TREE) {
+        if (preview != null && player.held.producer()) {
             Road lane = player.lanes[preview.sector];
             road(lane, SELECTED, Rules.ROAD_HALF - 3);
             arrows(lane, GOLD);
@@ -201,8 +201,9 @@ class Battlefield {
             art.panel(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(card, x, y + 8, 48, tint, flip);
             if (flip > .75f) {
-                art.label(buyer != null ? "SOLD" : card.cost + " G", x, y + 40, tint, 1.12f);
-                art.heading(card.name(), x, y - 25, tint, .90f);
+                if (buyer != null) art.label("SOLD", x, y + 40, tint, 1.12f);
+                else art.price(card.cost, x, y + 40, tint, 1.12f);
+                art.heading(card.title(), x, y - 25, tint, .90f);
                 art.label(card.role, x, y - 42, tint, .69f);
             }
         }
@@ -224,10 +225,13 @@ class Battlefield {
         float x = unit.x + unit.recoilX(), groundY = unit.y + unit.recoilY();
         float y = groundY + bounce;
         float size = Rules.CREATURE_SIZE;
+        if (unit.type == Card.DRAGON || unit.type == Card.GOLEM) size *= Rules.LARGE_CREATURE_SCALE;
         Color body = unit.recoiling() ? PAPER : tint;
         float facing = unit.facingLeft ? -1 : 1;
-        if (unit.type == Card.DRAGON) art.dragon(x, groundY, bounce, size, unit.goofy, facing, body);
+        if (unit.type == Card.DRAGON) y = art.dragon(x, groundY, bounce, size, unit.goofy, facing, body);
         else if (unit.type == Card.FISH) art.fish(x, y, size, body, facing, unit.travel, unit.fishMotion);
+        else if (unit.type == Card.STAG) art.cardIcon(unit.type, x, y, size, body, facing);
+        else if (unit.type == Card.AIRSHIP) art.cardIcon(unit.type, x, y, size, body, -facing);
         else art.cardIcon(unit.type, x, y, size, body);
         if (unit.equipment != null) {
             float swing = unit.owner.mine.worker == unit && unit.owner.mine.active() ? facing * MathUtils.sin(ticks * .23f) * 57 : 0;
@@ -235,8 +239,9 @@ class Battlefield {
         }
         if (unit.hp < unit.type.health) {
             float height = Math.min(3, scale);
-            shapes.filledRectangle(unit.x - size / 2, unit.y + size / 2 + 4, size, height, INK);
-            shapes.filledRectangle(unit.x - size / 2, unit.y + size / 2 + 4, size * unit.hp / unit.type.health, height, tint);
+            float barY = unit.y + size / 2 + 4 + (unit.type == Card.DRAGON ? size * .46f : 0);
+            shapes.filledRectangle(unit.x - size / 2, barY, size, height, INK);
+            shapes.filledRectangle(unit.x - size / 2, barY, size * unit.hp / unit.type.health, height, tint);
         }
     }
 
@@ -290,7 +295,7 @@ class Battlefield {
         art.icon(art.castle, side.x, side.y, 102 * MAP_SCALE, tint);
         for (Site site : faction.sites) {
             if (site.type != null) {
-                boolean firing = faction.alive() && site.type == Card.TOWER && site.cooldown > Rules.TOWER_INTERVAL - 5;
+                boolean firing = faction.alive() && site.defenseDamage() > 0 && site.cooldown > Rules.TOWER_INTERVAL - 5;
                 art.cardIcon(site.type, site.x, site.y, 52 * MAP_SCALE, firing ? PAPER : tint);
             }
             else if (faction.alive()) {
@@ -315,7 +320,7 @@ class Battlefield {
             art.label(status, mine.x, mine.y - 39, mine.active() ? GOLD : PAPER, .85f * scale);
             productionBar(side.x, side.y + 62 * MAP_SCALE, 66 * MAP_SCALE, cycleProgress, tint);
             for (Site site : faction.sites) {
-                if (site.type == Card.TREE) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);
+                if (site.produces()) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);
             }
         }
         float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 * MAP_SCALE + 12 * scale);

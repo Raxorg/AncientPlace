@@ -282,8 +282,10 @@ public final class Milestone7Checks {
         Match rematch = match();
         rematch.player.gold = 10;
         check(!place(rematch.player, Card.DRAGON, 0).goofy, "a new match resets the dragon counter");
-        check(Faction.preset().size() == 25 && Card.values().length == 14, "25-card preset and 14 implemented cards");
-        for (Card card : Card.values()) check(Faction.preset().contains(card), "preset includes " + card);
+        check(Faction.preset().size() == 25, "25-card preset");
+        for (Card card : Card.values()) {
+            check(Faction.preset().contains(card) == (card.faction == null), "only shared cards in the preset: " + card);
+        }
         for (Card card : SHOP_POOL) check(!card.tool(), "market excludes tools");
     }
 

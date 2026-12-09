@@ -18,7 +18,7 @@ class Faction {
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
     Opponent opponent;
-    int houses, windmills, built, lastIncome;
+    int extraHousing, buildingIncome, built, lastIncome;
     Card held, purchased;
     boolean placingPurchase;
     private int toolSlot = -1;
@@ -37,9 +37,14 @@ class Faction {
 
     static List<Card> preset() {
         List<Card> cards = new ArrayList<>(BAG_SIZE);
-        for (Card card : Card.values()) {
-            cards.addAll(Collections.nCopies(PRESET[card.ordinal()], card));
-        }
+        cards.addAll(Collections.nCopies(3, Card.BIRD));
+        cards.addAll(Collections.nCopies(3, Card.FISH));
+        cards.addAll(Collections.nCopies(3, Card.FROG));
+        cards.addAll(Collections.nCopies(4, Card.HOUSE));
+        cards.addAll(Collections.nCopies(2, Card.TREE));
+        cards.addAll(Collections.nCopies(2, Card.STICKMAN));
+        Collections.addAll(cards, Card.SWORD, Card.HORSE, Card.CANNON, Card.GOLEM, Card.DRAGON,
+            Card.TOWER, Card.WINDMILL, Card.PICKAXE);
         return cards;
     }
 
@@ -54,15 +59,11 @@ class Faction {
     }
 
     int capacity() {
-        return START_CAP + houses * HOUSE_CAP;
+        return START_CAP + extraHousing;
     }
 
     int income() {
-        return INCOME + windmillIncome() + miningIncome();
-    }
-
-    int windmillIncome() {
-        return windmills * WINDMILL_INCOME;
+        return INCOME + buildingIncome + miningIncome();
     }
 
     int miningIncome() {
@@ -94,7 +95,7 @@ class Faction {
     }
 
     boolean canPlace(Card card) {
-        if (!alive() || held != null || card == null) return false;
+        if (!alive() || held != null || card == null || !card.matches(side)) return false;
         if (card.tool()) return preferredToolTarget(card) != null;
         return card.building() ? built < sites.length : population() < capacity();
     }
@@ -224,35 +225,35 @@ class Faction {
     private void build(float x, float y) {
         preview(x, y).type = held;
         built++;
-        if (held == Card.WINDMILL) windmills++;
-        if (held == Card.HOUSE) {
-            houses++;
+        buildingIncome += held.incomeBonus();
+        if (held.housingBonus() > 0) {
+            extraHousing += held.housingBonus();
             releaseReady();
         }
     }
 
     void produce() {
         for (Site b : sites) {
-            if (b.type == Card.TREE && b.remaining > 0) b.remaining--;
+            if (b.produces() && b.remaining > 0) b.remaining--;
         }
         releaseReady();
     }
 
-    int waitingBirds() {
+    int waitingRecruits() {
         int count = 0;
         for (Site b : sites) {
-            if (b.type == Card.TREE && b.remaining == 0) count++;
+            if (b.produces() && b.remaining == 0) count++;
         }
         return count;
     }
 
     private void releaseReady() {
-        // One housing check for the entire batch, including birds held at zero.
+        // One housing check for the entire batch, including recruits held at zero.
         if (population() >= capacity()) return;
         for (Site b : sites) {
-            if (b.type != Card.TREE || b.remaining > 0) continue;
-            b.remaining = TREE_PERIOD;
-            send(Card.BIRD, b.x, b.y, lanes[b.sector]);
+            if (!b.produces() || b.remaining > 0) continue;
+            b.remaining = PRODUCTION_PERIOD;
+            send(b.type.recruit(), b.x, b.y, lanes[b.sector]);
         }
     }
 

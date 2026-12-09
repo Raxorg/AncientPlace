@@ -6,37 +6,61 @@ enum Card {
     BIRD("bird", "Counters fish", 1, 24, 61, 3, 26, 2),
     FISH("fish", "Counters frogs", 1, 24, 46, 3, 30, 3),
     FROG("frog", "Counters birds", 1, 24, 51, 3, 28, 1),
-    HOUSE("house", "+3 housing", 2, Kind.BUILDING),
-    TREE("tree", "Recruits birds", 3, Kind.BUILDING),
+    HOUSE("house", "+3 housing", 2, Kind.HOUSING, Rules.HOUSE_CAP, null),
+    TREE("tree", "Recruits birds", 3, Kind.PRODUCTION, 0, null),
     STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 1),
-    SWORD("sword", "Arms a stickman", 1, Kind.TOOL),
+    SWORD("sword", "Arms a stickman", 1, Kind.TOOL, 0, null),
     HORSE("horse", "Fast cavalry", 3, 18, 94, 3, 25, 2),
     CANNON("cannon", "Heavy wall damage", 4, 14, 28, 2, 40, 9),
     GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 2),
     DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 7),
-    TOWER("tower", "Sector defense", 3, Kind.BUILDING),
-    WINDMILL("windmill", "+1 gold per cycle", 2, Kind.BUILDING),
-    PICKAXE("pickaxe", "Assigns a miner", Rules.PICKAXE_COST, Kind.TOOL);
+    TOWER("tower", "Sector defense", 3, Kind.DEFENSE, Rules.TOWER_DAMAGE, null),
+    WINDMILL("windmill", "+1 gold per cycle", 2, Kind.ECONOMY, Rules.WINDMILL_INCOME, null),
+    PICKAXE("pickaxe", "Assigns a miner", Rules.PICKAXE_COST, Kind.TOOL, 0, null),
+    LODGE("houseAlternate", "+5 housing", 3, Kind.HOUSING, 5, Side.NORTH),
+    SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
+    GRANARY("wheat", "+2 gold per cycle", 4, Kind.ECONOMY, 2, Side.EAST),
+    AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, 28, 66, 2, 36, 7),
+    CAMP("campfire", "Recruits fish", 3, Kind.PRODUCTION, 0, Side.SOUTH),
+    STAG("deer", "Fast, fragile scout", 2, Side.SOUTH, 14, 104, 2, 25, 1),
+    MUSHROOM_HUT("shroom", "+1 housing", 1, Kind.HOUSING, 1, Side.WEST),
+    SPIDER("spider", "Light melee", 2, Side.WEST, 16, 76, 3, 20, 1);
 
-    private enum Kind { CREATURE, BUILDING, TOOL }
+    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY }
 
     final String region, role;
     private final Kind kind;
-    final int cost, health, speed, damage, interval, siege;
+    private final int bonus;
+    final Side faction;
+    final boolean requiresCompletion;
+    final int regionIndex, cost, health, speed, damage, interval, siege;
 
     Card(String region, String role, int cost, int health, int speed, int damage, int interval, int siege) {
-        this(region, role, cost, Kind.CREATURE, health, speed, damage, interval, siege);
+        this(region, role, cost, Kind.CREATURE, 0, null, -1, false, health, speed, damage, interval, siege);
     }
 
-    Card(String region, String role, int cost, Kind kind) {
-        this(region, role, cost, kind, 0, 0, 0, 0, 0);
+    Card(String region, String role, int cost, Side faction, int health, int speed, int damage, int interval, int siege) {
+        this(region, role, cost, Kind.CREATURE, 0, faction, -1, true, health, speed, damage, interval, siege);
     }
 
-    Card(String region, String role, int cost, Kind kind, int health, int speed, int damage, int interval, int siege) {
+    Card(String region, String role, int cost, Kind kind, int bonus, Side faction) {
+        this(region, role, cost, kind, bonus, faction, -1, false, 0, 0, 0, 0, 0);
+    }
+
+    Card(String region, int index, String role, int cost, Kind kind, int bonus, Side faction) {
+        this(region, role, cost, kind, bonus, faction, index, true, 0, 0, 0, 0, 0);
+    }
+
+    Card(String region, String role, int cost, Kind kind, int bonus, Side faction, int regionIndex, boolean requiresCompletion,
+         int health, int speed, int damage, int interval, int siege) {
         this.region = region;
         this.role = role;
         this.cost = cost;
         this.kind = kind;
+        this.bonus = bonus;
+        this.faction = faction;
+        this.regionIndex = regionIndex;
+        this.requiresCompletion = requiresCompletion;
         this.health = health;
         this.speed = speed;
         this.damage = damage;
@@ -45,12 +69,27 @@ enum Card {
     }
 
     boolean building() {
-        return kind == Kind.BUILDING;
+        return kind != Kind.CREATURE && kind != Kind.TOOL;
     }
 
     boolean tool() {
         return kind == Kind.TOOL;
     }
+
+    boolean matches(Side side) {
+        return faction == null || faction == side;
+    }
+
+    String title() {
+        return this == MUSHROOM_HUT ? "Mushroom Hut" : name();
+    }
+
+    int housingBonus() { return kind == Kind.HOUSING ? bonus : 0; }
+    int incomeBonus() { return kind == Kind.ECONOMY ? bonus : 0; }
+    int defenseDamage() { return kind == Kind.DEFENSE ? bonus : 0; }
+    boolean producer() { return kind == Kind.PRODUCTION; }
+
+    Card recruit() { return this == TREE ? BIRD : this == CAMP ? FISH : null; }
 
     boolean beats(Card other) {
         return this == BIRD && other == FISH || this == FISH && other == FROG || this == FROG && other == BIRD;
