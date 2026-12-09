@@ -21,7 +21,7 @@ class Faction {
     private int swordSlot = -1;
     Road route;
     int departure, kills, chests;
-    int hp = WALL, gold = INCOME, incoming;
+    int hp = WALL, gold = START_GOLD, incoming;
 
     Faction(Side side, List<Creature> marching, List<Card> startingBag) {
         this.side = side;
@@ -68,17 +68,6 @@ class Faction {
             if (unit.owner == this) count++;
         }
         return count;
-    }
-
-    boolean canBuy(Card card) {
-        return alive() && purchased == null && card != null && gold >= card.cost;
-    }
-
-    boolean purchase(Card card) {
-        if (!canBuy(card)) return false;
-        gold -= card.cost;
-        purchased = card;
-        return true;
     }
 
     private boolean canPlace(Card card) {

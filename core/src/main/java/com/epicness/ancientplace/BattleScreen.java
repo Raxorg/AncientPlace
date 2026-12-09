@@ -128,7 +128,7 @@ class BattleScreen extends ScreenAdapter {
                 }
                 Faction player = match.player;
                 if (!player.alive() || player.held != null) return true;
-                int slot = Hud.handSlot(mouse.x, mouse.y);
+                int slot = Hud.handSlot(mouse.x, mouse.y, player.hand);
                 if (!match.started) {
                     if (Hud.button(mouse.x, mouse.y, Hud.START_Y)) confirmOpening();
                     else if (slot >= 0) match.toggle(slot);
@@ -245,9 +245,9 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void buyOffer(Faction player, int offer) {
-        if (match.shop.buyers[offer] != null) return;
-        if (player.purchased != null) audio.play(SLOT_FULL);
-        else if (player.gold < match.shop.stock[offer].cost) audio.play(NO_GOLD);
+        Shop.OfferState state = match.shop.state(player, offer);
+        if (state == Shop.OfferState.SLOT_FULL) audio.play(SLOT_FULL);
+        else if (state == Shop.OfferState.NO_GOLD) audio.play(NO_GOLD);
         else if (match.shop.buy(player, offer)) {
             audio.play(PURCHASE);
             startDelivery(offer);

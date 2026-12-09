@@ -26,9 +26,7 @@ class Opponent {
         if (ticks < shopTick || !faction.alive()) return -1;
         shopTick += AI_INTERVAL;
         for (int i = 0; i < OFFERS; i++) {
-            Card card = shop.stock[i];
-            if (shop.buyers[i] != null || !faction.canBuy(card)) continue;
-            return i;
+            if (shop.state(faction, i) == Shop.OfferState.AVAILABLE) return i;
         }
         return -1;
     }

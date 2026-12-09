@@ -199,7 +199,7 @@ class Battlefield {
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
             Color tint = buyer != null ? color(buyer.side)
-                : match.started && !match.finished && player.canBuy(card) ? GOLD : MUTED;
+                : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? GOLD : MUTED;
             art.panel(x, y, Math.max(5, OFFER_WIDTH * flip), OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(card, x, y + 10 * MAP_SCALE, 54 * MAP_SCALE, tint, flip);
             if (flip > .75f) {

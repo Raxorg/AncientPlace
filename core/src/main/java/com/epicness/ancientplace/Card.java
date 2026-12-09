@@ -3,10 +3,10 @@ package com.epicness.ancientplace;
 /** Playtest stats use gold, HP, world units per second and 30 ticks per second. */
 enum Card {
     // Creatures list cost, HP, speed, melee damage, attack interval and wall damage.
-    BIRD("bird", "Counters fish", 2, 24, 61, 3, 26, 2),
-    FISH("fish", "Counters frogs", 2, 24, 46, 3, 30, 3),
-    FROG("frog", "Counters birds", 2, 24, 51, 3, 28, 1),
-    HOUSE("house", "+3 housing", 1, Kind.BUILDING),
+    BIRD("bird", "Counters fish", 1, 24, 61, 3, 26, 2),
+    FISH("fish", "Counters frogs", 1, 24, 46, 3, 30, 3),
+    FROG("frog", "Counters birds", 1, 24, 51, 3, 28, 1),
+    HOUSE("house", "+3 housing", 2, Kind.BUILDING),
     TREE("tree", "Recruits birds", 3, Kind.BUILDING),
     STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 1),
     SWORD("sword", "Arms a stickman", 1, Kind.TOOL),

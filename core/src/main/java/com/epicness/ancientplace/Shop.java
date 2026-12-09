@@ -5,6 +5,8 @@ import java.util.Random;
 import static com.epicness.ancientplace.Rules.*;
 
 class Shop {
+    enum OfferState { AVAILABLE, SOLD, SLOT_FULL, NO_GOLD, CLOSED }
+
     interface PurchaseListener {
         void onPurchase(Card card, Side buyer, int offer);
     }
@@ -12,6 +14,13 @@ class Shop {
     final Card[] stock = new Card[OFFERS];
     final Faction[] buyers = new Faction[OFFERS];
     PurchaseListener aiPurchases;
+
+    OfferState state(Faction buyer, int slot) {
+        if (buyers[slot] != null) return OfferState.SOLD;
+        if (!buyer.alive() || stock[slot] == null) return OfferState.CLOSED;
+        if (buyer.purchased != null) return OfferState.SLOT_FULL;
+        return buyer.gold >= stock[slot].cost ? OfferState.AVAILABLE : OfferState.NO_GOLD;
+    }
 
     void refresh(Random random) {
         for (int i = 0; i < OFFERS; i++) {
@@ -23,7 +32,9 @@ class Shop {
     // Input pays immediately before the next simulation step. A paid offer is locked,
     // so any human input on the same step takes priority over AI bids.
     boolean buy(Faction buyer, int slot) {
-        if (buyers[slot] != null || !buyer.purchase(stock[slot])) return false;
+        if (state(buyer, slot) != OfferState.AVAILABLE) return false;
+        buyer.gold -= stock[slot].cost;
+        buyer.purchased = stock[slot];
         buyers[slot] = buyer;
         return true;
     }

@@ -21,10 +21,10 @@ class Hud {
         return 640 + (2 * index - 3) * 59;
     }
 
-    static int handSlot(float x, float y) {
+    static int handSlot(float x, float y, Card[] hand) {
         if (Math.abs(y - HAND_Y) > CARD_H / 2) return -1;
         for (int i = 0; i < HAND; i++) {
-            if (Math.abs(x - cardX(i)) <= CARD_W / 2) return i;
+            if (hand[i] != null && Math.abs(x - cardX(i)) <= CARD_W / 2) return i;
         }
         return -1;
     }

@@ -17,9 +17,9 @@ class Chest {
 
     Chest(Road road) {
         this.road = road;
-        distance = road.length / 2;
-        x = road.x(distance);
-        y = road.y(distance);
+        distance = road.distances[2];
+        x = road.xs[2];
+        y = road.ys[2];
     }
 
     boolean onRoad(Side a, Side b) {
