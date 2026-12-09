@@ -1,13 +1,13 @@
 Image: ancientplace-gameplay.png
-Saved as: GDD/ancientplace-gameplay.png
+Saved as: GDD/images/ancientplace-gameplay.png
 Input: Original gameplay draft (discarded)
 
 Prompt:
 Precise palette correction ONLY to this game screenshot. Keep the same entire wide composition, 4 castles, units, roads, black background, pixel styling, hand of four cards, HUD, all symbols, costs and lettering pixel-for-pixel unchanged. There are only 4 teams: red, green, BLUE and yellow. Recolor all purple outlines of the three fish and three birds on the roads to bright sky BLUE, matching the South team. Shift the cyan South castle, cyan troops and cyan HOLD flag a little bluer to a bright readable medium-light azure blue. Preserve the opposing red, green and yellow factions. No purple troops. No other edits.
 
 Image: ancientplace-atlas-gameplay.png
-Saved as: GDD/ancientplace-atlas-gameplay.png
-Reference: .artifacts/references/sprite-atlas.png
+Saved as: GDD/images/ancientplace-atlas-gameplay.png
+Reference: GDD/images/sprite-atlas.png
 
 Prompt:
 Create a fresh 16:9 landscape gameplay screenshot of a finished, playful pixel-art real-time strategy game. Use the attached sprite atlas as the ONLY visual reference. It is a sheet of individual sprites, not a layout. Reproduce its distinctive clean, fine, stair-stepped outline pixel art, pitch-black sprite interiors, spare details, and exact silhouettes: the deadpan front-facing frog, side-on birds and fish, round-headed stickman, crenellated gatehouse, charming cottage, tree, hulking rock golem and elegant upright dragon. Recolor the outlines in clear faction hues. Keep the tiny creatures recognizable, as if directly stamped from that sprite sheet into the game. No filled-in painted characters, no glow or lighting gradients.

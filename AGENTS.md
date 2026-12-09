@@ -2,9 +2,9 @@
 
 Store temporary and auxiliary files under the repository's git-ignored `.artifacts/` directory. This includes concept images, exports, drafts, scratch scripts and logs. Make requested changes to the game and project configuration in their normal locations.
 
-Keep every image included in the game design document in `GDD/` alongside `index.html`. Use relative image paths in the HTML. Never store GDD images in `.artifacts/`. If a concept is selected for the GDD, move it into `GDD/` and update its saved path in the prompt log.
+Keep images for the game design document in `GDD/images/`. Use relative image paths in the HTML. Never store GDD images in `.artifacts/`. If a concept is selected for the GDD, move it into `GDD/images/` and update its saved path in the prompt log. Update the prompt log's reference paths when moving input images.
 
-Organize artifacts by task or deliverable, for example `.artifacts/concepts/crank-the-keep/` or `.artifacts/verification/android/`. Use descriptive filenames. Put short-lived working files in a task-specific directory under `.artifacts/_working/` and place the finished deliverables in their own directories.
+When a chat needs to save files in `.artifacts/`, create a folder directly under `.artifacts/` named after the chat and save its new artifacts there. Replace characters that are invalid in folder names with hyphens. This rule applies to new artifacts only. Organize files within the chat folder by task or deliverable and use descriptive filenames. Put short-lived files in a task-specific directory under the chat folder's `_working/` directory.
 
 If a tool saves an output elsewhere, move it to the appropriate project or artifact directory. Keep the folder clean by routinely deleting temporary files, superseded drafts, and other files that are no longer needed. Preserve deliverables the user wants to keep.
 
