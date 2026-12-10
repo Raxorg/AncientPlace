@@ -8,6 +8,7 @@ import static com.epicness.ancientplace.Art.*;
 /** The same controls and audio settings are available in setup and during the match. */
 final class Controls {
     enum Action { NONE, CODEX, RESUME }
+    private enum Panel { SETTINGS, CONTROLS }
     private static final Color SHADE = new Color(0, 0, 0, .76f);
     private static final int HELP_X = 1233, HELP_Y = 39, HELP_W = 54, HELP_H = 46;
     private static final int RESUME_Y = 130;
@@ -15,6 +16,7 @@ final class Controls {
     private static final int BAR_X = 646, BAR_W = 274, MUTE_X = 897;
     private final Art art;
     private final GameAudio audio;
+    private Panel panel = Panel.SETTINGS;
 
     Controls(Art art, GameAudio audio) {
         this.art = art;
@@ -31,35 +33,53 @@ final class Controls {
     }
 
     Action click(float x, float y) {
-        for (GameAudio.Channel channel : GameAudio.Channel.values()) {
-            int row = row(channel);
-            if (inside(x, y, BAR_X, row, BAR_W, 34)) {
-                int percent = MathUtils.round(100 * (x - BAR_X + BAR_W / 2f) / BAR_W);
-                audio.changeVolume(channel, percent);
-            } else if (inside(x, y, MUTE_X, row, 108, 34)) {
-                audio.toggleMute(channel);
+        if (inside(x, y, 523, 551, 200, 42)) panel = Panel.SETTINGS;
+        if (inside(x, y, 757, 551, 200, 42)) panel = Panel.CONTROLS;
+        if (panel == Panel.SETTINGS) {
+            for (GameAudio.Channel channel : GameAudio.Channel.values()) {
+                int row = row(channel);
+                if (inside(x, y, BAR_X, row, BAR_W, 34)) {
+                    int percent = MathUtils.round(100 * (x - BAR_X + BAR_W / 2f) / BAR_W);
+                    audio.changeVolume(channel, percent);
+                } else if (inside(x, y, MUTE_X, row, 108, 34)) {
+                    audio.toggleMute(channel);
+                }
             }
         }
         if (inside(x, y, CODEX_X, RESUME_Y, 200, 46)) return Action.CODEX;
         return inside(x, y, RESUME_X, RESUME_Y, 200, 46) ? Action.RESUME : Action.NONE;
     }
 
+    void open() { panel = Panel.SETTINGS; }
+
     void draw(CodexView codex) {
         art.shapes.filledRectangle(0, 0, 1280, 720, SHADE);
         art.panel(640, 358, 744, 558, GOLD);
-        art.heading("CONTROLS", 640, 591, GOLD, 2);
-        control("Pan", "WASD / Arrow keys / Right drag", 539);
-        control("Zoom", "Q / E / Mouse wheel", 505);
-        control("Overview", "Space", 471);
-        control("Place cards", "Drag from the hand or purchase slot", 437);
-        control("Give orders", "Click a road, or click Hold", 403);
-        control("Buy a card", "Click a market offer", 369);
-        control("Pause", "? or Esc", 335);
-        art.heading("AUDIO", 640, 284, GOLD, 1.25f);
-        for (GameAudio.Channel channel : GameAudio.Channel.values()) drawChannel(channel);
+        art.heading("PAUSED", 640, 604, GOLD, 1.8f);
+        tab("Settings", 523, Panel.SETTINGS);
+        tab("Controls", 757, Panel.CONTROLS);
+        if (panel == Panel.SETTINGS) {
+            art.heading("AUDIO", 640, 454, GOLD, 1.3f);
+            for (GameAudio.Channel channel : GameAudio.Channel.values()) drawChannel(channel);
+        } else {
+            control("Pan", "WASD / Arrow keys / Right drag", 489);
+            control("Zoom", "Q / E / Mouse wheel", 453);
+            control("Overview", "Space", 417);
+            control("Place cards", "Drag and release on a valid target", 381);
+            control("Give orders", "Click a road or Hold", 345);
+            control("Buy a card", "Click a market offer", 309);
+            control("Demolish", "Select your building, then click Demolish", 273);
+            control("Pause", "? or Esc", 237);
+        }
         codex.drawButton(CODEX_X, RESUME_Y, 200);
         art.panel(RESUME_X, RESUME_Y, 200, 46, GOLD);
         art.heading("RESUME", RESUME_X, RESUME_Y, PAPER, 1.3f);
+    }
+
+    private void tab(String name, int x, Panel tab) {
+        Color edge = tab == panel ? GOLD : MUTED;
+        art.panel(x, 551, 200, 42, edge);
+        art.heading(name, x, 551, tab == panel ? PAPER : MUTED, 1.25f);
     }
 
     private void control(String action, String input, int y) {
@@ -84,7 +104,7 @@ final class Controls {
     }
 
     private static int row(GameAudio.Channel channel) {
-        return 242 - 48 * channel.ordinal();
+        return 393 - 58 * channel.ordinal();
     }
 
     private static boolean inside(float x, float y, int centerX, int centerY, int width, int height) {

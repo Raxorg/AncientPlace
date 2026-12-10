@@ -327,11 +327,13 @@ final class Opponent {
     private void deploy(Match match) {
         Card card = faction.held;
         if (card.tool()) {
-            faction.equip(faction.preferredToolTarget(card));
+            Creature target = faction.preferredToolTarget(card);
+            if (target == null) faction.cancelPlacement();
+            else faction.place(target.x, target.y);
         } else if (card.building()) {
             Site site = card.producer() ? productionSite(match) : card.defenseDamage() > 0 ? towerSite(match) : null;
-            if (site == null) site = faction.preview(faction.side.x, faction.side.y);
-            faction.place(site.x, site.y);
+            if (site == null) faction.place(faction.side.x, faction.side.y);
+            else faction.place(site.x, site.y);
         } else {
             faction.place(faction.side.x, faction.side.y);
         }

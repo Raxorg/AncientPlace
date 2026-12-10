@@ -37,8 +37,26 @@ class Hud {
         return Math.abs(x - PURCHASE_X) <= CARD_W / 2 && Math.abs(y - HAND_Y) <= CARD_H / 2;
     }
 
-    void draw(Match match, float mouseX, float mouseY, Site preview, boolean fallback, Creature equipTarget,
-              Vector2 delivery, boolean placing) {
+    static boolean blocksPlacement(float x, float y) {
+        return button(x, y, START_Y) || purchaseSlot(x, y)
+            || within(x, y, 936, 156, 116, 24)
+            || within(x, y, 640, HAND_Y, 458, CARD_H)
+            || within(x, y, 110, 674, 176, 48)
+            || within(x, y, 321, 674, 206, 48)
+            || within(x, y, 495, 674, 130, 32)
+            || within(x, y, 1210, 652, 90, 90);
+    }
+
+    static boolean demolishButton(float x, float y) {
+        return within(x, y, 1112, 103, 212, 42);
+    }
+
+    private static boolean within(float x, float y, int cx, int cy, int w, int h) {
+        return Math.abs(x - cx) <= w / 2f && Math.abs(y - cy) <= h / 2f;
+    }
+
+    void draw(Match match, float mouseX, float mouseY, Placement placement, boolean fallback,
+              Vector2 delivery, Site selected) {
         Faction player = match.player;
         art.panel(110, 674, 176, 48, GOLD);
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
@@ -64,9 +82,6 @@ class Hud {
                     art.label("REPLACE", cardX(i), HAND_Y, INK, 1);
                 }
             }
-            if (placing && player.held != null && preview == null) {
-                card(player.held, mouseX, mouseY, factionColor, player.placingPurchase);
-            }
         }
         if (match.finished) {
             result(match);
@@ -79,20 +94,41 @@ class Hud {
             button(player.route == null ? "DIRECT  /  HOLDING" : "HOLD  /  Direct to " + player.route.to,
                 START_Y, factionColor);
             art.label("Road orders affect direct cards", BUTTON_X, HINT_Y, PAPER, 1);
-            if (preview != null) {
-                String info = player.held.producer() ? player.held.title() + "  >  " + player.lanes[preview.sector].to + "  /  Permanent"
-                    : player.held.title() + "  /  " + player.held.role;
-                art.panel(1132, 99, 270, 62, GOLD);
-                art.label(info, 1132, fallback ? 111 : 99, GOLD, 1.1f);
-                if (fallback) art.label("Sector full  /  Nearest free site", 1132, 86, PAPER, 1);
-            }
-            if (placing && player.held != null && player.held.tool()) {
-                art.panel(1132, 99, 270, 62, GOLD);
-                art.label(equipTarget != null ? "RELEASE TO EQUIP" : "DROP ON A HIGHLIGHTED UNIT", 1132, 99, GOLD, 1);
+            if (placement != null) drawPlacement(player, placement, fallback, mouseX, mouseY);
+            else if (selected != null && selected.type != null) {
+                art.panel(1112, 103, 212, 42, GOLD);
+                art.label("Demolish " + selected.type.title(), 1112, 103, PAPER, 1.12f);
             }
             if (player.purchased != null && delivery != null) {
                 card(player.purchased, delivery.x, delivery.y, factionColor, true);
             }
+        }
+    }
+
+    private void drawPlacement(Faction player, Placement placement, boolean fallback, float mouseX, float mouseY) {
+        Site preview = placement.site;
+        if (!placement.legal()) {
+            Color invalid = color(Side.NORTH);
+            card(player.held, MathUtils.clamp(mouseX, 52, 1228), MathUtils.clamp(mouseY, 61, 659), invalid, player.placingPurchase);
+            String reason;
+            switch (placement.status) {
+                case GOLD: reason = "Not enough gold"; break;
+                case HOUSING: reason = "Housing is full"; break;
+                case SITE: reason = "No free building site"; break;
+                case TARGET: reason = "No eligible target in range"; break;
+                default: reason = player.held.tool() ? "Aim at a unit on the battlefield" : "Drop inside your base walls"; break;
+            }
+            art.panel(1096, 185, 314, 38, invalid);
+            art.label(reason, 1096, 185, PAPER, 1.1f);
+        } else if (preview != null) {
+            String info = player.held.producer() ? player.held.title() + "  >  " + player.lanes[preview.sector].to + "  /  Permanent"
+                : player.held.title() + "  /  " + player.held.role;
+            art.panel(1132, 99, 270, 62, GOLD);
+            art.label(info, 1132, fallback ? 111 : 99, GOLD, 1.1f);
+            if (fallback) art.label("Sector full  /  Nearest free site", 1132, 86, PAPER, 1);
+        } else if (placement.target != null) {
+            art.panel(1132, 99, 270, 62, GOLD);
+            art.label("RELEASE TO EQUIP", 1132, 99, GOLD, 1);
         }
     }
 

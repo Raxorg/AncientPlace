@@ -15,6 +15,8 @@ class Creature {
     private float budget, hopPhase;
     private int hopTick, recoil;
     private float recoilX, recoilY;
+    private int tongueTicks;
+    float tongueX, tongueY;
     private Creature passing;
     private int passOffset;
     boolean offRoad;
@@ -79,6 +81,7 @@ class Creature {
         moved = 0;
         budget = -1;
         if (recoil > 0) recoil--;
+        if (tongueTicks > 0) tongueTicks--;
     }
 
     void finishTick() {
@@ -138,7 +141,22 @@ class Creature {
 
     boolean hit(Match.Events events) {
         cooldown = type.interval;
-        return target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage, x, y, events);
+        boolean landed = target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage, x, y, events);
+        if (landed && type == Card.FROG) showTongue(target.x, target.y);
+        return landed;
+    }
+
+    private void showTongue(float impactX, float impactY) {
+        tongueTicks = TONGUE_TICKS;
+        tongueX = impactX;
+        tongueY = impactY;
+    }
+
+    float tongueProgress() {
+        if (tongueTicks == 0) return 0;
+        int age = TONGUE_TICKS - tongueTicks + 1;
+        return age <= TONGUE_EXTEND ? age / (float)TONGUE_EXTEND
+            : (TONGUE_TICKS + 1 - age) / (float)(TONGUE_TICKS + 1 - TONGUE_EXTEND);
     }
 
     boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events) {
@@ -167,6 +185,7 @@ class Creature {
                 if (++siegeSwings == SIEGE_SWINGS) {
                     enemy.incoming += type.siege;
                     siegeSwings = 0;
+                    if (type == Card.FROG) showTongue(x - enemy.side.forwardX * FOOTPRINT, y - enemy.side.forwardY * FOOTPRINT);
                     return true;
                 }
             }

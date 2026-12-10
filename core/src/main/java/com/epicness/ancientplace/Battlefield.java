@@ -15,6 +15,8 @@ import static com.epicness.ancientplace.Rules.MAP_SCALE;
 
 class Battlefield {
     private static final float AI_DELIVERY = .9f;
+    private static final Color TONGUE = Color.valueOf("ff9b9f");
+    private static final Color MARKET = Color.valueOf("ffab5b");
     private float scale;
 
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
@@ -147,6 +149,18 @@ class Battlefield {
         Faction player = match.player;
         drawEquipTargets(player, player.home, selected);
         drawEquipTargets(player, match.combat.marching, selected);
+        if (selected != null) drawUnit(selected, match.ticks, true);
+    }
+
+    void drawCreaturePreview(Faction player, Placement placement) {
+        shapes.setColor(GOLD);
+        shapes.circle(placement.x, placement.y, Rules.FOOTPRINT + 3, 2 * scale);
+        art.cardIcon(player.held, placement.x, placement.y, Rules.CREATURE_SIZE, PAPER);
+    }
+
+    void drawSelectedBuilding(Site site) {
+        shapes.setColor(GOLD);
+        shapes.circle(site.x, site.y, 45, 2 * scale);
     }
 
     private void drawEquipTargets(Faction player, List<Creature> units, Creature selected) {
@@ -159,7 +173,7 @@ class Battlefield {
     }
 
     private void drawUnits(List<Creature> units, int ticks) {
-        for (Creature unit : units) if (unit.hp > 0) drawUnit(unit, ticks);
+        for (Creature unit : units) if (unit.hp > 0) drawUnit(unit, ticks, false);
     }
 
     private void drawChest(Chest chest) {
@@ -182,11 +196,7 @@ class Battlefield {
 
     private void drawShop(Match match, float uiOpacity) {
         MarketLayout market = match.shop.layout;
-        shapes.filledCircle(market.x, market.y, MarketLayout.RADIUS, INK);
-        shapes.setColor(GOLD);
-        shapes.circle(market.x, market.y, MarketLayout.RADIUS, 3);
-        art.gear(market.x, market.y, 40, match.cycleFraction());
-        art.icon(art.clock, market.x, market.y, 50, GOLD);
+        art.marketStall(market, MARKET);
         if (uiOpacity <= 0) return;
         art.opacity = uiOpacity;
         float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
@@ -197,14 +207,14 @@ class Battlefield {
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
             Color tint = buyer != null ? art.factionColor(buyer.side)
-                : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? GOLD : MUTED;
+                : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? MARKET : MUTED;
             art.panel(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(card, x, y + 8, 48, tint, flip);
             if (flip > .75f) {
                 if (buyer != null) art.label("SOLD", x, y + 40, tint, 1.12f);
                 else art.price(card.cost, x, y + 40, tint, 1.12f);
-                art.heading(card.title(), x, y - 25, tint, .90f);
-                art.label(card.role, x, y - 42, tint, .69f);
+                art.heading(card.title(), x, y - 25, tint, .95f);
+                art.label(card.role, x, y - 44, tint, .74f);
             }
         }
         art.opacity = 1;
@@ -219,20 +229,27 @@ class Battlefield {
         }
     }
 
-    private void drawUnit(Creature unit, int ticks) {
+    private void drawUnit(Creature unit, int ticks, boolean highlighted) {
         float bounce = unit.lift(ticks);
         Color tint = art.factionColor(unit.owner.side);
         float x = unit.x + unit.recoilX(), groundY = unit.y + unit.recoilY();
         float y = groundY + bounce;
         float size = Rules.CREATURE_SIZE;
         if (unit.type == Card.DRAGON || unit.type == Card.GOLEM) size *= Rules.LARGE_CREATURE_SCALE;
-        Color body = unit.recoiling() ? PAPER : tint;
+        Color body = highlighted ? Color.WHITE : unit.recoiling() ? PAPER : tint;
         float facing = unit.facingLeft ? -1 : 1;
         if (unit.type == Card.DRAGON) y = art.dragon(x, groundY, bounce, size, unit.goofy, facing, body);
         else if (unit.type == Card.FISH) art.fish(x, y, size, body, facing, unit.travel, unit.fishMotion);
         else if (unit.type == Card.STAG) art.cardIcon(unit.type, x, y, size, body, facing);
         else if (unit.type == Card.AIRSHIP) art.cardIcon(unit.type, x, y, size, body, -facing);
         else art.cardIcon(unit.type, x, y, size, body);
+        float tongue = unit.tongueProgress();
+        if (tongue > 0) {
+            float mouthY = y - 2;
+            float mouthX = x + Math.signum(unit.tongueX - x) * 3;
+            shapes.line(mouthX, mouthY, MathUtils.lerp(mouthX, unit.tongueX, tongue),
+                MathUtils.lerp(mouthY, unit.tongueY, tongue), TONGUE, 1.6f);
+        }
         if (unit.equipment != null) {
             float swing = unit.owner.mine.worker == unit && unit.owner.mine.active() ? facing * MathUtils.sin(ticks * .23f) * 57 : 0;
             art.equippedTool(unit.equipment, x, y, size, facing, swing, tint);

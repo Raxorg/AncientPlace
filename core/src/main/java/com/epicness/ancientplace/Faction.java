@@ -21,7 +21,8 @@ class Faction {
     int extraHousing, buildingIncome, built, lastIncome;
     Card held, purchased;
     boolean placingPurchase;
-    private int toolSlot = -1;
+    private int sourceSlot = -1;
+    private long deal, sourceDeal;
     Road route;
     int departure, kills, chests;
     int hp = WALL, gold = START_GOLD, incoming;
@@ -50,6 +51,7 @@ class Faction {
 
     void draw(Random random) {
         // Shuffle entries, keeping duplicates as distinct bag slots.
+        deal++;
         for (int i = 0; i < HAND; i++) hand[i] = drawEntry(random, i);
     }
 
@@ -104,22 +106,18 @@ class Faction {
         return canPlace(card) && gold >= card.cost;
     }
 
-    boolean pay(Card card) {
-        if (card == null || card.tool() || !canTake(card)) return false;
+    boolean take(int index) {
+        Card card = hand[index];
+        if (!canLift(card)) return false;
         held = card;
-        gold -= card.cost;
+        sourceSlot = index;
+        sourceDeal = deal;
+        hand[index] = null;
         return true;
     }
 
-    boolean take(int index) {
-        Card card = hand[index];
-        if (card != null && card.tool()) {
-            if (!canTake(card)) return false;
-            held = card;
-            toolSlot = index;
-        } else if (!pay(card)) return false;
-        hand[index] = null;
-        return true;
+    private boolean canLift(Card card) {
+        return alive() && held == null && card != null && card.matches(side);
     }
 
     boolean canTakePurchase() {
@@ -127,46 +125,75 @@ class Faction {
     }
 
     boolean takePurchase() {
-        if (!canTakePurchase()) return false;
+        if (!canLift(purchased)) return false;
         held = purchased;
         placingPurchase = true;
         return true;
     }
 
     boolean place(float x, float y) {
-        if (held == null) return false;
-        if (held.tool()) return equip(toolTarget(held, x, y));
-        if (held.building()) build(x, y);
-        else combat.enter(combat.spawn(this, held, x, y), null);
-        finishPlacement();
-        return true;
+        return release(x, y, true).legal();
     }
 
-    boolean equip(Creature target) {
-        if (held == null || !held.tool()) return false;
-        if (target == null || !canEquip(held, target) || !placingPurchase && gold < held.cost) {
-            if (toolSlot >= 0) hand[toolSlot] = held;
-            clearPlacement();
-            return false;
+    Placement resolve(float x, float y, boolean battlefield) {
+        Placement.Status status = Placement.Status.VALID;
+        Site site = null;
+        Creature target = null;
+        if (!battlefield || !alive() || held == null || !held.matches(side)
+            || (!held.tool() && !side.placementArea(x, y))) {
+            status = Placement.Status.OUTSIDE;
+        } else if (!placingPurchase && gold < held.cost) {
+            status = Placement.Status.GOLD;
+        } else if (held.tool()) {
+            target = toolTarget(held, x, y);
+            if (target == null) status = Placement.Status.TARGET;
+        } else if (held.building()) {
+            site = nearestOpenSite(x, y);
+            if (site == null) status = Placement.Status.SITE;
+        } else if (population() >= capacity()) {
+            status = Placement.Status.HOUSING;
+        } else {
+            // Preserve a small inset at the wall so the creature's footprint fits its drop.
+            float dx = x - side.x, dy = y - side.y;
+            float radius = BASE_RADIUS - FOOTPRINT;
+            float scale = radius / Math.max(radius, (float)Math.sqrt(dx * dx + dy * dy));
+            x = side.x + dx * scale;
+            y = side.y + dy * scale;
         }
-        target.equipment = held;
-        if (held == Card.PICKAXE && target.type == Card.STICKMAN) mine.assign(target);
-        if (!placingPurchase) gold -= held.cost;
-        finishPlacement();
-        return true;
+        return new Placement(status, x, y, site, target);
     }
 
-    private void finishPlacement() {
+    Placement release(float x, float y, boolean battlefield) {
+        Placement placement = resolve(x, y, battlefield);
+        if (!placement.legal()) {
+            cancelPlacement();
+            return placement;
+        }
+        if (!placingPurchase) gold -= held.cost;
+        if (placement.target != null) {
+            placement.target.equipment = held;
+            if (held == Card.PICKAXE && placement.target.type == Card.STICKMAN) mine.assign(placement.target);
+        } else if (placement.site != null) {
+            build(placement.site);
+        } else {
+            combat.enter(combat.spawn(this, held, placement.x, placement.y), null);
+        }
         if (placingPurchase) {
             bag.add(purchased);
             purchased = null;
         }
         clearPlacement();
+        return placement;
+    }
+
+    void cancelPlacement() {
+        if (held != null && sourceSlot >= 0 && sourceDeal == deal) hand[sourceSlot] = held;
+        clearPlacement();
     }
 
     void clearPlacement() {
         held = null;
-        toolSlot = -1;
+        sourceSlot = -1;
         placingPurchase = false;
     }
 
@@ -206,7 +233,7 @@ class Faction {
         return target;
     }
 
-    Site preview(float x, float y) {
+    private Site nearestOpenSite(float x, float y) {
         int sector = side.sector(x, y);
         Site nearest = null;
         float best = Float.MAX_VALUE;
@@ -222,14 +249,43 @@ class Faction {
         return nearest;
     }
 
-    private void build(float x, float y) {
-        preview(x, y).type = held;
+    private void build(Site site) {
+        site.type = held;
+        site.remaining = held.productionPeriod();
         built++;
         buildingIncome += held.incomeBonus();
         if (held.housingBonus() > 0) {
             extraHousing += held.housingBonus();
             releaseReady();
         }
+    }
+
+    boolean demolish(Site site) {
+        if (!alive() || held != null || site == null || site.type == null) return false;
+        for (Site owned : sites) {
+            if (owned != site) continue;
+            buildingIncome -= site.type.incomeBonus();
+            extraHousing -= site.type.housingBonus();
+            built--;
+            site.type = null;
+            site.remaining = site.cooldown = 0;
+            return true;
+        }
+        return false;
+    }
+
+    Site buildingAt(float x, float y) {
+        Site nearest = null;
+        float best = 39 * 39;
+        for (Site site : sites) {
+            float dx = x - site.x, dy = y - site.y;
+            float distance = dx * dx + dy * dy;
+            if (site.type != null && distance < best) {
+                best = distance;
+                nearest = site;
+            }
+        }
+        return nearest;
     }
 
     void produce() {
@@ -252,7 +308,7 @@ class Faction {
         if (population() >= capacity()) return;
         for (Site b : sites) {
             if (!b.produces() || b.remaining > 0) continue;
-            b.remaining = PRODUCTION_PERIOD;
+            b.remaining = b.type.productionPeriod();
             send(b.type.recruit(), b.x, b.y, lanes[b.sector]);
         }
     }

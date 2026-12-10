@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Random;
 
 import static com.epicness.ancientplace.Card.*;
+import static com.epicness.ancientplace.CardFixture.lift;
 import static com.epicness.ancientplace.Rules.*;
 import static com.epicness.ancientplace.Side.*;
 
@@ -114,7 +115,7 @@ final class Milestone10Checks {
     private static Site build(Faction faction, Card card, int sector) {
         Site site = faction.openSite(sector);
         int balance = faction.gold;
-        check(site != null && faction.pay(card) && faction.place(site.x, site.y) && site.type == card
+        check(site != null && lift(faction, card) && faction.place(site.x, site.y) && site.type == card
             && faction.gold == balance - card.cost, card + " uses a normal sector site and payment");
         return site;
     }
@@ -132,7 +133,7 @@ final class Milestone10Checks {
             Card variant = owner.side == NORTH ? LODGE : MUSHROOM_HUT;
             build(owner, variant, 2);
             check(owner.capacity() == START_CAP + (variant == LODGE ? 5 : 1)
-                && owner.population() == START_CAP + 1 && tree.remaining == PRODUCTION_PERIOD,
+                && owner.population() == START_CAP + 1 && tree.remaining == TREE_PERIOD,
                 variant + " immediately releases a waiting recruit");
         }
         Site sentinel = build(north.player, SENTINEL, 1);
@@ -187,7 +188,7 @@ final class Milestone10Checks {
         int balance = owner.gold;
         check(card.cost == cost && card.health == hp && card.speed == speed && card.damage == damage
             && card.interval == cooldown && card.siege == wall, card + " ships its specified stats");
-        check(owner.pay(card) && owner.place(side.x, side.y) && owner.population() == 1 && owner.gold == balance - cost,
+        check(lift(owner, card) && owner.place(side.x, side.y) && owner.population() == 1 && owner.gold == balance - cost,
             card + " uses normal placement and housing");
         owner.route = owner.lanes[1];
         match.step();

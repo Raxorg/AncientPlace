@@ -38,6 +38,11 @@ enum Side {
         return dx * forwardX + dy * forwardY >= 0 && dx * dx + dy * dy <= outer * outer;
     }
 
+    boolean placementArea(float px, float py) {
+        float dx = px - x, dy = py - y;
+        return dx * forwardX + dy * forwardY >= 0 && dx * dx + dy * dy <= Rules.BASE_RADIUS * Rules.BASE_RADIUS;
+    }
+
     int wallSector(float px, float py) {
         float dx = px - x, dy = py - y;
         int inner = Rules.BASE_RADIUS - Rules.WALL_MARGIN;

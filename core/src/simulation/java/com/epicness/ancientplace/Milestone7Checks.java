@@ -7,6 +7,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static com.epicness.ancientplace.Rules.*;
+import static com.epicness.ancientplace.CardFixture.lift;
 import static com.epicness.ancientplace.Side.*;
 
 /** Focused fixtures only. No match is played from start to finish. */
@@ -38,7 +39,8 @@ public final class Milestone7Checks {
     }
 
     private static Creature place(Faction faction, Card card, float offset) {
-        check(faction.pay(card) && faction.place(faction.side.x + offset, faction.side.y), "place " + card);
+        Side side = faction.side;
+        check(lift(faction, card) && faction.place(side.x + side.forwardY * offset, side.y - side.forwardX * offset), "place " + card);
         return faction.home.get(faction.home.size() - 1);
     }
 
@@ -48,7 +50,7 @@ public final class Milestone7Checks {
     }
 
     private static void equip(Faction faction, Card tool, Creature unit) {
-        check(take(faction, tool) && faction.equip(unit), "equip " + tool);
+        check(take(faction, tool) && faction.place(unit.x, unit.y), "equip " + tool);
     }
 
     private static Creature march(Match match, Road road, float distance) {
@@ -161,9 +163,10 @@ public final class Milestone7Checks {
         int before = player.gold;
         check(take(player, Card.SWORD) && player.gold == before, "no charge at pickup");
         player.draw(match.random);
-        check(!player.place(stick.x + 37, stick.y) && player.hand[0] == Card.SWORD && player.gold == before,
-            "invalid sword returns to its source across refill");
-        check(player.take(0) && player.place(stick.x + 36, stick.y) && stick.canFight(), "sword accepts exact range");
+        Card newDeal = player.hand[0];
+        check(!player.place(stick.x + 37, stick.y) && player.hand[0] == newDeal && player.gold == before,
+            "invalid sword leaves the refill intact");
+        check(take(player, Card.SWORD) && player.place(stick.x + 36, stick.y) && stick.canFight(), "sword accepts exact range");
         check(!player.canEquip(Card.PICKAXE, stick), "equipment is permanent");
 
         Creature worker = place(player, Card.STICKMAN, 20);
@@ -174,7 +177,7 @@ public final class Milestone7Checks {
         check(player.takePurchase() && player.place(worker.x, worker.y) && player.gold == gold && player.bag.size() == copies + 1,
             "purchased tool equips free and adds exactly one copy");
         player.gold = 10;
-        check(player.pay(Card.STICKMAN) && player.place(player.side.x + 60, player.side.y), "place second would-be miner");
+        check(lift(player, Card.STICKMAN) && player.place(player.side.x + 60, player.side.y), "place second would-be miner");
         Creature other = player.home.get(player.home.size() - 1);
         check(!player.canEquip(Card.PICKAXE, other), "the walking miner already owns the only slot");
         check(take(player, Card.SWORD), "pick up with a living target");
@@ -187,7 +190,7 @@ public final class Milestone7Checks {
         Faction player = match.player;
         player.gold = 40;
         Creature worker = place(player, Card.STICKMAN, 0);
-        check(player.pay(Card.WINDMILL) && player.place(player.side.x, player.side.y), "build mill");
+        check(lift(player, Card.WINDMILL) && player.place(player.side.x, player.side.y), "build mill");
         equip(player, Card.PICKAXE, worker);
         player.route = player.lanes[0];
         match.ticks = CYCLE - 1;
@@ -275,7 +278,7 @@ public final class Milestone7Checks {
         for (int i = 1; i <= 9; i++) {
             Faction faction = match.factions[(i - 1) % ALL.length];
             faction.gold = Card.DRAGON.cost - 1;
-            check(!faction.pay(Card.DRAGON), "failed dragon does not spawn");
+            check(lift(faction, Card.DRAGON) && !faction.place(faction.side.x, faction.side.y), "failed dragon does not spawn");
             faction.gold++;
             check(place(faction, Card.DRAGON, i).goofy == (i % 3 == 0), "single match-wide third-spawn count");
         }

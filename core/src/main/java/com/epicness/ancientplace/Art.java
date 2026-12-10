@@ -40,7 +40,7 @@ class Art implements Disposable {
     private final TextureAtlas atlas = loadAtlas();
     final Sprite castle = sprite(atlas, "fortress", -1);
     final Sprite chest = sprite(atlas, "chest", -1);
-    final Sprite clock = sprite(atlas, "ancientMachine", -1);
+    private final Texture stall = new Texture(Gdx.files.internal("market-stall.png"));
     final Sprite outcrop = sprite(atlas, "crystalOutcrop", -1);
     final Sprite sparkle = sprite(atlas, "discoverySparkle", -1);
     final Sprite book = sprite(atlas, "codexBook", -1);
@@ -120,7 +120,15 @@ class Art implements Disposable {
         pixel = new Texture(map);
         map.dispose();
         shapes = new ShapeDrawer(batch, new TextureRegion(pixel));
+        stall.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (Card card : Card.values()) cards[card.ordinal()] = sprite(atlas, card.region, card.regionIndex);
+    }
+
+    void marketStall(MarketLayout layout, Color tint) {
+        batch.setColor(tint);
+        batch.draw(stall, layout.x - MarketLayout.WIDTH / 2f, layout.y - MarketLayout.HEIGHT / 2f,
+            MarketLayout.WIDTH, MarketLayout.HEIGHT);
+        batch.setColor(Color.WHITE);
     }
 
     private static BitmapFont font(String name) {
@@ -274,6 +282,7 @@ class Art implements Disposable {
     @Override
     public void dispose() {
         atlas.dispose();
+        stall.dispose();
         pixel.dispose();
         regular.dispose();
         bold.dispose();

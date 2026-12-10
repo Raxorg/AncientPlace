@@ -3,6 +3,7 @@ package com.epicness.ancientplace;
 import java.util.Random;
 
 import static com.epicness.ancientplace.Rules.*;
+import static com.epicness.ancientplace.CardFixture.lift;
 import static com.epicness.ancientplace.Side.*;
 
 /** Seeded simulation checks, invoked by Gradle's matchChecks task. */
@@ -73,13 +74,11 @@ public class MatchChecks {
         m.toggle(1);
         check(!m.selected[1], "opening confirmed once");
         Card first = f.hand[0] = Card.FROG;
-        check(f.take(0) && f.gold == START_GOLD - first.cost && !f.take(1), "pay once on pickup");
+        check(f.take(0) && f.gold == START_GOLD && !f.take(1), "pickup lifts without paying");
         advance(m, CYCLE);
-        check(f.hand[0] != null && f.held == first, "paid across reset");
-        for (int i = 0; i < f.capacity(); i++) f.home.add(new Creature(f, Card.BIRD, 0, 0));
-        f.place(999, 999);
-        Creature last = f.home.get(f.capacity());
-        check(Math.abs(Math.hypot(last.x, last.y - SOUTH.y) - BASE_RADIUS) < .01, "clamp to arc");
+        check(f.hand[0] != null && f.held == first, "drag stays active across reset");
+        Card refill = f.hand[0];
+        check(!f.place(999, 999) && f.gold == START_GOLD + INCOME && f.hand[0] == refill, "reject outside drop and preserve refill");
         Creature behind = new Creature(f, Card.FISH, 40, SOUTH.y - 100);
         check(behind.x == 40 && behind.y == SOUTH.y, "clamp to straight edge");
         check(!f.canTake(Card.FISH) && f.bag.size() == BAG_SIZE, "overflow blocks future hand plays");
@@ -90,26 +89,25 @@ public class MatchChecks {
         Faction f = m.at(SOUTH);
         f.gold = 30;
         for (Card type : new Card[]{Card.TREE, Card.TREE}) {
-            check(f.pay(type), "valid structure");
-            f.place(999, 999);
+            check(lift(f, type) && f.place(SOUTH.x, SOUTH.y), "valid structure");
         }
         check(f.capacity() == START_CAP, "starting housing");
         for (int i = 0; i < START_CAP - 1; i++) f.home.add(new Creature(f, Card.FROG, f.side.x + i * 27, f.side.y));
         startWithoutRecruits(m);
         m.ticks = CYCLE - 1;
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
-        check(f.population() == START_CAP - 1 && f.pay(Card.FROG), "pay before production");
+        check(f.population() == START_CAP - 1 && lift(f, Card.FROG), "lift before production");
         m.step();
         check(f.population() == START_CAP + 5, "both trees before castle overflow");
-        f.place(0, 0);
+        check(!f.place(SOUTH.x, SOUTH.y), "filled housing rejects an old drag");
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
         advance(m, 4 * HZ);
-        check(f.population() == START_CAP + 6 && f.home.isEmpty() && !f.canTake(Card.BIRD)
+        check(f.population() == START_CAP + 5 && f.home.isEmpty() && !f.canTake(Card.BIRD)
             && f.waitingRecruits() == 2, "marchers occupy slots and trees wait");
         int deaths = 0;
         for (Creature unit : m.combat.marching) {
-            if (unit.owner == f && deaths++ < 6) unit.hp = 0;
+            if (unit.owner == f && deaths++ < 5) unit.hp = 0;
         }
         m.step();
         check(f.population() == START_CAP && f.waitingRecruits() == 2, "full after deaths");
@@ -123,16 +121,15 @@ public class MatchChecks {
         check(f.population() == START_CAP + 1 && f.home.isEmpty() && f.waitingRecruits() == 0, "mid-cycle batch");
         f.route = null;
         for (Site site : f.sites) {
-            if (site.type == Card.TREE) check(site.remaining == PRODUCTION_PERIOD, "waiting earned no progress");
+            if (site.type == Card.TREE) check(site.remaining == TREE_PERIOD, "waiting earned no progress");
         }
-        for (int i = 0; i < PRODUCTION_PERIOD; i++) f.produce();
-        check(f.waitingRecruits() == 2 && f.pay(Card.HOUSE), "one waiting bird per tree");
-        f.place(0, 0);
+        for (int i = 0; i < TREE_PERIOD; i++) f.produce();
+        check(f.waitingRecruits() == 2 && lift(f, Card.HOUSE), "one waiting bird per tree");
+        f.place(SOUTH.x, SOUTH.y);
         check(f.population() == START_CAP + HOUSE_CAP && f.capacity() == START_CAP + HOUSE_CAP && f.waitingRecruits() == 0,
             "house releases immediately");
         while (f.built < f.sites.length) {
-            check(f.pay(Card.HOUSE), "available site");
-            f.place(0, 0);
+            check(lift(f, Card.HOUSE) && f.place(SOUTH.x, SOUTH.y), "available site");
         }
         check(!f.canTake(Card.TREE), "no vacant site");
     }
@@ -147,13 +144,12 @@ public class MatchChecks {
             }
         }
         for (int i = 0; i < SITES_PER_SECTOR; i++) {
-            check(f.pay(Card.TREE), "tree purchase");
-            Site preview = f.preview(-130, SOUTH.y + 60);
+            check(lift(f, Card.TREE), "tree drag");
+            Site preview = f.resolve(-130, SOUTH.y + 60, true).site;
             f.place(-130, SOUTH.y + 60);
             check(preview.sector == 2 && preview.type == Card.TREE, "prefer west");
         }
-        Site other = f.preview(-130, SOUTH.y + 60);
-        check(other.sector == 1 && f.pay(Card.TREE), "full sector fallback");
+        check(lift(f, Card.TREE) && f.resolve(-130, SOUTH.y + 60, true).site.sector == 1, "full sector fallback");
         f.place(-130, SOUTH.y + 60);
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) site.remaining = 1;
@@ -189,7 +185,7 @@ public class MatchChecks {
                 "winning AI pays once and places");
             check(m.at(WEST).gold + m.at(NORTH).gold + m.at(EAST).gold == 2 * START_GOLD + remaining, "losers keep gold");
             check(player.takePurchase(), "purchased card can be placed");
-            player.place(0, 0);
+            player.place(SOUTH.x, SOUTH.y);
             check(player.purchased == null && player.gold == remaining && player.bag.size() == BAG_SIZE + 1,
                 "first placement adds one copy and costs no gold");
         }
@@ -228,8 +224,8 @@ public class MatchChecks {
         startWithoutRecruits(m);
         f.route = new Road(SOUTH, EAST);
         for (int i = 0; i < 2; i++) {
-            f.pay(Card.BIRD);
-            f.place(0, 0);
+            lift(f, Card.BIRD);
+            f.place(SOUTH.x, SOUTH.y);
         }
         m.step();
         f.route = new Road(SOUTH, NORTH);

@@ -189,7 +189,7 @@ final class Milestone9Checks {
     }
 
     private static void frogTravel() {
-        check(HOP_CYCLE == 24 && HOP_TICKS == 16, "16 moving ticks and eight grounded ticks");
+        check(HOP_CYCLE == 24 && HOP_TICKS == 14, "14 moving ticks and ten grounded ticks");
         Match match = fixture();
         Road lane = match.player.lanes[1];
         Creature frog = marcher(match, SOUTH, lane, Card.FROG, lane.length / 2 - 100, 0);

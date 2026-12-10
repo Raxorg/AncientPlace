@@ -6,11 +6,11 @@ class Site {
     final int sector;
     final float x, y;
     Card type;
-    int remaining = PRODUCTION_PERIOD;
+    int remaining;
     int cooldown;
 
     float productionProgress() {
-        return 1 - remaining / (float)PRODUCTION_PERIOD;
+        return produces() ? 1 - remaining / (float)type.productionPeriod() : 0;
     }
 
     boolean produces() { return type != null && type.producer(); }

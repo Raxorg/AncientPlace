@@ -151,8 +151,8 @@ class Setup {
         Color text = locked ? MUTED : PAPER;
         art.panel(x, y, CARD_WIDTH, CARD_HEIGHT, count == 0 ? MUTED : tint, 1);
         art.heading(card.title(), x, y + 51, text, 1);
-        art.price(card.cost, x + 44, y + 22, locked ? MUTED : GOLD, .9f);
-        art.cardIcon(card, x - 11, y + 16, 49, tint);
+        art.price(card.cost, x + 44, y + 24, locked ? MUTED : GOLD, .9f);
+        art.cardIcon(card, x, y + 16, 49, tint);
         if (locked) art.fittedIcon(art.lock, x + 44, y, 17, MUTED);
         art.label(card.role, x, y - 18, text, .9f);
         art.label("" + count, x, y - COUNT_Y, text, 1.4f);

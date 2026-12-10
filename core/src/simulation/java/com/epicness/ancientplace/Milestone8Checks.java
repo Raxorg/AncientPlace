@@ -380,21 +380,24 @@ final class Milestone8Checks {
     }
 
     private static void marketAndCrossing() {
-        int clearance = MarketLayout.RADIUS + ROAD_HALF;
         for (Side human : ALL) {
             Match match = match(human, true);
             MarketLayout layout = match.shop.layout;
-            check((layout.x - human.x) * human.forwardX + (layout.y - human.y) * human.forwardY < -MarketLayout.RADIUS,
+            int rearExtent = human.forwardX == 0 ? MarketLayout.HEIGHT / 2 : MarketLayout.WIDTH / 2;
+            check((layout.x - human.x) * human.forwardX + (layout.y - human.y) * human.forwardY < -rearExtent,
                 "full market footprint behind player wall");
             for (Side side : ALL) {
+                check(layout.distanceSquaredTo(side.x, side.y) > 85 * 85, "market clears castle");
                 for (Road road : match.at(side).lanes) {
-                    check(road.distanceSquaredTo(layout.x, layout.y) > clearance * clearance, "market clears every road and gate");
+                    for (float d = 0; d <= road.length; d += 4) {
+                        check(layout.distanceSquaredTo(road.x(d), road.y(d)) > ROAD_HALF * ROAD_HALF, "market clears every road and gate");
+                    }
                     if (side.destination(1) == road.to) check(road.distanceSquaredTo(0, 0) < .01f, "both middles cross at open center");
                     for (Road other : match.player.lanes) check(Math.abs(road.length - other.length) <= .5f, "equal travel after removing bypasses");
                 }
-                for (Site site : match.at(side).sites) check(squared(layout.x - site.x, layout.y - site.y) > 225 * 225, "market clears plots");
+                for (Site site : match.at(side).sites) check(layout.distanceSquaredTo(site.x, site.y) > 39 * 39, "market clears plots");
                 Mine mine = match.at(side).mine;
-                check(squared(layout.x - mine.x, layout.y - mine.y) > 230 * 230, "market clears outcrops");
+                check(layout.distanceSquaredTo(mine.x, mine.y) > 45 * 45, "market clears outcrops");
                 float rear = (side.x - mine.x) * side.forwardX + (side.y - mine.y) * side.forwardY;
                 float across = (mine.x - side.x) * side.forwardY - (mine.y - side.y) * side.forwardX;
                 check(rear > 0 && rear < BASE_RADIUS && Math.abs(across) < BASE_RADIUS, "all four outcrops sit in their backyards");
@@ -403,7 +406,7 @@ final class Milestone8Checks {
                 check(layout.offerAt(layout.offerX(i), layout.offerY(i)) == i, "offer hitbox uses rendered position");
                 int edgeX = Math.abs(layout.offerX(i) - layout.x) + MarketLayout.OFFER_WIDTH / 2;
                 int edgeY = Math.abs(layout.offerY(i) - layout.y) + MarketLayout.OFFER_HEIGHT / 2;
-                check(squared(edgeX, edgeY) < MarketLayout.RADIUS * MarketLayout.RADIUS, "full card fits market footprint");
+                check(edgeX < MarketLayout.WIDTH / 2 && edgeY < MarketLayout.HEIGHT / 2, "full card fits market footprint");
             }
             check(layout.offerAt(0, 0) == -1, "old market position is open");
             stock(match, Card.TREE, Card.HORSE);
@@ -430,7 +433,4 @@ final class Milestone8Checks {
         }
     }
 
-    private static float squared(float x, float y) {
-        return x * x + y * y;
-    }
 }

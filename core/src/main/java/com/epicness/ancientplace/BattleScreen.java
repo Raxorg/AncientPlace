@@ -39,6 +39,7 @@ class BattleScreen extends ScreenAdapter {
     private final Random random = new Random();
     private final Match backdrop = new Match(new Random(39), false);
     private Match match;
+    private Site selectedBuilding;
     private float pending, introTime, deliveryTime, welcomeTime;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport world = new FitViewport(1280, 720, camera);
@@ -87,10 +88,14 @@ class BattleScreen extends ScreenAdapter {
                 return true;
             }
             if (controlsOpen) {
-                if (keycode == ESCAPE || keycode == ENTER) setControls(false);
+                if (keycode == ESCAPE || keycode == ENTER) {
+                    consumeKey = keycode;
+                    setControls(false);
+                }
                 return true;
             }
             if (keycode == ESCAPE && (match == null || !opening())) {
+                consumeKey = keycode;
                 setControls(true);
                 return true;
             }
@@ -194,15 +199,22 @@ class BattleScreen extends ScreenAdapter {
                         return true;
                     }
                     if (Hud.purchaseSlot(mouse.x, mouse.y)) {
-                        if (deliveryTime >= DELIVERY) player.takePurchase();
+                        if (deliveryTime >= DELIVERY && player.takePurchase()) selectedBuilding = null;
                         return true;
                     }
                     if (slot >= 0) {
-                        Card card = player.hand[slot];
-                        if (!player.take(slot) && card != null && player.gold < card.cost) audio.play(NO_GOLD);
+                        if (player.take(slot)) selectedBuilding = null;
                         return true;
                     }
+                    if (selectedBuilding != null && Hud.demolishButton(mouse.x, mouse.y)) {
+                        player.demolish(selectedBuilding);
+                        selectedBuilding = null;
+                        return true;
+                    }
+                    if (Hud.blocksPlacement(mouse.x, mouse.y)) return true;
                     world.unproject(mouse.set(x, y));
+                    selectedBuilding = player.buildingAt(mouse.x, mouse.y);
+                    if (selectedBuilding != null) return true;
                     int offer = match.shop.layout.offerAt(mouse.x, mouse.y);
                     if (offer >= 0) {
                         buyOffer(player, offer);
@@ -254,11 +266,17 @@ class BattleScreen extends ScreenAdapter {
                 consumeRelease = false;
                 return true;
             }
-            if (controlsOpen || codexOpen || discovery != null) return true;
-            if (button == Input.Buttons.LEFT && match != null && match.started && !match.finished) {
+            if (controlsOpen || codexOpen || discovery != null) {
+                if (match != null && button == Input.Buttons.LEFT) match.player.cancelPlacement();
+                return true;
+            }
+            if (button == Input.Buttons.LEFT && match != null && match.started && !match.finished && match.player.held != null) {
+                boolean allowed = dropOnBattlefield(x, y);
                 world.unproject(mouse.set(x, y));
                 Card card = match.player.held;
-                if (match.player.place(mouse.x, mouse.y)) audio.play(card.tool() ? EQUIP : PLACE);
+                Placement placement = match.player.release(mouse.x, mouse.y, allowed);
+                if (placement.legal()) audio.play(card.tool() ? EQUIP : PLACE);
+                else if (placement.status == Placement.Status.GOLD) audio.play(NO_GOLD);
             }
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
@@ -268,6 +286,10 @@ class BattleScreen extends ScreenAdapter {
         public boolean touchCancelled(int x, int y, int pointer, int button) {
             if (pointer == 0 && setup.hue.active()) {
                 setup.hue.cancel();
+                return true;
+            }
+            if (pointer == 0 && button == Input.Buttons.LEFT && match != null && match.player.held != null) {
+                match.player.cancelPlacement();
                 return true;
             }
             return false;
@@ -283,6 +305,7 @@ class BattleScreen extends ScreenAdapter {
         List<Card> bag = setup.startingCards();
         if (bag == null) return;
         match = new Match(random, setup.side(), bag, codex);
+        selectedBuilding = null;
         match.events = audio;
         match.onComplete = profile::completeMatch;
         art.playerHue(setup.side(), profile.hue());
@@ -299,6 +322,7 @@ class BattleScreen extends ScreenAdapter {
     private void showSetup() {
         welcome = false;
         match = null;
+        selectedBuilding = null;
         panning = false;
         audio.quietField();
         audio.theme(GameAudio.Theme.SETUP);
@@ -308,7 +332,11 @@ class BattleScreen extends ScreenAdapter {
     private void setControls(boolean open) {
         controlsOpen = open;
         panning = false;
-        if (open) audio.quietField();
+        if (open) {
+            if (match != null) match.player.cancelPlacement();
+            controls.open();
+            audio.quietField();
+        }
         else skipDelta = true;
     }
 
@@ -379,7 +407,7 @@ class BattleScreen extends ScreenAdapter {
         Side side = match.player.side;
         MarketLayout market = match.shop.layout;
         float focusX = MathUtils.lerp(side.x, market.x, .28f);
-        float focusY = MathUtils.lerp(side.y, market.y, market.y < side.y ? .68f : .28f);
+        float focusY = MathUtils.lerp(side.y, market.y, market.y < side.y ? .70f : .50f);
         camera.position.set(move * focusX, MathUtils.lerp(OPEN_Y, focusY, move), 0);
         camera.zoom = MathUtils.lerp(OVERVIEW, BASE_ZOOM, move);
     }
@@ -390,6 +418,12 @@ class BattleScreen extends ScreenAdapter {
         deliveryOrigin.y = Gdx.graphics.getHeight() - deliveryOrigin.y;
         hud.unproject(deliveryOrigin);
         deliveryTime = 0;
+    }
+
+    private boolean dropOnBattlefield(int screenX, int screenY) {
+        hud.unproject(mouse.set(screenX, screenY));
+        return mouse.x >= 0 && mouse.x < hud.getWorldWidth() && mouse.y >= 0 && mouse.y < hud.getWorldHeight()
+            && !controls.isButton(mouse.x, mouse.y) && !Hud.blocksPlacement(mouse.x, mouse.y);
     }
 
     private void overview() {
@@ -455,21 +489,26 @@ class BattleScreen extends ScreenAdapter {
         }
         float uiOpacity = MathUtils.clamp((introTime - CAMERA_MOVE) / HUD_FADE, 0, 1);
         beginWorld();
-        world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+        int pointerX = Gdx.input.getX(), pointerY = Gdx.input.getY();
+        boolean onBattlefield = dropOnBattlefield(pointerX, pointerY);
+        world.unproject(mouse.set(pointerX, pointerY));
         Faction player = match.player;
         boolean canOrder = advancing && match.started && !match.finished && player.alive();
-        Site preview = canOrder && player.held != null && player.held.building()
-            ? player.preview(mouse.x, mouse.y) : null;
+        Placement placement = canOrder && player.held != null ? player.resolve(mouse.x, mouse.y, onBattlefield) : null;
+        Site preview = placement == null ? null : placement.site;
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
-        Road hover = canOrder && player.held == null ? field.pick(player, mouse.x, mouse.y) : null;
+        Road hover = canOrder && onBattlefield && player.held == null ? field.pick(player, mouse.x, mouse.y) : null;
         boolean equipping = canOrder && player.held != null && player.held.tool();
-        Creature equipTarget = equipping ? player.toolTarget(player.held, mouse.x, mouse.y) : null;
         field.draw(match, hover, camera.zoom, preview, uiOpacity);
-        if (equipping) field.drawEquipTargets(match, equipTarget);
+        if (equipping) field.drawEquipTargets(match, placement.target);
+        if (placement != null && placement.legal() && !player.held.building() && !player.held.tool()) {
+            field.drawCreaturePreview(player, placement);
+        }
+        if (canOrder && selectedBuilding != null) field.drawSelectedBuilding(selectedBuilding);
         art.batch.end();
         if (uiOpacity <= 0) return;
         beginHud();
-        hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+        hud.unproject(mouse.set(pointerX, pointerY));
         Vector2 delivery = null;
         if (deliveryTime < DELIVERY) {
             float t = Interpolation.smooth.apply(deliveryTime / DELIVERY);
@@ -477,7 +516,7 @@ class BattleScreen extends ScreenAdapter {
                 MathUtils.lerp(deliveryOrigin.y, Hud.HAND_Y, t));
         }
         art.opacity = uiOpacity;
-        overlay.draw(match, mouse.x, mouse.y, preview, fallback, equipTarget, delivery, canOrder);
+        overlay.draw(match, mouse.x, mouse.y, placement, fallback, delivery, selectedBuilding);
         controls.drawButton();
         art.opacity = 1;
         drawModal();
@@ -559,6 +598,7 @@ class BattleScreen extends ScreenAdapter {
     @Override
     public void pause() {
         setup.hue.cancel();
+        if (match != null) match.player.cancelPlacement();
         appPaused = true;
         panning = false;
         consumeKey = -1;
