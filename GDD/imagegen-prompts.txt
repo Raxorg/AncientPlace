@@ -17,3 +17,17 @@ Show the actual playable world, full bleed, at a useful medium zoom with lots of
 In the upper middle a neutral antique brass market with the atlas's armillary machine turning above its roof, three miniature cards with icons and little prices offered directly by the stall in the world. A lively skirmish beside the market: a loose group of a dozen little blue frogs, fish and birds rushes up the selected road against a towering red dragon, red birds and red golem. A few green troops approaching from the west and yellow from the east. Make clear little clumps with breathing room and different poses, tiny white pixel impact sparks and motion ticks. Exactly four faction colors, blue, red, yellow and green. No other team colors.
 
 HUD: beautifully restrained ivory pixel lettering on black with small aged brass mechanical fittings. Upper left a compact resource readout with a crystal and 12, a house and 9/10. Upper center one striking solid sun-colored circular pie clock about two thirds filled gold and the remaining wedge dark amber with a thin toothed rim, NO digits, NO hole. Bottom center a neat hand of EXACTLY FOUR modest upright black cards with pale finely stepped pixel borders, each a distinct sprite from the atlas and a small gold cost in a corner. In order use a tree, frog, pickaxe, dragon, and legible labels "TREE", "FROG", "PICKAXE", "DRAGON" with costs 3, 2, 4, 20. Bottom left a small blue banner with "HOLD". No other text, title, caption, grid, panels, or frame. Make it feel like a real match in progress, not an infographic or a symmetrical overview diagram. Crisp pixel edges everywhere.
+
+Image: market-stall.png
+Saved as: assets/market-stall.png
+Reference: GDD/images/ancientplace-atlas-gameplay.png (Reference 02, Ancient War · The southern base)
+
+Prompt:
+Create one game-ready 2D raster sprite on a transparent canvas. The white pixels form thin, hard-edged, opaque vector-like strokes, as if drawn with a technical pen. All other pixels are fully transparent. The subject is a simple straight-on medieval market booth with one wide slanted striped awning, a scalloped front lip, two thin posts on stepped feet, and a small clockwork armillary sphere mounted on the roof. Reference 02 shows the desired shape almost exactly: follow the center-left stall silhouette and the screen's crisp unglowing outline style. Leave the whole space between posts empty for four UI offers drawn separately. White contours only, no fill, no halo or bloom, no feathering, no light effects, no opacity gradient, no shadows, no lettering, no cards, no coins, no other game objects. Isolated object, centered, wide landscape canvas.
+
+Image: ancient-war-cursor.png
+Saved as: .artifacts/Implementation/ancient-war-cursor.png
+Reference: None
+
+Prompt:
+Generate a single standalone custom mouse cursor sprite for Ancient War on a genuinely transparent background. Draw a classic northwest-pointing pointer arrow with a very clear sharp tip at its top left, a broad short wedge and small stepped tail, like a restrained medieval cut-paper arrow. Crisp opaque white body and a narrow charcoal outline for contrast on both dark terrain and bright UI. Strong simple silhouette readable at 32 by 32 display pixels. No ornament, symbols, text, shadow, glow, gradient, backdrop, grid or second variant. Center the full arrow silhouette inside the square with a small transparent margin and no clipping.
