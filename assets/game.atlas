@@ -193,6 +193,13 @@ opposingArrows
   orig: 188, 79
   offset: 0, 0
   index: -1
+outline-cursor
+  rotate: false
+  xy: 800, 1920
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
 padlock
   rotate: true
   xy: 1056, 1440

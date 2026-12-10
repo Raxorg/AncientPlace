@@ -1,6 +1,6 @@
 # Ancient War
 
-Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.4 game design document](GDD/index.html) covers Milestone 11 and inventories all 47 atlas regions. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
+Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.4 game design document](GDD/index.html) covers Milestone 11 and inventories all 48 atlas regions. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
 
 ## Play the vertical slice
 

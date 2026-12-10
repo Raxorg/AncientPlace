@@ -3,6 +3,7 @@ package com.epicness.ancientplace;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Cursor;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.GL30;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -24,6 +25,7 @@ class Art implements Disposable {
     private static final Color[] COLORS = {Color.valueOf("41baff"), Color.valueOf("81ee70"),
         Color.valueOf("ff6569"), Color.valueOf("ffdf46")};
     static final int ATLAS_MAX_MIP = 7;
+    static final int CURSOR_HOTSPOT_X = 3, CURSOR_HOTSPOT_Y = 2;
 
     final SpriteBatch batch = new SpriteBatch();
     final ShapeDrawer shapes;
@@ -38,6 +40,7 @@ class Art implements Disposable {
     float opacity = 1;
     private final Texture pixel;
     private final TextureAtlas atlas = loadAtlas();
+    private final Cursor cursor = loadCursor();
     final Sprite castle = sprite(atlas, "fortress", -1);
     final Sprite chest = sprite(atlas, "chest", -1);
     private final Texture stall = new Texture(Gdx.files.internal("market-stall.png"));
@@ -70,6 +73,27 @@ class Art implements Disposable {
             }
         }
         return loaded;
+    }
+
+    private Cursor loadCursor() {
+        Application.ApplicationType platform = Gdx.app.getType();
+        if (platform != Application.ApplicationType.Desktop && platform != Application.ApplicationType.WebGL) return null;
+
+        TextureAtlas.AtlasRegion region = atlas.findRegion("outline-cursor");
+        Pixmap outline = new Pixmap(region.getRegionWidth(), region.getRegionHeight(), Pixmap.Format.RGBA8888);
+        try {
+            Pixmap page = new Pixmap(Gdx.files.internal("game.png"));
+            try {
+                outline.drawPixmap(page, 0, 0, region.getRegionX(), region.getRegionY(), outline.getWidth(), outline.getHeight());
+            } finally {
+                page.dispose();
+            }
+            Cursor pointer = Gdx.graphics.newCursor(outline, CURSOR_HOTSPOT_X, CURSOR_HOTSPOT_Y);
+            Gdx.graphics.setCursor(pointer);
+            return pointer;
+        } finally {
+            outline.dispose();
+        }
     }
 
     static Sprite sprite(TextureAtlas atlas, String name, int index) {
@@ -281,6 +305,7 @@ class Art implements Disposable {
 
     @Override
     public void dispose() {
+        if (cursor != null) cursor.dispose();
         atlas.dispose();
         stall.dispose();
         pixel.dispose();

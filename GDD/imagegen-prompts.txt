@@ -24,10 +24,3 @@ Reference: GDD/images/ancientplace-atlas-gameplay.png (Reference 02, Ancient War
 
 Prompt:
 Create one game-ready 2D raster sprite on a transparent canvas. The white pixels form thin, hard-edged, opaque vector-like strokes, as if drawn with a technical pen. All other pixels are fully transparent. The subject is a simple straight-on medieval market booth with one wide slanted striped awning, a scalloped front lip, two thin posts on stepped feet, and a small clockwork armillary sphere mounted on the roof. Reference 02 shows the desired shape almost exactly: follow the center-left stall silhouette and the screen's crisp unglowing outline style. Leave the whole space between posts empty for four UI offers drawn separately. White contours only, no fill, no halo or bloom, no feathering, no light effects, no opacity gradient, no shadows, no lettering, no cards, no coins, no other game objects. Isolated object, centered, wide landscape canvas.
-
-Image: ancient-war-cursor.png
-Saved as: .artifacts/Implementation/ancient-war-cursor.png
-Reference: None
-
-Prompt:
-Generate a single standalone custom mouse cursor sprite for Ancient War on a genuinely transparent background. Draw a classic northwest-pointing pointer arrow with a very clear sharp tip at its top left, a broad short wedge and small stepped tail, like a restrained medieval cut-paper arrow. Crisp opaque white body and a narrow charcoal outline for contrast on both dark terrain and bright UI. Strong simple silhouette readable at 32 by 32 display pixels. No ornament, symbols, text, shadow, glow, gradient, backdrop, grid or second variant. Center the full arrow silhouette inside the square with a small transparent margin and no clipping.

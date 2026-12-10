@@ -23,7 +23,7 @@ final class AtlasChecks {
     public static void main(String[] args) throws IOException {
         TextureAtlasData data = new TextureAtlasData(new FileHandle("assets/game.atlas"), new FileHandle("assets"), false);
         BufferedImage image = ImageIO.read(new File("assets/game.png"));
-        check(data.getPages().size == 1 && data.getRegions().size == 47, "all 47 cuts on the matched page");
+        check(data.getPages().size == 1 && data.getRegions().size == 48, "all 48 cuts on the matched page");
         TextureAtlasData.Page page = data.getPages().first();
         check(page.width == image.getWidth() && page.height == image.getHeight() && page.width == 2048 && page.height == 2048,
             "matching power-of-two page");
@@ -42,16 +42,18 @@ final class AtlasChecks {
                     region.name + " centered origin");
                 checkUv(sprite, region, image.getWidth(), image.getHeight());
                 if (region.name.equals("dragon") || region.name.startsWith("goofyDragon")) checkMipGuard(region, image);
+                if (region.name.equals("outline-cursor")) checkCursor(region, image);
             }
             for (Card card : Card.values()) Art.sprite(atlas, card.region, card.regionIndex);
             check(atlas.findRegion("sprite", 24) != null, "Sentinel resolves the indexed cut");
+            check(atlas.findRegion("outline-cursor") != null, "outline cursor resolves from the atlas");
             fishAndPickaxe(atlas);
         } finally {
             atlas.dispose();
             Gdx.gl = null;
             Gdx.graphics = null;
         }
-        System.out.println("Atlas checks passed: 47 logical bounds and UVs, three dragon mip guards, mirrored fish tail and equipped pickaxe");
+        System.out.println("Atlas checks passed: 48 logical bounds and UVs, cursor hotspot, dragon mip guards, fish tail and pickaxe");
     }
 
     private static Texture emptyTexture(int width, int height) {
@@ -81,6 +83,13 @@ final class AtlasChecks {
             check(close(vertices[i * 5 + 3] * pageWidth, x[i]) && close(vertices[i * 5 + 4] * pageHeight, y[i]),
                 region.name + " upright UV corner " + i);
         }
+    }
+
+    private static void checkCursor(Region region, BufferedImage image) {
+        check(!region.rotate && region.width == 32 && region.height == 32, "cursor is an upright 32x32 cut");
+        check((image.getRGB(region.left + Art.CURSOR_HOTSPOT_X, region.top + Art.CURSOR_HOTSPOT_Y) >>> 24) != 0,
+            "cursor hotspot hits the arrow tip");
+        check((image.getRGB(region.left + 10, region.top + 13) >>> 24) == 0, "cursor interior is transparent");
     }
 
     private static void checkMipGuard(Region region, BufferedImage image) {
