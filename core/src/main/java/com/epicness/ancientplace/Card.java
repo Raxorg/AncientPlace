@@ -2,7 +2,7 @@ package com.epicness.ancientplace;
 
 /** Playtest stats use gold, HP, world units per second and 30 ticks per second. */
 enum Card {
-    // Creatures list cost, HP, speed, melee damage, attack interval and wall damage.
+    // Creatures list cost, HP, speed, creature damage, attack interval and wall damage.
     BIRD("bird", "Counters fish", 1, 24, 61, 3, 26, 2),
     FISH("fish", "Counters frogs", 1, 24, 46, 3, 30, 3),
     FROG("frog", "Counters birds", 1, 24, 51, 3, 28, 1),
@@ -11,7 +11,7 @@ enum Card {
     STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 1),
     SWORD("sword", "Arms a stickman", 1, Kind.TOOL, 0, null),
     HORSE("horse", "Fast cavalry", 3, 18, 94, 3, 25, 2),
-    CANNON("cannon", "Heavy wall damage", 4, 14, 28, 2, 40, 9),
+    CANNON("cannon", "Ranged siege", 4, 14, 28, 2, 40, 9),
     GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 2),
     DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 7),
     TOWER("tower", "Sector defense", 3, Kind.DEFENSE, Rules.TOWER_DAMAGE, null),
@@ -21,12 +21,12 @@ enum Card {
     SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
     GRANARY("wheat", "+2 gold per cycle", 4, Kind.ECONOMY, 2, Side.EAST),
     AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, 28, 66, 2, 36, 7),
-    CAMP("campfire", "Recruits fish", 3, Kind.PRODUCTION, Rules.CAMP_PERIOD, Side.SOUTH),
+    CAMP("campfire", "Healing campfire", 3, Kind.CAMPFIRE, 0, Side.SOUTH),
     STAG("deer", "Fast, fragile scout", 2, Side.SOUTH, 14, 104, 2, 25, 1),
     MUSHROOM_HUT("shroom", "+1 housing", 1, Kind.HOUSING, 1, Side.WEST),
     SPIDER("spider", "Light melee", 2, Side.WEST, 16, 76, 3, 20, 1);
 
-    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY }
+    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY, CAMPFIRE }
 
     final String region, role;
     private final Kind kind;
@@ -69,7 +69,21 @@ enum Card {
     }
 
     boolean building() {
-        return kind != Kind.CREATURE && kind != Kind.TOOL;
+        return kind != Kind.CREATURE && kind != Kind.TOOL && kind != Kind.CAMPFIRE;
+    }
+
+    boolean creature() { return kind == Kind.CREATURE; }
+
+    int attackRange() {
+        if (this == CANNON) return Rules.CANNON_RANGE;
+        if (this == AIRSHIP) return Rules.AIRSHIP_RANGE;
+        return Rules.REACH;
+    }
+
+    int projectileSpeed() {
+        if (this == CANNON) return Rules.CANNON_SHOT_SPEED;
+        if (this == AIRSHIP) return Rules.AIRSHIP_SHOT_SPEED;
+        return 0;
     }
 
     boolean tool() {
@@ -90,7 +104,7 @@ enum Card {
     boolean producer() { return kind == Kind.PRODUCTION; }
     int productionPeriod() { return producer() ? bonus : 0; }
 
-    Card recruit() { return this == TREE ? BIRD : this == CAMP ? FISH : null; }
+    Card recruit() { return this == TREE ? BIRD : null; }
 
     boolean beats(Card other) {
         return this == BIRD && other == FISH || this == FISH && other == FROG || this == FROG && other == BIRD;

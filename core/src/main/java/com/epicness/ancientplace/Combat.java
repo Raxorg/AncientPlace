@@ -7,13 +7,24 @@ import static com.epicness.ancientplace.Rules.*;
 
 class Combat {
     final List<Creature> marching = new ArrayList<>();
-    final List<TowerShot> towerShots = new ArrayList<>();
+    final List<Projectile> projectiles = new ArrayList<>();
+    final List<DeathEffect> deaths = new ArrayList<>();
+    final List<Campfire> campfires = new ArrayList<>();
     private final List<Creature> fighters = new ArrayList<>();
-    private final Spacing spacing = new Spacing();
-    private int dragonSpawns;
+    private final Spacing spacing = new Spacing(campfires);
+    private int dragonSpawns, spawnOrder, tick;
+    private Faction[] factions;
+    private MarketLayout market;
+
+    void setBattlefield(Faction[] factions, MarketLayout market) {
+        this.factions = factions;
+        this.market = market;
+    }
 
     Creature spawn(Faction owner, Card card, float x, float y) {
-        return new Creature(owner, card, x, y, card == Card.DRAGON && ++dragonSpawns % 3 == 0);
+        Creature unit = new Creature(owner, card, x, y, card == Card.DRAGON && ++dragonSpawns % 3 == 0);
+        unit.spawnOrder = ++spawnOrder;
+        return unit;
     }
 
     void enter(Creature unit, Road lane) {
@@ -33,11 +44,24 @@ class Combat {
     }
 
     void removeFootprint(Creature unit) {
+        unit.removed = true;
         spacing.remove(unit);
     }
 
+    void death(Creature unit) {
+        deaths.add(new DeathEffect(unit, tick));
+    }
+
+    void removeFallen(Creature unit) {
+        death(unit);
+        unit.hp = 0;
+        removeFootprint(unit);
+    }
+
     void step(Match match) {
-        towerShots.removeIf(shot -> match.ticks - shot.tick >= TOWER_FLIGHT);
+        tick = match.ticks;
+        deaths.removeIf(death -> tick - death.tick >= SKULL_TICKS);
+        int activeShots = projectiles.size();
         spacing.rebuild(match.factions, marching);
         fighters.clear();
         for (Faction f : match.factions) {
@@ -52,11 +76,12 @@ class Combat {
             fighters.addAll(f.home);
         }
         fighters.addAll(marching);
-        // Acquire from one snapshot, so movement and lethal hits never give first-mover immunity.
+        // Acquire from one snapshot, preserving simultaneous melee swings.
         for (Creature unit : fighters) {
             unit.beginTick();
             unit.target = unit.hp > 0 && unit.canFight() ? closest(unit) : null;
-            unit.engaged = unit.target != null && unit.distanceSquared(unit.target.x, unit.target.y) <= REACH * REACH;
+            int reach = unit.type.attackRange();
+            unit.engaged = unit.target != null && unit.distanceSquared(unit.target.x, unit.target.y) <= reach * reach;
             if (unit.target != null) {
                 unit.targetX = unit.target.x;
                 unit.targetY = unit.target.y;
@@ -67,7 +92,7 @@ class Combat {
             if (unit.target == null && unit.offRoad && unit.rejoinRoad == null) chooseRejoin(unit, match);
             if (unit.cooldown > 0) unit.cooldown--;
             if (unit.engaged) {
-                if (unit.cooldown == 0 && unit.hit(match.events) && unit.type == Card.CANNON) match.events.cannonShot(unit);
+                if (unit.cooldown == 0) attack(unit, match.events);
             } else if (unit.hp <= 0) {
                 continue;
             } else if (unit.target != null) {
@@ -81,19 +106,38 @@ class Combat {
             }
             if (unit.road != null && unit.moved > 0) match.events.creatureMoved(unit, match.ticks);
         }
+        // Shots already in flight track the positions after this tick's movement.
+        for (int i = 0; i < activeShots;) {
+            if (projectiles.get(i).advance(match.events)) {
+                projectiles.remove(i);
+                activeShots--;
+            } else i++;
+        }
         for (Faction f : match.factions) {
             if (f.alive()) fireTowers(f, match);
             for (int i = f.home.size() - 1; i >= 0; i--) {
-                if (f.home.get(i).hp <= 0) spacing.remove(f.home.remove(i));
+                if (f.home.get(i).hp <= 0) removeFootprint(f.home.remove(i));
             }
             if (f.opponent != null) f.opponent.clearCasualties();
             if (f.alive()) f.mine.step(spacing);
         }
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);
-            if (unit.hp <= 0) spacing.remove(marching.remove(i));
+            if (unit.hp <= 0) removeFootprint(marching.remove(i));
         }
         for (Creature unit : fighters) unit.finishTick();
+    }
+
+    private void attack(Creature unit, Match.Events events) {
+        int speed = unit.type.projectileSpeed();
+        if (speed == 0) {
+            unit.hit(events);
+        } else if (unit.hp > 0 && unit.target.hp > 0) {
+            unit.face(unit.target.x);
+            unit.cooldown = unit.type.interval;
+            projectiles.add(new Projectile(unit.owner, unit.target, unit.type.damage, speed, unit.x, unit.y));
+            if (unit.type == Card.CANNON) events.cannonShot(unit);
+        }
     }
 
     private void chooseRejoin(Creature unit, Match match) {
@@ -141,16 +185,17 @@ class Combat {
             Creature target = null;
             float best = Float.MAX_VALUE;
             for (Creature unit : fighters) {
-                if (unit.owner == faction || unit.hp <= 0 || faction.side.wallSector(unit.x, unit.y) != site.sector) continue;
+                if (unit.owner == faction || unit.hp <= 0) continue;
                 float distance = unit.distanceSquared(site.x, site.y);
-                if (distance > best) continue;
+                if (distance > DEFENSE_RADIUS * DEFENSE_RADIUS && faction.side.wallSector(unit.x, unit.y) != site.sector) continue;
+                if (target != null && (distance > best || distance == best && unit.spawnOrder >= target.spawnOrder)) continue;
                 best = distance;
                 target = unit;
             }
             if (target != null) {
-                towerShots.add(new TowerShot(site, target, faction.side, match.ticks));
-                target.takeDamage(faction, damage, site.x, site.y, match.events);
+                projectiles.add(new Projectile(faction, target, damage, DEFENSE_SHOT_SPEED, site.x, site.y));
                 site.cooldown = TOWER_INTERVAL;
+                site.shotTick = match.ticks;
             }
         }
     }
@@ -159,7 +204,7 @@ class Combat {
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);
             if (!unit.owner.alive()) {
-                spacing.remove(marching.remove(i));
+                removeFallen(marching.remove(i));
                 continue;
             }
             Side destination = unit.road.to;
@@ -171,6 +216,38 @@ class Combat {
             }
             if (next != null) unit.marchToGate(Road.between(destination, next));
         }
+    }
+
+    void stepCampfires(int tick) {
+        for (Campfire campfire : campfires) {
+            for (Creature unit : campfire.owner.home) campfire.heal(unit, tick);
+            for (Creature unit : marching) campfire.heal(unit, tick);
+            campfire.remaining--;
+        }
+        campfires.removeIf(campfire -> campfire.remaining == 0);
+    }
+
+    boolean campfireClear(float x, float y) {
+        if (!(Math.abs(x) <= BATTLEFIELD_EDGE - CAMP_SOLID && Math.abs(y) <= BATTLEFIELD_EDGE - CAMP_SOLID)) return false;
+        if (market.distanceSquaredTo(x, y) < CAMP_SOLID * CAMP_SOLID) return false;
+        for (Campfire campfire : campfires) if (campfire.within(x, y, 2 * CAMP_SOLID)) return false;
+        for (Faction faction : factions) {
+            Side side = faction.side;
+            if (side.blocksCampfire(x, y) || faction.mine.blocksCampfire(x, y)) return false;
+            // Leave plots clear for buildings and Tree recruit placement.
+            for (Site site : faction.sites) if (Campfire.overlaps(x, y, site.x, site.y, 39)) return false;
+            if (campfireOverlapsUnits(faction.home, x, y) || campfireOverlapsUnits(faction.waiting, x, y)) return false;
+        }
+        for (Road road : Chest.SITES) {
+            if (Campfire.overlaps(x, y, road.xs[2], road.ys[2], 27)) return false;
+        }
+        return !campfireOverlapsUnits(marching, x, y);
+    }
+
+    private boolean campfireOverlapsUnits(List<Creature> units, float x, float y) {
+        int radius = CAMP_SOLID + FOOTPRINT;
+        for (Creature unit : units) if (unit.hp > 0 && unit.distanceSquared(x, y) < radius * radius) return true;
+        return false;
     }
 
     private Creature closest(Creature unit) {

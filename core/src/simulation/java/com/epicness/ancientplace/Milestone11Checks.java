@@ -15,7 +15,7 @@ final class Milestone11Checks {
         crowdedAndPrepaid();
         productionAndDemolition();
         tongue();
-        System.out.println("Milestone 11 checks passed: live release, deal identity, prepaid and queued placement, demolition, separate periods, and tongue timing");
+        System.out.println("Milestone 11 checks passed: live release, deal identity, prepaid and queued placement, demolition, Tree production, and tongue timing");
     }
 
     private static void check(boolean valid, String rule) {
@@ -68,8 +68,9 @@ final class Milestone11Checks {
             "last site closing restores building");
         check(player.take(0) && player.release(x, y, false).status == Placement.Status.OUTSIDE
             && player.hand[0] == HOUSE, "HUD or out-of-viewport pointer blocks snapping");
-        check(Hud.blocksPlacement(640, Hud.HAND_Y) && Hud.blocksPlacement(110, 674)
-            && !Hud.blocksPlacement(640, 350), "HUD regions are distinguished from open battlefield");
+        Hud hud = new Hud(null, new Buttons());
+        check(hud.blocksPlacement(HandLayout.centerX(1), Hud.HAND_Y) && hud.blocksPlacement(110, 674)
+            && !hud.blocksPlacement(640, 350), "HUD regions are distinguished from open battlefield");
 
         Creature stickman = player.home.stream().filter(unit -> unit.type == STICKMAN).findFirst().orElseThrow();
         check(lift(player, SWORD) && player.resolve(stickman.x, stickman.y, true).target == stickman, "live tool preview");
@@ -84,7 +85,7 @@ final class Milestone11Checks {
     }
 
     private static void acrossRefresh() {
-        for (Card card : new Card[]{FROG, TREE, SWORD}) {
+        for (Card card : new Card[]{FROG, TREE, SWORD, CAMP}) {
             for (boolean legal : new boolean[]{false, true}) {
                 Match match = match();
                 Faction player = match.player;
@@ -97,7 +98,7 @@ final class Milestone11Checks {
                 int balance = player.gold;
                 if (target != null && !legal) target.hp = 0;
                 float x = target == null ? SOUTH.x + 110 : target.x;
-                float y = target == null ? SOUTH.y + 180 : target.y;
+                float y = card == CAMP ? 0 : target == null ? SOUTH.y + 180 : target.y;
                 check(player.release(x, y, legal || card.tool()).legal() == legal, "release checks live state after reset");
                 for (Card current : player.hand) check(current == card, "release preserves every slot in the new deal");
                 check(player.held == null && player.gold == balance - (legal ? card.cost : 0), "release charges only on commit");
@@ -139,23 +140,24 @@ final class Milestone11Checks {
     private static void productionAndDemolition() {
         Match match = match();
         Faction player = match.player;
-        Site tree = build(player, TREE, 0), camp = build(player, CAMP, SITES_PER_SECTOR);
-        check(tree.remaining == 936 && camp.remaining == 1440, "separate full periods on placement");
-        for (int i = 0; i < TREE_PERIOD; i++) player.produce();
-        check(tree.remaining == TREE_PERIOD && camp.remaining == CAMP_PERIOD - TREE_PERIOD
-            && camp.productionProgress() > .64f && camp.productionProgress() < .66f, "Tree repeats and Camp has its own progress");
-        for (int i = 0; i < CAMP_PERIOD - TREE_PERIOD; i++) player.produce();
-        check(camp.remaining == CAMP_PERIOD && match.combat.marching.get(1).type == FISH
-            && match.combat.marching.get(1).road == player.lanes[camp.sector], "Camp repeats and stays on its road");
+        Site tree = build(player, TREE, 0), secondTree = build(player, TREE, SITES_PER_SECTOR);
+        check(tree.remaining == 936 && secondTree.remaining == 936, "full period on placement");
+        player.produce();
+        secondTree.remaining = TREE_PERIOD;
+        for (int i = 0; i < TREE_PERIOD - 1; i++) player.produce();
+        check(tree.remaining == TREE_PERIOD && secondTree.remaining == 1, "trees track independent progress");
+        player.produce();
+        check(secondTree.remaining == TREE_PERIOD && match.combat.marching.get(1).type == BIRD
+            && match.combat.marching.get(1).road == player.lanes[secondTree.sector], "the second Tree repeats on its road");
         Site house = build(player, HOUSE, 2 * SITES_PER_SECTOR);
         Site mill = build(player, WINDMILL, 1);
         while (player.population() <= START_CAP) enter(match, STICKMAN, SOUTH.x, SOUTH.y);
-        camp.remaining = 0;
+        secondTree.remaining = 0;
         int gold = player.gold, population = player.population();
         check(player.demolish(house) && player.capacity() == START_CAP && player.population() == population,
             "demolishing housing can leave existing units over capacity");
-        check(player.demolish(camp) && player.waitingRecruits() == 0 && player.population() == population && camp.type == null,
-            "demolition forfeits the stored fish but leaves committed troops");
+        check(player.demolish(secondTree) && player.waitingRecruits() == 0 && player.population() == population && secondTree.type == null,
+            "demolition forfeits the stored bird but leaves committed troops");
         check(player.demolish(mill) && player.income() == INCOME && player.gold == gold && !player.demolish(mill),
             "demolition removes income and does not refund or repeat");
         Site replacement = build(player, TREE, SITES_PER_SECTOR);

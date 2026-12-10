@@ -13,7 +13,7 @@ class Faction {
     final Card[] hand = new Card[HAND];
     final List<Creature> home = new ArrayList<>();
     final List<Creature> waiting = new ArrayList<>();
-    private final Combat combat;
+    final Combat combat;
     final Mine mine;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
@@ -99,6 +99,7 @@ class Faction {
     boolean canPlace(Card card) {
         if (!alive() || held != null || card == null || !card.matches(side)) return false;
         if (card.tool()) return preferredToolTarget(card) != null;
+        if (card == Card.CAMP) return true;
         return card.building() ? built < sites.length : population() < capacity();
     }
 
@@ -140,13 +141,15 @@ class Faction {
         Site site = null;
         Creature target = null;
         if (!battlefield || !alive() || held == null || !held.matches(side)
-            || (!held.tool() && !side.placementArea(x, y))) {
+            || (held != Card.CAMP && !held.tool() && !side.placementArea(x, y))) {
             status = Placement.Status.OUTSIDE;
         } else if (!placingPurchase && gold < held.cost) {
             status = Placement.Status.GOLD;
         } else if (held.tool()) {
             target = toolTarget(held, x, y);
             if (target == null) status = Placement.Status.TARGET;
+        } else if (held == Card.CAMP) {
+            if (!combat.campfireClear(x, y)) status = Placement.Status.BLOCKED;
         } else if (held.building()) {
             site = nearestOpenSite(x, y);
             if (site == null) status = Placement.Status.SITE;
@@ -175,6 +178,8 @@ class Faction {
             if (held == Card.PICKAXE && placement.target.type == Card.STICKMAN) mine.assign(placement.target);
         } else if (placement.site != null) {
             build(placement.site);
+        } else if (held == Card.CAMP) {
+            combat.campfires.add(new Campfire(this, placement.x, placement.y));
         } else {
             combat.enter(combat.spawn(this, held, placement.x, placement.y), null);
         }
@@ -269,6 +274,7 @@ class Faction {
             built--;
             site.type = null;
             site.remaining = site.cooldown = 0;
+            site.shotTick = -DEFENSE_PULSE_TICKS;
             return true;
         }
         return false;

@@ -48,6 +48,8 @@ class Art implements Disposable {
     final Sprite sparkle = sprite(atlas, "discoverySparkle", -1);
     final Sprite book = sprite(atlas, "codexBook", -1);
     final Sprite lock = sprite(atlas, "padlock", -1);
+    final Sprite skull = sprite(atlas, "skull", -1);
+    final Sprite settingsGear = sprite(atlas, "settingsGear", -1);
     private final Sprite dragonSitting = sprite(atlas, "goofyDragonSitting", -1);
     private final Sprite dragonJumping = sprite(atlas, "goofyDragonJumping", -1);
     private final Sprite coin = sprite(atlas, "goldCoin", -1);

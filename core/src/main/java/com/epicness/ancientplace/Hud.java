@@ -2,53 +2,54 @@ package com.epicness.ancientplace;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+
+import com.epicness.ancientplace.Buttons.Button;
 
 import static com.epicness.ancientplace.Art.*;
 import static com.epicness.ancientplace.Rules.*;
 
 class Hud {
-    static final int HAND_Y = 78, CARD_W = 104, CARD_H = 122;
+    static final int HAND_Y = HandLayout.BASE_Y, CARD_W = HandLayout.WIDTH, CARD_H = HandLayout.HEIGHT;
     static final int BUTTON_X = 163, START_Y = 102, HINT_Y = 45;
     static final int PURCHASE_X = 936;
+    static final Button KEEP = new Button(BUTTON_X, START_Y, 266, 44);
+    static final Button HOLD = new Button(BUTTON_X, START_Y, 266, 44);
+    static final Button DEMOLISH = new Button(1112, 103, 212, 42);
+    static final Button PLAY_AGAIN = new Button(640, 239, 268, 40);
+    final HandLayout hand = new HandLayout();
+    private final Matrix4 cardTransform = new Matrix4();
+    private final Matrix4 unrotated = new Matrix4();
     private final Art art;
+    private final Buttons buttons;
 
-    Hud(Art art) {
+    Hud(Art art, Buttons buttons) {
         this.art = art;
+        this.buttons = buttons;
     }
 
     static int cardX(int index) {
-        return 640 + (2 * index - 3) * 59;
+        return HandLayout.centerX(index);
     }
 
     static int handSlot(float x, float y, Card[] hand) {
-        if (Math.abs(y - HAND_Y) > CARD_H / 2) return -1;
-        for (int i = 0; i < HAND; i++) {
-            if (hand[i] != null && Math.abs(x - cardX(i)) <= CARD_W / 2) return i;
-        }
-        return -1;
-    }
-
-    static boolean button(float x, float y, int centerY) {
-        return Math.abs(x - BUTTON_X) <= 133 && Math.abs(y - centerY) <= 22;
+        return HandLayout.baseSlot(x, y, hand);
     }
 
     static boolean purchaseSlot(float x, float y) {
         return Math.abs(x - PURCHASE_X) <= CARD_W / 2 && Math.abs(y - HAND_Y) <= CARD_H / 2;
     }
 
-    static boolean blocksPlacement(float x, float y) {
-        return button(x, y, START_Y) || purchaseSlot(x, y)
+    boolean blocksPlacement(float x, float y) {
+        return HOLD.contains(x, y) || purchaseSlot(x, y)
             || within(x, y, 936, 156, 116, 24)
-            || within(x, y, 640, HAND_Y, 458, CARD_H)
+            || hand.blocks(x, y)
             || within(x, y, 110, 674, 176, 48)
             || within(x, y, 321, 674, 206, 48)
             || within(x, y, 495, 674, 130, 32)
             || within(x, y, 1210, 652, 90, 90);
-    }
-
-    static boolean demolishButton(float x, float y) {
-        return within(x, y, 1112, 103, 212, 42);
     }
 
     private static boolean within(float x, float y, int cx, int cy, int w, int h) {
@@ -56,7 +57,7 @@ class Hud {
     }
 
     void draw(Match match, float mouseX, float mouseY, Placement placement, boolean fallback,
-              Vector2 delivery, Site selected) {
+              Vector2 delivery, Site selected, boolean results) {
         Faction player = match.player;
         art.panel(110, 674, 176, 48, GOLD);
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
@@ -73,36 +74,48 @@ class Hud {
         }
         if (player.alive() && !match.finished) {
             drawPurchase(player, delivery != null);
+            unrotated.set(art.batch.getTransformMatrix());
             for (int i = 0; i < HAND; i++) {
-                Card card = player.hand[i];
-                if (card != null) card(card, cardX(i), HAND_Y, player.canTake(card) ? factionColor : MUTED, false);
-                if (!match.started && match.selected[i]) {
-                    art.shapes.rectangle(cardX(i) - CARD_W / 2, HAND_Y - CARD_H / 2, CARD_W, CARD_H, art.tint(GOLD), 4);
-                    art.shapes.filledRectangle(cardX(i) - CARD_W / 2, HAND_Y - 13, CARD_W, 26, art.tint(GOLD));
-                    art.label("REPLACE", cardX(i), HAND_Y, INK, 1);
-                }
+                int slot = HandLayout.drawSlot(i);
+                if (slot != hand.hovered()) drawHandCard(match, slot, factionColor);
             }
+            if (hand.hovered() >= 0) drawHandCard(match, hand.hovered(), factionColor);
         }
         if (match.finished) {
-            result(match);
+            if (results) result(match);
         } else if (!player.alive()) {
             art.label(player.side.name() + " HAS FALLEN  /  Spectating", 640, 80, PAPER, 1.4f);
         } else if (!match.started) {
-            button((match.replacements == 0 ? "KEEP" : "REPLACE " + match.replacements) + "  /  Enter", START_Y, GOLD);
+            button((match.replacements == 0 ? "KEEP" : "REPLACE " + match.replacements) + "  /  Enter", KEEP, GOLD);
             art.label("Select up to two cards, then start", BUTTON_X, HINT_Y, PAPER, 1);
         } else {
             button(player.route == null ? "DIRECT  /  HOLDING" : "HOLD  /  Direct to " + player.route.to,
-                START_Y, factionColor);
+                HOLD, player.route == null ? MUTED : factionColor);
             art.label("Road orders affect direct cards", BUTTON_X, HINT_Y, PAPER, 1);
             if (placement != null) drawPlacement(player, placement, fallback, mouseX, mouseY);
             else if (selected != null && selected.type != null) {
-                art.panel(1112, 103, 212, 42, GOLD);
+                buttons.draw(art, DEMOLISH, GOLD, 2);
                 art.label("Demolish " + selected.type.title(), 1112, 103, PAPER, 1.12f);
             }
             if (player.purchased != null && delivery != null) {
                 card(player.purchased, delivery.x, delivery.y, factionColor, true);
             }
         }
+    }
+
+    private void drawHandCard(Match match, int slot, Color factionColor) {
+        Card card = match.player.hand[slot];
+        if (card == null) return;
+        int x = cardX(slot), y = hand.drawY(slot);
+        cardTransform.set(unrotated).translate(x, y, 0).rotate(Vector3.Z, HandLayout.angle(slot)).translate(-x, -y, 0);
+        art.batch.setTransformMatrix(cardTransform);
+        card(card, x, y, match.player.canTake(card) ? factionColor : MUTED, false);
+        if (!match.started && match.selected[slot]) {
+            art.shapes.rectangle(x - CARD_W / 2, y - CARD_H / 2, CARD_W, CARD_H, art.tint(GOLD), 4);
+            art.shapes.filledRectangle(x - CARD_W / 2, y - 13, CARD_W, 26, art.tint(GOLD));
+            art.label("REPLACE", x, y, INK, 1);
+        }
+        art.batch.setTransformMatrix(unrotated);
     }
 
     private void drawPlacement(Faction player, Placement placement, boolean fallback, float mouseX, float mouseY) {
@@ -116,7 +129,11 @@ class Hud {
                 case HOUSING: reason = "Housing is full"; break;
                 case SITE: reason = "No free building site"; break;
                 case TARGET: reason = "No eligible target in range"; break;
-                default: reason = player.held.tool() ? "Aim at a unit on the battlefield" : "Drop inside your base walls"; break;
+                case BLOCKED: reason = "Campfire needs clear ground"; break;
+                default:
+                    reason = player.held.tool() || player.held == Card.CAMP
+                        ? "Aim at the battlefield" : "Drop inside your base walls";
+                    break;
             }
             art.panel(1096, 185, 314, 38, invalid);
             art.label(reason, 1096, 185, PAPER, 1.1f);
@@ -160,13 +177,13 @@ class Hud {
             art.label(f.alive() ? "" + f.score() : "OUT", 885, y, tint, 1);
             y -= 30;
         }
-        art.panel(640, 239, 268, 40, GOLD);
+        buttons.draw(art, PLAY_AGAIN, GOLD, 2);
         art.label("PLAY AGAIN  /  Enter", 640, 239, PAPER, 1.1f);
     }
 
-    private void button(String text, int y, Color tint) {
-        art.panel(BUTTON_X, y, 266, 44, tint);
-        art.label(text, BUTTON_X, y, tint, 1.15f);
+    private void button(String text, Button button, Color tint) {
+        buttons.draw(art, button, tint, 2);
+        art.label(text, button.x, button.y, tint, 1.15f);
     }
 
     private void card(Card card, float x, float y, Color tint, boolean prepaid) {

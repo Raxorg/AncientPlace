@@ -22,6 +22,10 @@ final class Mine {
         return worker == null || worker.hp <= 0;
     }
 
+    boolean blocksCampfire(float px, float py) {
+        return Campfire.overlaps(px, py, x, y, 36) || Campfire.overlaps(px, py, workX, workY, Rules.FOOTPRINT);
+    }
+
     void assign(Creature unit) {
         worker = unit;
         working = false;

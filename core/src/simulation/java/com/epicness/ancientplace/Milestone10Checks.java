@@ -58,9 +58,9 @@ final class Milestone10Checks {
         check(!StartingBag.valid(illegal, SOUTH, true), "null is not a legal bag entry");
 
         Setup setup = new Setup(null, new HueProfile(new Saves()));
-        check(setup.click(835, 56) && setup.startingCards() == null, "mouse Start requests the same gate as Enter");
-        setup.click(640, 56);
-        check(setup.click(835, 56) && setup.startingCards().size() == BAG_SIZE, "both start paths accept the full legal preset");
+        check(!press(setup, 835, 56) && setup.startingCards() == null, "mouse Start and Enter both require a legal bag");
+        press(setup, 640, 56);
+        check(press(setup, 835, 56) && setup.startingCards().size() == BAG_SIZE, "both start paths accept the full legal preset");
         setup.startingCards().clear();
         check(setup.startingCards().size() == BAG_SIZE, "shuffling the match bag cannot mutate setup");
     }
@@ -85,10 +85,10 @@ final class Milestone10Checks {
             check(bag.valid(returning.unlocked()) && saves.unlocks == 1, "returning profiles have completion cards immediately");
 
             Setup setup = new Setup(null, returning);
-            setup.click(640, 56);
+            press(setup, 640, 56);
             check(setup.beginHue(1047, 626) && setup.hue.hue() == 180 && setup.startingCards() == null,
                 "press previews and captures the gesture including Enter");
-            check(!setup.click(445, 56) && !setup.click(271, 510) && setup.side() == SOUTH,
+            check(!press(setup, 445, 56) && !press(setup, 271, 510) && setup.side() == SOUTH,
                 "captured motion cannot clear the bag or choose a different faction");
             setup.hue.drag(Setup.hueFraction(700));
             check(setup.hue.hue() == 0 && saves.hueWrites == 0, "drag clamps at left and stays unsaved");
@@ -100,9 +100,15 @@ final class Milestone10Checks {
             check(setup.beginHue(1047, 626), "a later gesture can begin");
             setup.hue.cancel();
             check(setup.hue.hue() == 359 && saves.hueWrites == 1, "cancellation restores the saved hue");
-            setup.click(1199, 626);
+            press(setup, 1199, 626);
             check(new HueProfile(saves).hue() == HueProfile.DEFAULT && saves.hueWrites == 2, "Reset persists the faction default");
         }
+    }
+
+    private static boolean press(Setup setup, int x, int y) {
+        Buttons buttons = new Buttons();
+        setup.layoutButtons(buttons, () -> {});
+        return buttons.press(x, y) && buttons.release(x, y);
     }
 
     private static Match fixture(Side side) {
@@ -145,8 +151,10 @@ final class Milestone10Checks {
         target.hp = 4;
         north.combat.marching.add(target);
         north.combat.step(north);
-        check(target.hp == 0 && north.player.kills == 1 && sentinel.cooldown == HZ && north.combat.towerShots.size() == 1,
-            "Sentinel's wall-sector shot uses its own damage, Tower cooldown, projectile and kill credit");
+        check(target.hp == 4 && north.player.kills == 0 && sentinel.cooldown == HZ && north.combat.projectiles.size() == 1,
+            "Sentinel's wall-sector shot launches on the Tower cooldown");
+        for (int i = 0; i < HZ - 1 && !north.combat.projectiles.isEmpty(); i++) north.step();
+        check(target.hp == 0 && north.player.kills == 1, "Sentinel's projectile credits its four damage on arrival");
         Opponent raider = new Opponent(north.at(SOUTH), Opponent.Style.RAIDER);
         north.player.hp = 30;
         raider.plan(north);
@@ -163,15 +171,14 @@ final class Milestone10Checks {
 
         Match south = fixture(SOUTH);
         Faction blue = south.player;
-        Site tree = build(blue, TREE, 0), camp = build(blue, CAMP, 2);
-        check(camp.produces() && camp.productionProgress() == 0, "Camp begins a full production cycle");
+        Site tree = build(blue, TREE, 0), secondTree = build(blue, TREE, 2);
         for (int i = 0; i < START_CAP - 1; i++) south.combat.enter(south.combat.spawn(blue, STICKMAN, SOUTH.x, SOUTH.y), null);
-        tree.remaining = camp.remaining = 1;
+        tree.remaining = secondTree.remaining = 1;
         blue.route = blue.lanes[1];
         blue.produce();
-        check(blue.population() == START_CAP + 1 && blue.waitingRecruits() == 0, "mixed producers release as one batch");
-        check(south.combat.marching.stream().anyMatch(unit -> unit.type == FISH && unit.road == blue.lanes[2]),
-            "Camp's fish keeps its placement sector");
+        check(blue.population() == START_CAP + 1 && blue.waitingRecruits() == 0, "Trees release as one batch");
+        check(south.combat.marching.stream().anyMatch(unit -> unit.type == BIRD && unit.road == blue.lanes[2]),
+            "The second Tree's bird keeps its placement sector");
         check(south.combat.marching.stream().anyMatch(unit -> unit.type == BIRD && unit.road == blue.lanes[0]),
             "Tree's bird retains its own sector");
 

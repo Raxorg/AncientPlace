@@ -8,6 +8,14 @@ class Site {
     Card type;
     int remaining;
     int cooldown;
+    int shotTick = -Rules.DEFENSE_PULSE_TICKS;
+
+    float pulse(int ticks) {
+        int age = ticks - shotTick;
+        if (age >= DEFENSE_PULSE_TICKS) return 1;
+        float remaining = 1 - age / (float)DEFENSE_PULSE_TICKS;
+        return 1 + .24f * remaining * remaining;
+    }
 
     float productionProgress() {
         return produces() ? 1 - remaining / (float)type.productionPeriod() : 0;

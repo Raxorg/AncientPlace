@@ -60,7 +60,7 @@ final class DiscoveryScene {
         art.opacity = 1;
     }
 
-    void drawEntry(Art art) {
+    void drawEntry(Art art, float highlight) {
         if (!ready()) return;
         Pairing pairing = incident.pairing;
         art.panel(640, 142, 770, 182, GOLD);
@@ -68,6 +68,7 @@ final class DiscoveryScene {
         art.heading(pairing.label(), 640, 203, GOLD, 1.05f);
         art.heading(CodexView.title(pairing), 640, 164, PAPER, 1.95f);
         art.paragraph(pairing.flavor, 640, 118, 665, PAPER, 1.14f);
-        art.label("Click or press Enter to continue", 640, 81, GOLD, 1.02f);
+        Color hint = highlight == 0 ? GOLD : highlight < .2f ? PAPER : Color.WHITE;
+        art.label("Click or press Enter to continue", 640, 81, hint, 1.02f);
     }
 }

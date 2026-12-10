@@ -87,7 +87,7 @@ class Battlefield {
         }
     }
 
-    void draw(Match match, Road hovered, float zoom, Site preview, float uiOpacity) {
+    void draw(Match match, Road hovered, float zoom, Site preview, float uiOpacity, float visualTick) {
         scale = Math.max(1, zoom);
         terrain.setSeed(39);
         for (int i = 0; i < 670; i++) {
@@ -120,8 +120,16 @@ class Battlefield {
         for (Faction faction : match.factions) {
             base(faction, faction == player ? preview : null, match.ticks);
         }
+        for (Campfire campfire : match.combat.campfires) {
+            drawCampfire(campfire.x, campfire.y, art.factionColor(campfire.owner.side), false);
+        }
         drawUnits(match.combat.marching, match.ticks);
-        if (!match.finished) drawTowerShots(match);
+        if (!match.finished) {
+            for (Projectile shot : match.combat.projectiles) {
+                shapes.filledCircle(shot.x, shot.y, 3.5f * scale, art.factionColor(shot.owner.side));
+            }
+        }
+        drawDeaths(match, visualTick);
         if (preview != null) {
             shapes.filledCircle(preview.x, preview.y, 31, INK);
             shapes.setColor(GOLD);
@@ -137,12 +145,23 @@ class Battlefield {
         }
     }
 
-    private void drawTowerShots(Match match) {
-        for (TowerShot shot : match.combat.towerShots) {
-            float t = MathUtils.clamp((match.ticks - shot.tick) / (float)Rules.TOWER_FLIGHT, 0, 1);
-            shapes.filledCircle(MathUtils.lerp(shot.x, shot.targetX, t), MathUtils.lerp(shot.y, shot.targetY, t),
-                3.5f * scale, art.factionColor(shot.owner));
+    private void drawDeaths(Match match, float visualTick) {
+        for (DeathEffect death : match.combat.deaths) {
+            float age = (visualTick - death.tick) / Rules.SKULL_TICKS;
+            if (age >= 1) continue;
+            art.opacity = 1 - Interpolation.smooth.apply(Math.max(0, (age - .5f) * 2));
+            float sway = 9 * MathUtils.sin(MathUtils.PI2 * age);
+            art.fittedIcon(art.skull, death.x + sway, death.y + 48 * age, 22, PAPER);
         }
+        art.opacity = 1;
+    }
+
+    void drawCampfire(float x, float y, Color tint, boolean preview) {
+        shapes.setColor(tint);
+        shapes.circle(x, y, Rules.CAMP_HEAL, (preview ? 1.8f : 1.1f) * scale);
+        shapes.filledCircle(x, y, Rules.CAMP_SOLID, INK);
+        shapes.circle(x, y, Rules.CAMP_SOLID, 1.5f * scale);
+        art.cardIcon(Card.CAMP, x, y, Rules.CAMP_SOLID * 1.55f, tint);
     }
 
     void drawEquipTargets(Match match, Creature selected) {
@@ -232,7 +251,7 @@ class Battlefield {
     private void drawUnit(Creature unit, int ticks, boolean highlighted) {
         float bounce = unit.lift(ticks);
         Color tint = art.factionColor(unit.owner.side);
-        float x = unit.x + unit.recoilX(), groundY = unit.y + unit.recoilY();
+        float x = unit.drawX(), groundY = unit.drawY();
         float y = groundY + bounce;
         float size = Rules.CREATURE_SIZE;
         if (unit.type == Card.DRAGON || unit.type == Card.GOLEM) size *= Rules.LARGE_CREATURE_SCALE;
@@ -240,9 +259,7 @@ class Battlefield {
         float facing = unit.facingLeft ? -1 : 1;
         if (unit.type == Card.DRAGON) y = art.dragon(x, groundY, bounce, size, unit.goofy, facing, body);
         else if (unit.type == Card.FISH) art.fish(x, y, size, body, facing, unit.travel, unit.fishMotion);
-        else if (unit.type == Card.STAG) art.cardIcon(unit.type, x, y, size, body, facing);
-        else if (unit.type == Card.AIRSHIP) art.cardIcon(unit.type, x, y, size, body, -facing);
-        else art.cardIcon(unit.type, x, y, size, body);
+        else art.cardIcon(unit.type, x, y, size, body, spriteFacing(unit.type, unit.facingLeft));
         float tongue = unit.tongueProgress();
         if (tongue > 0) {
             float mouthY = y - 2;
@@ -259,6 +276,15 @@ class Battlefield {
             float barY = unit.y + size / 2 + 4 + (unit.type == Card.DRAGON ? size * .46f : 0);
             shapes.filledRectangle(unit.x - size / 2, barY, size, height, INK);
             shapes.filledRectangle(unit.x - size / 2, barY, size * unit.hp / unit.type.health, height, tint);
+        }
+    }
+
+    static float spriteFacing(Card type, boolean left) {
+        float facing = left ? -1 : 1;
+        switch (type) {
+            case AIRSHIP: return -facing;
+            case BIRD: case CANNON: case HORSE: case STAG: case FISH: case DRAGON: return facing;
+            default: return 1; // Frontal sprites use the same pose in either direction.
         }
     }
 
@@ -312,8 +338,7 @@ class Battlefield {
         art.icon(art.castle, side.x, side.y, 102 * MAP_SCALE, tint);
         for (Site site : faction.sites) {
             if (site.type != null) {
-                boolean firing = faction.alive() && site.defenseDamage() > 0 && site.cooldown > Rules.TOWER_INTERVAL - 5;
-                art.cardIcon(site.type, site.x, site.y, 52 * MAP_SCALE, firing ? PAPER : tint);
+                art.cardIcon(site.type, site.x, site.y, 52 * MAP_SCALE * site.pulse(ticks), tint);
             }
             else if (faction.alive()) {
                 shapes.setColor(preview == null ? BORDER : tint);

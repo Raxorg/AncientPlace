@@ -63,6 +63,7 @@ class Match {
             Faction faction = new Faction(side, combat, side == selectedSide ? bag : Faction.preset());
             factions[side.ordinal()] = faction;
         }
+        combat.setBattlefield(factions, shop.layout);
         Opponent.Style[] styles = Opponent.Style.values();
         if (withAI) {
             for (int i = styles.length - 1; i > 0; i--) {
@@ -121,6 +122,7 @@ class Match {
         combat.step(this);
         applyDamage();
         combat.resolveFalls(this);
+        combat.stepCampfires(ticks);
         for (Faction f : factions) {
             if (f.alive()) {
                 f.produce();
@@ -202,7 +204,7 @@ class Match {
                 faction.purchased = null;
                 faction.route = null;
                 faction.mine.clear();
-                for (Creature unit : faction.home) combat.removeFootprint(unit);
+                for (Creature unit : faction.home) combat.removeFallen(unit);
                 faction.home.clear();
                 faction.waiting.clear();
             }

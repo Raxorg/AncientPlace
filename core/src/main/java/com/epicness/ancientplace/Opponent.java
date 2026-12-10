@@ -134,7 +134,7 @@ final class Opponent {
     }
 
     private static boolean attacker(Card card) {
-        return !card.building() && !card.tool() && card != Card.STICKMAN;
+        return card.creature() && card != Card.STICKMAN;
     }
 
     private void order(Match match, boolean atCycle) {

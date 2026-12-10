@@ -47,6 +47,8 @@ final class AtlasChecks {
             for (Card card : Card.values()) Art.sprite(atlas, card.region, card.regionIndex);
             check(atlas.findRegion("sprite", 24) != null, "Sentinel resolves the indexed cut");
             check(atlas.findRegion("outline-cursor") != null, "outline cursor resolves from the atlas");
+            Art.sprite(atlas, "skull", -1);
+            Art.sprite(atlas, "settingsGear", -1);
             fishAndPickaxe(atlas);
         } finally {
             atlas.dispose();

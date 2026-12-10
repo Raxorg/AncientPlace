@@ -348,25 +348,26 @@ final class Milestone8Checks {
         Match match = match(SOUTH, false);
         Site tower = match.player.sites[SITES_PER_SECTOR + 2];
         tower.type = Card.TOWER;
-        Creature wrong = wallEnemy(match, 0, .43, BASE_RADIUS - 55);
+        Creature wrong = wallEnemy(match, 0, .12, BASE_RADIUS - 55);
         Creature near = wallEnemy(match, 1, .62, BASE_RADIUS + 36);
         Creature far = wallEnemy(match, 1, 1.25, BASE_RADIUS + 60);
         check(SOUTH.wallSector(wrong.x, wrong.y) == 0 && SOUTH.wallSector(near.x, near.y) == 1, "fixtures straddle a sector line");
-        check(wrong.distanceSquared(tower.x, tower.y) < near.distanceSquared(tower.x, tower.y), "wrong sector is physically closer");
+        check(wrong.distanceSquared(tower.x, tower.y) > DEFENSE_RADIUS * DEFENSE_RADIUS,
+            "wrong sector is outside the building radius");
         near.hp = TOWER_DAMAGE;
         match.combat.step(match);
-        check(wrong.hp == Card.GOLEM.health && far.hp == Card.GOLEM.health && near.hp == 0 && match.player.kills == 1,
-            "tower hits nearest enemy by its wall sector and credits the kill immediately");
-        check(match.combat.towerShots.size() == 1, "every tower hit creates a visual flight");
-        for (int i = 0; i < TOWER_FLIGHT; i++) {
+        check(near.hp == TOWER_DAMAGE && match.player.kills == 0 && match.combat.projectiles.size() == 1,
+            "tower fires at the wall sector before dealing damage");
+        for (int i = 0; i < TOWER_INTERVAL && !match.combat.projectiles.isEmpty(); i++) {
             match.ticks++;
             match.combat.step(match);
         }
-        check(match.combat.towerShots.isEmpty() && match.player.kills == 1, "visual ends without damage after target dies");
+        check(match.combat.projectiles.isEmpty() && near.hp == 0 && match.player.kills == 1
+            && wrong.hp == Card.GOLEM.health && far.hp == Card.GOLEM.health, "nearest eligible arrival alone damages and credits the kill");
         tower.cooldown = 0;
         match.player.hp = 0;
         match.combat.step(match);
-        check(match.combat.towerShots.isEmpty(), "defeated towers stop firing");
+        check(match.combat.projectiles.isEmpty(), "defeated towers stop firing");
     }
 
     private static Creature wallEnemy(Match match, int lane, double sector, float radius) {

@@ -205,21 +205,28 @@ final class Milestone9Checks {
     private static void resolvedFeedback() {
         Match match = fixture();
         Road northbound = match.player.lanes[1], southbound = Road.between(NORTH, SOUTH);
-        Creature south = marcher(match, SOUTH, northbound, Card.CANNON, northbound.length / 2 - 14, 0);
+        marcher(match, SOUTH, northbound, Card.CANNON, northbound.length / 2 - 14, 0);
         Creature north = marcher(match, NORTH, southbound, Card.FROG, southbound.length / 2 - 14, 0);
         Feedback events = new Feedback();
         match.events = events;
         float x = north.x, y = north.y, along = north.distance;
         match.step();
-        check(events.hits == 2 && events.shots == 1 && events.deaths.isEmpty(), "each resolved hit emits one impact and cannon fires once");
+        check(events.hits == 1 && events.shots == 1 && events.deaths.isEmpty(), "frog hits immediately and cannon fires once");
+        for (int i = 0; i < 4 && events.hits == 1; i++) match.step();
+        check(events.hits == 2 && events.shots == 1 && events.deaths.isEmpty(), "cannon emits one impact on arrival");
         check(north.x == x && north.y == y && north.distance == along && north.recoilY() != 0, "recoil is presentation only");
+
+        Match melee = fixture();
+        Creature south = marcher(melee, SOUTH, northbound, Card.BIRD, northbound.length / 2 - 14, 0);
+        north = marcher(melee, NORTH, southbound, Card.FROG, southbound.length / 2 - 14, 0);
         north.hp = south.hp = 1;
-        north.cooldown = south.cooldown = 0;
-        match.step();
-        match.step();
-        check(events.hits == 4 && events.shots == 2 && events.deaths.size() == 2
-            && events.deaths.contains(north) && events.deaths.contains(south), "simultaneous lethal hits emit one death per creature");
-        check(match.player.kills == 1 && match.at(NORTH).kills == 1, "both same-tick attacks keep their kill credit");
+        Feedback lethal = new Feedback();
+        melee.events = lethal;
+        melee.step();
+        melee.step();
+        check(lethal.hits == 2 && lethal.shots == 0 && lethal.deaths.size() == 2
+            && lethal.deaths.contains(north) && lethal.deaths.contains(south), "simultaneous lethal hits emit one death per creature");
+        check(melee.player.kills == 1 && melee.at(NORTH).kills == 1, "both same-tick attacks keep their kill credit");
     }
 
     private static final class Feedback implements Match.Events {
