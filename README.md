@@ -1,6 +1,6 @@
 # Ancient War
 
-Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.3 game design document](GDD/index.html) covers Milestone 10 and inventories all 47 atlas regions. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
+Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.4 game design document](GDD/index.html) covers Milestone 11 and inventories all 47 atlas regions. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
 
 ## Play the vertical slice
 
@@ -8,11 +8,11 @@ Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. The desktop
 
 1. Press a key, click or tap on the welcome screen. Pick North, East, South or West. Setup shows 14 shared cards and that faction’s two exclusives. Fill all 25 slots with legal cards, including duplicates, or load the shared Balanced Preset. Start and Enter both check the bag. Switching factions keeps shared cards and reports how many slots opened. Hover or tap the locked card to see its unlock condition.
 2. The camera moves from the opening wide view to your base and the match UI fades in. Click up to two cards to mark them for replacement. Click again to unmark. Confirm with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
-3. Drag a creature or building from the four-card hand to pay and place it. Creature drops outside the walls snap back into your base. A valid drag stays committed across a reset, even if housing fills. A crowded drop uses a nearby open spot or queues for space, counting against housing immediately. Tools highlight eligible targets and spend gold only on a valid drop. A failed drop returns the tool to its source slot.
-4. Click one of the four shared offers behind and to the right of your castle to pay and claim it. The card flies to your separate purchase slot and waits there across resets. Drag it out for free when a placement is available. Once placed, it adds one entry to the bag at its regular play cost for future draws. An occupied slot blocks further purchases.
+3. Drag a card from the four-card hand. You pay on valid release, using live gold, housing, sites and tool targets. Drop creatures and buildings inside your front semicircle. A valid crowded creature drop reserves one housing slot and can queue for space. An invalid drop returns the card to its slot while that deal is active. After a reset it discards the old card and leaves the four newly dealt cards intact.
+4. Click one of the four offers under the shared market awning to pay and claim it. The card flies to your purchase slot, which stays occupied until a valid free placement or equip. An invalid drop returns it to that slot, even across resets. A successful play adds one copy to the bag at its normal cost for future draws.
 5. Click a road out of your base to dispatch creatures played from cards. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
 6. Watch the disc for a chest icon. When that cycle ends, empty outer corners refill together. The first wave arrives at 72 seconds. Troops at or past a corner on its route can capture it. Opposing marchers inside the dotted circle freeze progress, including marchers on other routes. A rival must drain the previous claim before taking over.
-7. Open **?** in the bottom-right corner or press Esc for controls and audio settings. The match waits at the same tick until you Resume. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match to return to setup.
+7. Open **?** in the bottom-right corner or press Esc. Use **Settings** for saved audio controls and **Controls** for input help. Both panels and the Codex keep the match paused until you Resume. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter after the match to return to setup.
 
 The shared Balanced Preset holds 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen and 1 each of sword, pickaxe, horse, cannon, golem, dragon, tower and windmill.
 
@@ -31,13 +31,15 @@ Faction cards come from the human player’s starting bag. The shared market and
 
 ## Build and deploy
 
-The four bases sit at the edge midpoints of a 2×2 road grid. Perimeter roads turn at the four corners, and two middle lanes with rounded approaches meet at an open crossing. All six routes measure about 1,794 world units from gate to gate. Each castle has a rectangular backyard as deep as the front semicircle is tall. The crystal and worker stay in that backyard, with the human market clear to the side. Drag a Tree or Camp to preview its permanent road in gold. A 2-gold House adds three housing slots in any sector.
+The four bases sit at the edge midpoints of a 2×2 road grid. All six routes measure about 1,794 world units from gate to gate. The new orange clockwork stall sits behind and to the right of the human castle, clear of roads and the backyard mine. Drag a Tree or Camp to preview the actual site and its permanent road. A 2-gold House adds three housing slots in any sector and uses `houseAlternate` art. The Lodge uses `house`.
+
+Select one of your buildings and click **Demolish** to free the plot. Demolition gives no refund and immediately removes the building’s housing or income. Existing creatures and recruits already in the entry queue remain. A recruit still waiting inside the building and any partial production are lost.
 
 On opening confirmation and at every reset, each surviving castle recruits four creatures for free. Each is independently a bird, fish or frog with equal odds. One goes left, two go down the middle and one goes right. Hold and direct road orders apply only to directly played creatures.
 
 Every creature draws individually with a 13-world-unit footprint radius. Dragons and golems use 39-world-unit battlefield art, up from 26. Swept collision and short sidesteps let faster troops pass when there is room. Recruits and direct deployments queue behind blocked entrances. Troops use their actual positions and projected route progress. Lateral movement within a lane still counts toward chest coverage once the troop passes the corner.
 
-Road troops detect enemies at 112 world units, pursue at their normal average speed, and strike within 32 units. After leaving the road in a fight, they walk to the nearest eligible point on any road, with ties favoring their old road. They can contest a chest while pursuing inside its circle. Siege requires physically reaching the destination gate. Held defenders close locally and return to their posts. Troops reaching a fallen castle keep moving through the ruins toward a surviving rival. Frogs hop for 16 ticks and pause for eight, covering 40.8 world units in 0.80 seconds at an average of 51 units per second. Fish bodies roll and tails flick as they move. Hits briefly recoil the drawn sprite and equipment.
+Road troops detect enemies at 112 world units, pursue at their normal average speed, and strike within 32 units. After leaving the road in a fight, they walk to the nearest eligible point on any road, with ties favoring their old road. They can contest a chest while pursuing inside its circle. Siege requires physically reaching the destination gate. Held defenders close locally and return to their posts. Troops reaching a fallen castle keep moving through the ruins toward a surviving rival. Frogs hop for 14 ticks and pause for 10, covering 40.8 world units in 0.80 seconds at an average of 51 units per second. Resolved frog hits draw a brief tongue strike. Fish roll and flick their tails as they move. Hits briefly recoil the drawn sprite and equipment.
 
 ## Rival tactics
 
@@ -65,7 +67,7 @@ Each new match shuffles Raider, Builder and Opportunist across the three AI fact
 
 Factions start with 5 gold and 8 housing. Birds, fish and frogs cost 1 gold each, and both tools come from bag building. Every 24 seconds the market restocks, hands change and surviving factions collect 4 base gold plus any windmill, Granary or mining income. A chest payout updates the current market offers immediately. Each AI waits four to seven seconds after restock before shopping, with the first delay starting on opening confirmation.
 
-All living creatures count toward housing, including troops away from home. A Tree grows one bird and a Camp recruits one fish in two cycles (48 seconds). Each holds a ready recruit at full housing. All ready producers release together when space opens, even if the batch puts you over capacity. Their next timer starts on release. The four castle recruits arrive afterward and enter even at full housing. Production bars track each building’s timer and stay full while its recruit waits.
+All living creatures count toward housing, including troops away from home. A Tree grows one bird every 31.2 seconds (936 ticks), and a Camp recruits one fish every 48 seconds (1,440 ticks). Each holds a ready recruit at full housing. All ready producers release together when space opens, even if the batch puts you over capacity. Their next timer starts on release. The four castle recruits arrive afterward and enter even at full housing. Production bars track each building’s own timer.
 
 ## Mining and the codex
 
@@ -91,7 +93,7 @@ Each sector holds five buildings, for 15 per base. Chest capture takes 12 second
 
 Barlow Regular and Bold are bundled as bitmap fonts for all platforms. [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/barlow) · [SIL Open Font License](assets/fonts/OFL.txt)
 
-Run `./gradlew core:milestone10Checks core:atlasChecks` for focused faction card, profile, setup and atlas checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
+Run `./gradlew core:milestone11Checks` for focused placement, demolition, production and frog-attack checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
 ## Platforms
 
