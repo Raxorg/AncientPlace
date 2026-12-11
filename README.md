@@ -87,11 +87,28 @@ A first player-owned incident pauses after the current tick and reveals the entr
 
 ## Audio
 
-The Ancient Engine loops on the welcome screen, Frog Tax loops in setup, and Clockwork Kingdom plays through the match, including resets and the pause panels. Select **Enable audio** on the web welcome screen to hear its loop before moving on. Music and effects have separate volume and mute controls in **Settings**, saved between sessions. Defaults are 45% music and 75% effects.
+The Ancient Engine plays on the welcome screen. On the web, select **Enable audio** to hear it before entering setup. Frog Tax plays in setup and drops to half level during the camera move and opening hand. **Settings** saves separate volume and mute controls for music and effects. Defaults are 45% and 75%.
 
-The market plays one global cue per reset, using the combined wave cue when a reset spawns chests. A purchase sounds when it succeeds and again when the card reaches the player’s slot. Rival purchases, marching sounds, soft impacts and combat deaths fade with distance from the camera. The Cannon cue plays at launch and on damaging wall siege hits. Impact and death cues follow resolved damage. The positional voice budget reserves room for cannon shots and keeps orders and chest captures audible.
+Confirming the opening hand starts Clockwork Kingdom and the match clock together. The three 120 BPM battle pieces change on 24-second cycle boundaries.
 
-Lanterns Below loops in the codex. Each discovery plays a short edit of it once, followed by silence until dismissal. The previous track resumes after browsing or the last reveal.
+| Start | Track | Cycles |
+| --- | --- | --- |
+| 0:00 | Clockwork Kingdom | 1–2 |
+| 0:48 | The Brass Battalion | 3–5 |
+| 2:00 | Siege of the Clocktower | 6–9 |
+| 3:36 | The Brass Battalion | 10–12 |
+| 4:48 | Clockwork Kingdom | 13–14 |
+| 5:36 | Siege of the Clocktower | 15–18 |
+| 7:12 | The Brass Battalion | 19–21 |
+| 8:24 | Siege of the Clocktower | 22–25 |
+
+Settings and Controls pause the match score. Lanterns Below plays while browsing the Codex. Closing it during a match returns to the paused panel. A discovery plays one short musical edit, then waits in silence until dismissal. The battle score fades out at match end. Victory, Defeat or Draw plays once when the scoreboard appears, after any final skull animation. Play Again can interrupt it.
+
+The market plays one global cue per reset, including the chest wave only if a new chest appears. Card lifts, returns, refusals, construction, tools and demolition have distinct feedback. Purchases sound at payment and slot arrival. Nearby workers strike crystal, camps signal effective healing and dragons can complain after the deal.
+
+Up to four positional voices share the battlefield. Movement and secondary details leave one place for prominent events. Only one impact or combat death plays at once. Launch sounds belong to the shooter, hits to resolved damage, and a falling castle replaces the final wall hit. The player’s own collapse stays audible across the map.
+
+Run `./gradlew core:audioChecks` for device-free music and cue checks. The [Listening Room](GDD/listening-room/index.html) includes the original recordings and three simulated field mixes.
 
 ## Scoring and playtest values
 
