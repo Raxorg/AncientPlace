@@ -25,6 +25,7 @@ class Battlefield {
     private final Art art;
     private final ShapeDrawer shapes;
     private final MarketStall stall;
+    private final BattleEffectView effectView;
     private final Color transparent = new Color();
     private final Random terrain = new Random();
     private final List<PurchaseFlight> flights = new ArrayList<>();
@@ -36,6 +37,7 @@ class Battlefield {
         this.art = art;
         shapes = art.shapes;
         stall = new MarketStall(art);
+        effectView = new BattleEffectView(art);
     }
 
     Road pick(Faction player, float x, float y) {
@@ -133,6 +135,8 @@ class Battlefield {
                 shapes.filledCircle(shot.x, shot.y, 3.5f * scale, art.factionColor(shot.owner.side));
             }
         }
+        effectView.embers(match.combat.campfires, match.finished ? match.ticks : visualTick, scale);
+        effectView.draw(match.combat.effects.active, visualTick, scale);
         drawDeaths(match, visualTick);
         if (preview != null) {
             shapes.filledCircle(preview.x, preview.y, 31, INK);

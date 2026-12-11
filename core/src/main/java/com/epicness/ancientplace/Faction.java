@@ -25,6 +25,8 @@ class Faction {
     Road route;
     int departure, kills, chests;
     int hp = WALL, gold = START_GOLD, incoming;
+    private float hitGateX, hitGateY;
+    private boolean gateHit, rangedWallHit;
 
     Faction(Side side, Combat combat, List<Card> startingBag) {
         this.side = side;
@@ -69,6 +71,27 @@ class Faction {
     void collectIncome() {
         lastIncome = income();
         gold += lastIncome;
+    }
+
+    void hitWall(int damage, float x, float y, boolean ranged) {
+        // Anchor the ranged ring to the gate that actually received a projectile.
+        if (!gateHit || ranged && !rangedWallHit) {
+            hitGateX = x;
+            hitGateY = y;
+            gateHit = true;
+        }
+        rangedWallHit |= ranged;
+        incoming += damage;
+    }
+
+    void wallFeedback() {
+        combat.effects.add(alive() ? BattleEffects.Kind.WALL_HIT : BattleEffects.Kind.COLLAPSE,
+            gateHit ? hitGateX : side.x, gateHit ? hitGateY : side.y, side, rangedWallHit);
+    }
+
+    void clearIncoming() {
+        incoming = 0;
+        gateHit = rangedWallHit = false;
     }
 
     int population() {
@@ -182,12 +205,17 @@ class Faction {
         if (placement.target != null) {
             if (held == Card.MUSHROOM) placement.target.mushroom = true;
             else placement.target.equipment = held;
+            combat.effects.add(BattleEffects.Kind.EQUIP, placement.target.x, placement.target.y, side);
         } else if (placement.site != null) {
             build(placement.site);
+            combat.effects.add(BattleEffects.Kind.PLACE, placement.site.x, placement.site.y, side);
         } else if (held == Card.CAMP) {
             combat.campfires.add(new Campfire(this, placement.x, placement.y));
+            combat.effects.add(BattleEffects.Kind.PLACE, placement.x, placement.y, side);
         } else {
-            combat.enter(combat.spawn(this, held, placement.x, placement.y), null);
+            Creature unit = combat.spawn(this, held, placement.x, placement.y);
+            unit.placementPending = true;
+            combat.enter(unit, null);
         }
         if (placingPurchase()) {
             bag.add(heldPurchase.card);

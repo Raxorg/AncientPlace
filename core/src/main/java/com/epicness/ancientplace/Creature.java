@@ -8,7 +8,7 @@ class Creature {
     float x, y;
     int hp, cooldown;
     int spawnOrder, campHealTicks, campHealTick = -1;
-    boolean removed, mushroom;
+    boolean removed, mushroom, placementPending;
     int nextMovementCue;
     Road road;
     float distance;
@@ -175,7 +175,7 @@ class Creature {
 
     void resolveStrike(Match.Events events) {
         if (strikeWall != null) {
-            strikeWall.incoming += attackDamage(null);
+            strikeWall.hitWall(attackDamage(null), road.x(road.length), road.y(road.length), false);
         } else {
             Match.Hit hit = type == Card.DRAGON || type == Card.GOLEM ? Match.Hit.HEAVY : Match.Hit.MELEE;
             strikeTarget.takeDamage(owner, attackDamage(strikeTarget), x, y, events, hit);
@@ -221,12 +221,17 @@ class Creature {
     }
 
     boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events, Match.Hit hit) {
+        return takeDamage(attacker, damage, fromX, fromY, events, hit, false);
+    }
+
+    boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events, Match.Hit hit, boolean rangedBurst) {
         if (hp <= 0 || damage <= 0) return false;
         hp -= damage;
         float length = (float)Math.sqrt(distanceSquared(fromX, fromY));
         recoilX = length == 0 ? 0 : (x - fromX) * 5 / length;
         recoilY = length == 0 ? 0 : (y - fromY) * 5 / length;
         recoil = RECOIL_TICKS;
+        owner.combat.effects.add(rangedBurst ? BattleEffects.Kind.RANGED_IMPACT : BattleEffects.Kind.IMPACT, x, y, attacker.side);
         events.creatureHit(this, hit);
         if (hp <= 0) {
             attacker.kills++;

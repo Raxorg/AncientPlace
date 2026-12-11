@@ -9,6 +9,7 @@ class Combat {
     final List<Creature> marching = new ArrayList<>();
     final List<Projectile> projectiles = new ArrayList<>();
     final List<DeathEffect> deaths = new ArrayList<>();
+    final BattleEffects effects = new BattleEffects();
     final List<Campfire> campfires = new ArrayList<>();
     private final List<Creature> fighters = new ArrayList<>();
     private final List<Creature> impacts = new ArrayList<>();
@@ -34,6 +35,10 @@ class Combat {
             unit.marchToGate(unit.road);
             marching.add(unit);
         }
+        if (unit.placementPending) {
+            effects.add(BattleEffects.Kind.PLACE, unit.x, unit.y, unit.owner.side);
+            unit.placementPending = false;
+        }
         return true;
     }
 
@@ -43,7 +48,9 @@ class Combat {
     }
 
     void death(Creature unit) {
-        deaths.add(new DeathEffect(unit, tick));
+        DeathEffect death = new DeathEffect(unit, tick);
+        effects.death(death, deaths);
+        deaths.add(death);
     }
 
     void removeFallen(Creature unit) {
@@ -141,7 +148,7 @@ class Combat {
             unit.face(x);
             unit.cooldown = unit.type.interval;
             int damage = unit.attackDamage(target);
-            projectiles.add(wall == null ? new Projectile(unit.owner, target, damage, speed, unit.x, unit.y)
+            projectiles.add(wall == null ? new Projectile(unit.owner, target, damage, speed, unit.x, unit.y, true)
                 : new Projectile(unit.owner, wall, damage, speed, unit.x, unit.y, x, y));
             if (unit.type == Card.CANNON) events.cannonShot(unit);
             else events.launched(unit.type, unit.x, unit.y, tick);
@@ -249,12 +256,18 @@ class Combat {
     void stepCampfires(int tick, Match.Events events) {
         for (Campfire campfire : campfires) {
             boolean healed = false;
-            for (Creature unit : campfire.owner.home) healed |= campfire.heal(unit, tick);
-            for (Creature unit : marching) healed |= campfire.heal(unit, tick);
+            for (Creature unit : campfire.owner.home) healed |= heal(campfire, unit, tick);
+            for (Creature unit : marching) healed |= heal(campfire, unit, tick);
             if (healed) events.campHealed(campfire, tick);
             if (--campfire.remaining == 0) events.campExpired(campfire);
         }
         campfires.removeIf(campfire -> campfire.remaining == 0);
+    }
+
+    private boolean heal(Campfire campfire, Creature unit, int tick) {
+        if (!campfire.heal(unit, tick)) return false;
+        effects.add(BattleEffects.Kind.HEAL, unit.x, unit.y, unit.owner.side);
+        return true;
     }
 
     private Creature closest(Creature unit) {

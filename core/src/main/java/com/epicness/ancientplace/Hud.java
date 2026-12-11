@@ -27,6 +27,8 @@ class Hud {
     final HandLayout hand = new HandLayout();
     private final Matrix4 cardTransform = new Matrix4();
     private final Matrix4 unrotated = new Matrix4();
+    private static final Color FINAL_CYCLE_RED = Color.valueOf("ff4b52");
+    private final Color cycleTint = new Color();
     private final Art art;
     private final Buttons buttons;
 
@@ -215,17 +217,18 @@ class Hud {
     private void disc(Match match) {
         float x = TIMER_X, y = TIMER_Y, fraction = match.cycleFraction();
         boolean warning = match.chestWarning();
-        art.gear(x, y, 39, fraction);
-        art.shapes.filledCircle(x, y, 39, art.tint(GOLD));
+        cycleTint.set(GOLD).lerp(FINAL_CYCLE_RED, match.finalCyclePulse());
+        art.gear(x, y, 39, fraction, cycleTint);
+        art.shapes.filledCircle(x, y, 39, art.tint(cycleTint));
         art.shapes.filledCircle(x, y, 35, art.tint(INK));
-        art.shapes.setColor(art.tint(GOLD));
+        art.shapes.setColor(art.tint(cycleTint));
         if (fraction > 0) {
             float sweep = fraction * MathUtils.PI2;
             art.shapes.sector(x, y, 32, MathUtils.PI / 2 - sweep, sweep);
         }
         art.shapes.filledCircle(x, y, warning ? 19 : 14, art.tint(INK));
         if (warning) art.icon(art.chest, x, y, 27, GOLD);
-        else art.shapes.filledCircle(x, y, 11, art.tint(GOLD));
+        else art.shapes.filledCircle(x, y, 11, art.tint(cycleTint));
 
         float ringRadius = 49, matchFraction = match.matchFraction();
         art.shapes.setColor(art.tint(MATCH_TRACK));

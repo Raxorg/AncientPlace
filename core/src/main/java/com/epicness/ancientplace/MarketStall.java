@@ -6,6 +6,7 @@ import space.earlygrey.shapedrawer.ShapeDrawer;
 
 /** The stall is drawn at world scale around the separate offer row. */
 final class MarketStall {
+    static final int ROOF_Y = 64;
     static final Color BRASS = Color.valueOf("ffab5b");
     private static final Color COPPER = Color.valueOf("a95734"), LIGHT = Color.valueOf("ffd28a"),
         SHADE = Color.valueOf("20151a"), STRIPE = Color.valueOf("3b241f"), BACK = Color.valueOf("130e13");
@@ -46,11 +47,11 @@ final class MarketStall {
         for (int i = 0; i < 10; i++) {
             float ridge = -228 + i * 45.6f, edge = -307 + i * 61.4f;
             Color tint = i % 2 == 0 ? SHADE : STRIPE;
-            shapes.filledTriangle(x + ridge, y + 64, x + edge, y + 22, x + edge + 61.4f, y + 22, tint);
-            shapes.filledTriangle(x + ridge, y + 64, x + edge + 61.4f, y + 22, x + ridge + 45.6f, y + 64, tint);
-            line(ridge, 64, edge, 22, BRASS, 3);
+            shapes.filledTriangle(x + ridge, y + ROOF_Y, x + edge, y + 22, x + edge + 61.4f, y + 22, tint);
+            shapes.filledTriangle(x + ridge, y + ROOF_Y, x + edge + 61.4f, y + 22, x + ridge + 45.6f, y + ROOF_Y, tint);
+            line(ridge, ROOF_Y, edge, 22, BRASS, 3);
         }
-        line(228, 64, 307, 22, BRASS, 4);
+        line(228, ROOF_Y, 307, 22, BRASS, 4);
         beam(-231, 63, 462, 8);
         beam(-311, 13, 622, 11);
         for (int i = 0; i < 10; i++) {

@@ -96,6 +96,12 @@ class Match {
 
     float matchFraction() { return Math.min(1, ticks / (float)LIMIT); }
 
+    float finalCyclePulse() {
+        int elapsed = ticks - (LIMIT - CYCLE);
+        if (!started || finished || elapsed < 0) return 0;
+        return (float)(.5 - .5 * Math.cos(Math.PI * (elapsed % (2 * HZ)) / HZ));
+    }
+
     boolean finalMinute() { return ticks >= LIMIT - 60 * HZ; }
 
     boolean defeatChoice() { return started && !finished && !player.alive() && !spectating; }
@@ -121,6 +127,7 @@ class Match {
     void step() {
         if (!started || finished) return;
         ticks++;
+        combat.effects.beginTick(ticks);
         if (ticks % CYCLE != 0) shop.resolve(this);
         for (Opponent ai : opponents) ai.step(this);
         combat.step(this);
@@ -137,6 +144,7 @@ class Match {
             Chest chest = chests.get(i);
             if (chest.step(combat.marching)) {
                 chests.remove(i);
+                combat.effects.add(BattleEffects.Kind.CHEST, chest.x, chest.y, chest.claimant.side);
                 events.chestAwarded(chest, chest.claimant == player);
             }
         }
@@ -154,6 +162,7 @@ class Match {
                 faction.recruit(random);
             }
             shop.refresh(random);
+            combat.effects.add(BattleEffects.Kind.RESTOCK, shop.layout.x, shop.layout.y, null);
             for (Opponent ai : opponents) ai.plan(this);
             events.marketReset(newChests);
         }
@@ -182,8 +191,11 @@ class Match {
         for (Faction faction : factions) {
             int previous = faction.hp;
             faction.hp = Math.max(0, faction.hp - faction.incoming);
-            if (faction.hp < previous) events.wallDamaged(faction, faction == player, ticks);
-            faction.incoming = 0;
+            if (faction.hp < previous) {
+                faction.wallFeedback();
+                events.wallDamaged(faction, faction == player, ticks);
+            }
+            faction.clearIncoming();
             if (!faction.alive()) {
                 faction.clearPlacement();
                 faction.discardPurchase();

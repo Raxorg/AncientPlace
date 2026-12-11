@@ -95,4 +95,10 @@ test.dependsOn milestone7Checks
 test.dependsOn milestone8Checks
 test.dependsOn milestone9Checks
 test.dependsOn milestone10Checks, atlasChecks
-test.dependsOn milestone11Checks, milestone12Checks, milestone13Checks
+tasks.register('milestone14Checks', JavaExec) {
+  group = 'verification'
+  dependsOn simulationClasses
+  classpath = sourceSets.simulation.runtimeClasspath + sourceSets.main.runtimeClasspath
+  mainClass = 'com.epicness.ancientplace.Milestone14Checks'
+}
+test.dependsOn milestone11Checks, milestone12Checks, milestone13Checks, milestone14Checks

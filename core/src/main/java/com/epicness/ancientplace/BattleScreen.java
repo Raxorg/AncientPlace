@@ -562,7 +562,7 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private boolean showResults() {
-        if (!match.finished) return false;
+        if (!match.finished || match.combat.effects.collapseVisible(visualTick())) return false;
         List<DeathEffect> deaths = match.combat.deaths;
         return deaths.isEmpty() || visualTick() - deaths.get(deaths.size() - 1).tick >= Rules.SKULL_TICKS;
     }

@@ -308,8 +308,8 @@ class Art implements Disposable {
         shapes.line(x + 2 * dx, y + dy, x + 2 * dx, y, color, stroke);
     }
 
-    void gear(float x, float y, float radius, float fraction) {
-        Color tint = tint(GOLD);
+    void gear(float x, float y, float radius, float fraction, Color color) {
+        Color tint = tint(color);
         shapes.setColor(tint);
         shapes.circle(x, y, radius, radius * .07f);
         for (int i = 0; i < 12; i++) {
