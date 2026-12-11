@@ -191,6 +191,10 @@ class Faction {
         return placement;
     }
 
+    boolean canReturnHeld() {
+        return held != null && (placingPurchase || sourceSlot >= 0 && sourceDeal == deal);
+    }
+
     void cancelPlacement() {
         if (held != null && sourceSlot >= 0 && sourceDeal == deal) hand[sourceSlot] = held;
         clearPlacement();

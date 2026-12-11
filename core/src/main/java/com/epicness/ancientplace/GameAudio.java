@@ -27,6 +27,8 @@ final class GameAudio implements Match.Events, Disposable {
         }
     }
 
+    enum Priority { LOCAL, BACKGROUND, DETAIL, FEATURE }
+
     enum Cue {
         CONFIRM("confirm", .82f, .90f), PLACE("place", .27f, .85f), EQUIP("equip", .70f, .9f),
         ROAD("road", .28f, .77f), HOLD("hold", .31f, .82f), NO_GOLD("gold", .35f, .82f), SLOT_FULL("full", .29f, .82f),
@@ -34,21 +36,53 @@ final class GameAudio implements Match.Events, Disposable {
         WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f), DISCOVERY("discovery", 1.21f, 1),
         BIRD("bird", .36f, .22f, 93), FROG("frog", .48f, .24f, 57), FISH("fish", .44f, .24f, 66),
         GOLEM("golem", .68f, .28f, 51), CANNON("cannon", 1.20f, .40f, 0),
-        IMPACT("impact", .14f, .18f), DEATH("combat-death", .28f, .22f);
+        IMPACT("impact", .14f, .18f, 1, 0, Priority.DETAIL),
+        DEATH("combat-death", .28f, .22f, 1, 0, Priority.DETAIL),
+        PICKAXE("pickaxe", 0.41f, 0.78f, 1, 0, Priority.LOCAL),
+        MINE("mine", 0.52f, 0.2f, 3, 0, Priority.BACKGROUND),
+        BUILD("build", 0.51f, 0.74f, 2, 0, Priority.LOCAL),
+        DEMOLISH("demolish", 0.87f, 0.76f, 1, 0, Priority.LOCAL),
+        HORSE("horse", 0.48f, 0.23f, 3, 33, Priority.BACKGROUND),
+        STAG("stag", 0.41f, 0.19f, 2, 42, Priority.BACKGROUND),
+        SPIDER("spider", 0.39f, 0.15f, 3, 60, Priority.BACKGROUND),
+        DRAGON_WING("dragon-wing", 0.85f, 0.24f, 2, 72, Priority.BACKGROUND),
+        AIRSHIP("airship", 1.04f, 0.19f, 2, 90, Priority.BACKGROUND),
+        GRUMBLE("grumble", 0.67f, 0.36f, 1, 0, Priority.FEATURE),
+        PROTEST("protest", 0.95f, 0.4f, 1, 0, Priority.FEATURE),
+        TANTRUM("tantrum", 1.33f, 0.43f, 1, 0, Priority.FEATURE),
+        INCIDENT("incident", 1.16f, 0.51f, 1, 0, Priority.FEATURE),
+        MELEE("melee", 0.184f, 0.18f, 3, 0, Priority.DETAIL),
+        HEAVY("heavy", 0.324f, 0.25f, 3, 0, Priority.DETAIL),
+        VANISH("vanish", 0.426f, 0.235f, 3, 0, Priority.DETAIL),
+        TOWER("tower", 0.28f, 0.21f, 2, 0, Priority.BACKGROUND),
+        SENTINEL("sentinel", 0.36f, 0.235f, 2, 0, Priority.BACKGROUND),
+        VENT("vent", 0.446f, 0.244f, 2, 0, Priority.BACKGROUND),
+        PROJECTILE("projectile", 0.245f, 0.19f, 2, 0, Priority.DETAIL),
+        WALL("wall", 0.59f, 0.34f, 2, 0, Priority.FEATURE),
+        COLLAPSE("collapse", 1.97f, 0.55f, 1, 0, Priority.FEATURE),
+        IGNITE("ignite", 0.788f, 0.64f, 1, 0, Priority.LOCAL),
+        HEAL("heal", 0.566f, 0.155f, 1, 0, Priority.BACKGROUND),
+        EMBERS("embers", 0.725f, 0.24f, 1, 0, Priority.BACKGROUND),
+        PICKUP("pickup", 0.14f, 0.48f, 1, 0, Priority.LOCAL),
+        RETURN("return", 0.221f, 0.5f, 1, 0, Priority.LOCAL),
+        BLOCKED("blocked", 0.222f, 0.63f, 1, 0, Priority.LOCAL),
+        SELECT("select", 0.158f, 0.43f, 1, 0, Priority.LOCAL);
 
         final String file;
         final float seconds, gain;
         final int takes, repeatTicks;
+        final Priority priority;
 
         Cue(String file, float seconds, float gain) {
-            this(file, seconds, gain, 1, 0);
+            this(file, seconds, gain, 1, 0, Priority.LOCAL);
         }
 
         Cue(String file, float seconds, float gain, int repeatTicks) {
-            this(file, seconds, gain, 3, repeatTicks);
+            this(file, seconds, gain, 3, repeatTicks, repeatTicks > 0 ? Priority.BACKGROUND : Priority.FEATURE);
         }
 
-        Cue(String file, float seconds, float gain, int takes, int repeatTicks) {
+        Cue(String file, float seconds, float gain, int takes, int repeatTicks, Priority priority) {
+            this.priority = priority;
             this.file = file;
             this.seconds = seconds;
             this.gain = gain;
@@ -57,11 +91,11 @@ final class GameAudio implements Match.Events, Disposable {
         }
 
         boolean combatDetail() {
-            return this == IMPACT || this == DEATH;
+            return priority == Priority.DETAIL;
         }
 
         boolean background() {
-            return repeatTicks > 0 || combatDetail();
+            return priority == Priority.BACKGROUND || combatDetail();
         }
     }
 
@@ -70,6 +104,7 @@ final class GameAudio implements Match.Events, Disposable {
     private final boolean browser = Gdx.app.getType() == ApplicationType.WebGL;
     private final Random variations = new Random();
     private final Sound[][] banks = new Sound[Cue.values().length][];
+    private final int[] lastTake = new int[Cue.values().length];
     private final List<Voice> voices = new ArrayList<>();
     private final int[] volume = new int[Channel.values().length];
     private final boolean[] mute = new boolean[Channel.values().length];
@@ -96,7 +131,11 @@ final class GameAudio implements Match.Events, Disposable {
             Sound[] takes = banks[cue.ordinal()] = new Sound[cue.takes];
             for (int i = 0; i < takes.length; i++) {
                 String file = cue.file + (i == 0 ? "" : "-" + (i + 1));
-                takes[i] = Gdx.audio.newSound(Gdx.files.internal("audio/sfx/" + file + ".wav"));
+                try {
+                    takes[i] = Gdx.audio.newSound(Gdx.files.internal("audio/sfx/" + file + ".wav"));
+                } catch (RuntimeException unavailable) {
+                    Gdx.app.error("Audio", "Could not load " + file, unavailable);
+                }
             }
         }
     }
@@ -196,7 +235,16 @@ final class GameAudio implements Match.Events, Disposable {
             case FROG: cue = Cue.FROG; break;
             case FISH: cue = Cue.FISH; break;
             case GOLEM: cue = Cue.GOLEM; break;
+            case HORSE: cue = Cue.HORSE; break;
+            case STAG: cue = Cue.STAG; break;
+            case SPIDER: cue = Cue.SPIDER; break;
+            case DRAGON: cue = Cue.DRAGON_WING; break;
+            case AIRSHIP: cue = Cue.AIRSHIP; break;
             default: return;
+        }
+        if (unit.nextMovementCue == 0) {
+            unit.nextMovementCue = tick + 1 + variations.nextInt(Rules.HZ);
+            return;
         }
         unit.nextMovementCue = tick + cue.repeatTicks + variations.nextInt(Rules.HZ);
         positional(cue, unit.x, unit.y, cue.gain);
@@ -232,7 +280,7 @@ final class GameAudio implements Match.Events, Disposable {
             Voice voice = voices.get(i);
             if (voice.positional) {
                 if (cue.combatDetail() && voice.cue.combatDetail()) {
-                    if (cue == Cue.DEATH && voice.cue == Cue.IMPACT) {
+                    if ((cue == Cue.DEATH || cue == Cue.VANISH) && voice.cue != Cue.DEATH && voice.cue != Cue.VANISH) {
                         stopVoice(i);
                         quietest = -1;
                         quietestLevel = Float.MAX_VALUE;
@@ -256,9 +304,21 @@ final class GameAudio implements Match.Events, Disposable {
             stopVoice(quietest);
         }
         Sound[] takes = banks[cue.ordinal()];
-        Sound sound = takes[takes.length == 1 ? 0 : variations.nextInt(takes.length)];
+        int take = chooseTake(variations, takes.length, lastTake[cue.ordinal()] - 1);
+        Sound sound = takes[take];
+        if (sound == null) return;
         long id = sound.play(mixed, 1, pan);
-        if (id >= 0) voices.add(new Voice(cue, sound, id, level, positional));
+        if (id >= 0) {
+            lastTake[cue.ordinal()] = take + 1;
+            voices.add(new Voice(cue, sound, id, level, positional));
+        }
+    }
+
+    static int chooseTake(Random random, int count, int previous) {
+        if (count == 1) return 0;
+        if (previous < 0) return random.nextInt(count);
+        int next = random.nextInt(count - 1);
+        return next >= previous ? next + 1 : next;
     }
 
     private float cueGain(Cue cue) {
@@ -291,7 +351,7 @@ final class GameAudio implements Match.Events, Disposable {
     public void dispose() {
         score.dispose();
         for (Sound[] bank : banks) {
-            for (Sound sound : bank) sound.dispose();
+            for (Sound sound : bank) if (sound != null) sound.dispose();
         }
         voices.clear();
     }

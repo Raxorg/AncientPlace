@@ -168,16 +168,18 @@ class BattleScreen extends ScreenAdapter {
                     if (slot >= 0) match.toggle(slot);
                 } else {
                     if (Hud.purchaseSlot(mouse.x, mouse.y)) {
-                        if (deliveryTime >= DELIVERY && player.takePurchase()) selectedBuilding = null;
+                        if (deliveryTime >= DELIVERY && player.takePurchase()) beginDrag();
                         return true;
                     }
                     if (slot >= 0) {
-                        if (player.take(slot)) selectedBuilding = null;
+                        if (player.take(slot)) beginDrag();
                         return true;
                     }
                     if (overlay.blocksPlacement(mouse.x, mouse.y)) return true;
                     world.unproject(mouse.set(x, y));
+                    Site previous = selectedBuilding;
                     selectedBuilding = player.buildingAt(mouse.x, mouse.y);
+                    if (selectedBuilding != null && selectedBuilding != previous) audio.play(SELECT);
                     if (selectedBuilding != null) return true;
                     int offer = match.shop.layout.offerAt(mouse.x, mouse.y);
                     if (offer >= 0) {
@@ -243,9 +245,10 @@ class BattleScreen extends ScreenAdapter {
                 boolean allowed = dropOnBattlefield(x, y);
                 world.unproject(mouse.set(x, y));
                 Card card = match.player.held;
+                boolean returns = match.player.canReturnHeld();
                 Placement placement = match.player.release(mouse.x, mouse.y, allowed);
-                if (placement.legal()) audio.play(card.tool() ? EQUIP : PLACE);
-                else if (placement.status == Placement.Status.GOLD) audio.play(NO_GOLD);
+                GameAudio.Cue cue = releaseCue(card, placement.status, returns);
+                if (cue != null) audio.play(cue);
             }
             if (button == Input.Buttons.RIGHT) panning = false;
             return true;
@@ -262,12 +265,28 @@ class BattleScreen extends ScreenAdapter {
                 return true;
             }
             if (pointer == 0 && button == Input.Buttons.LEFT && match != null && match.player.held != null) {
+                if (match.player.canReturnHeld()) audio.play(RETURN);
                 match.player.cancelPlacement();
                 return true;
             }
             return false;
         }
     };
+
+    private void beginDrag() {
+        selectedBuilding = null;
+        audio.play(PICKUP);
+    }
+
+    static GameAudio.Cue releaseCue(Card card, Placement.Status status, boolean returns) {
+        if (status == Placement.Status.GOLD) return NO_GOLD;
+        if (status == Placement.Status.OUTSIDE) return returns ? RETURN : null;
+        if (status != Placement.Status.VALID) return BLOCKED;
+        if (card == Card.PICKAXE) return PICKAXE;
+        if (card == Card.CAMP) return IGNITE;
+        if (card.building()) return BUILD;
+        return card.tool() ? EQUIP : PLACE;
+    }
 
     private void layoutButtons() {
         buttons.clearLayout();
@@ -298,7 +317,7 @@ class BattleScreen extends ScreenAdapter {
                     audio.play(HOLD);
                 });
                 if (selectedBuilding != null && selectedBuilding.type != null) buttons.add(Hud.DEMOLISH, () -> {
-                    player.demolish(selectedBuilding);
+                    if (player.demolish(selectedBuilding)) audio.play(DEMOLISH);
                     selectedBuilding = null;
                 });
             }
