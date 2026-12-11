@@ -56,7 +56,6 @@ class Hud {
             || hand.blocks(x, y)
             || within(x, y, 110, 674, 176, 48)
             || within(x, y, 321, 674, 206, 48)
-            || within(x, y, 495, 674, 130, 32)
             || within(x, y, 863, WALL_BAR_Y, 544, 28)
             || within(x, y, TIMER_X, TIMER_Y, 112, 112);
     }
@@ -74,7 +73,6 @@ class Hud {
         art.label("+" + (player.alive() ? player.income() : 0), 168, 674, PAPER, 1.2f);
         disc(match);
         Color factionColor = art.factionColor(player.side);
-        art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
         drawWalls(match);
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
         art.panel(321, 674, 206, 48, housing);
@@ -97,15 +95,15 @@ class Hud {
         } else if (!player.alive()) {
             if (match.defeatChoice()) {
                 art.panel(640, 127, 504, 130, GOLD);
-                art.heading(player.side.name() + " HAS FALLEN", 640, 160, PAPER, 1.4f);
+                art.heading("YOUR CASTLE HAS FALLEN", 640, 160, PAPER, 1.4f);
                 button("PLAY AGAIN  /  Enter", EARLY_PLAY_AGAIN, GOLD);
                 button("KEEP SPECTATING", KEEP_SPECTATING, PAPER);
-            } else art.label(player.side.name() + " HAS FALLEN  /  Spectating", 640, 80, PAPER, 1.4f);
+            } else art.label("YOUR CASTLE HAS FALLEN  /  Spectating", 640, 80, PAPER, 1.4f);
         } else if (!match.started) {
             button((match.replacements == 0 ? "KEEP" : "REPLACE " + match.replacements) + "  /  Enter", KEEP, GOLD);
             art.label("Select up to two cards, then start", BUTTON_X, HINT_Y, PAPER, 1);
         } else {
-            button(player.route == null ? "DIRECT  /  HOLDING" : "HOLD  /  Direct to " + player.route.to,
+            button(player.route == null ? "DIRECT  /  HOLDING" : "HOLD  /  ROAD SELECTED",
                 HOLD, player.route == null ? MUTED : factionColor);
             art.label("Road orders affect direct cards", BUTTON_X, HINT_Y, PAPER, 1);
             if (placement != null) drawPlacement(player, placement, fallback, mouseX, mouseY);
@@ -174,7 +172,7 @@ class Hud {
             art.panel(1096, 185, 314, 38, invalid);
             art.label(reason, 1096, 185, PAPER, 1.1f);
         } else if (preview != null) {
-            String info = player.held.producer() ? player.held.title() + "  >  " + player.lanes[preview.sector].to + "  /  Permanent"
+            String info = player.held.producer() ? player.held.title() + "  /  Permanent"
                 : player.held.title();
             art.panel(1132, 99, 270, 62, GOLD);
             art.label(info, 1132, fallback ? 111 : 99, GOLD, 1.1f);

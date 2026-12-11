@@ -376,16 +376,13 @@ class Battlefield {
     }
 
     private void drawBaseFeedback(Faction faction, float cycleProgress) {
+        if (!faction.alive()) return;
         Side side = faction.side;
-        Color tint = faction.alive() ? art.factionColor(side) : STONE;
-        if (faction.alive()) {
-            productionBar(side.x, side.y + 62 * MAP_SCALE, 66 * MAP_SCALE, cycleProgress, tint);
-            for (Site site : faction.sites) {
-                if (site.produces()) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);
-            }
+        Color tint = art.factionColor(side);
+        productionBar(side.x, side.y + 62 * MAP_SCALE, 66 * MAP_SCALE, cycleProgress, tint);
+        for (Site site : faction.sites) {
+            if (site.produces()) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);
         }
-        float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 * MAP_SCALE + 12 * scale);
-        art.label(side.name(), side.x, y, tint, scale);
     }
 
     private void productionBar(float x, float y, float width, float fraction, Color tint) {
