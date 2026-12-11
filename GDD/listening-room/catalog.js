@@ -1,26 +1,6 @@
 const passTwo = [
   {
-    "group": "Workshop",
-    "id": "pickaxe",
-    "label": "Equip pickaxe",
-    "count": 1,
-    "d": 0.41,
-    "gain": 0.78,
-    "priority": "local",
-    "trigger": "Successful pickaxe drop on any valid worker or creature."
-  },
-  {
-    "group": "Workshop",
-    "id": "mine",
-    "label": "Crystal strike",
-    "count": 3,
-    "d": 0.52,
-    "gain": 0.2,
-    "priority": "background",
-    "trigger": "Nearby active worker. Sample visible swings sparingly, never on every income tick."
-  },
-  {
-    "group": "Workshop",
+    "group": "Buildings",
     "id": "build",
     "label": "Building placed",
     "count": 2,
@@ -30,7 +10,7 @@ const passTwo = [
     "trigger": "Successful plot placement. Replaces the card thump."
   },
   {
-    "group": "Workshop",
+    "group": "Buildings",
     "id": "demolish",
     "label": "Demolition",
     "count": 1,
@@ -88,46 +68,6 @@ const passTwo = [
     "gain": 0.19,
     "priority": "background",
     "trigger": "Passing the camera. Avoid a persistent motor loop."
-  },
-  {
-    "group": "A dragon at work",
-    "id": "grumble",
-    "label": "I · Mild objection",
-    "count": 1,
-    "d": 0.67,
-    "gain": 0.36,
-    "priority": "feature",
-    "trigger": "First failed frustration roll. Delay until the deal has cleared."
-  },
-  {
-    "group": "A dragon at work",
-    "id": "protest",
-    "label": "II · Formal complaint",
-    "count": 1,
-    "d": 0.95,
-    "gain": 0.4,
-    "priority": "feature",
-    "trigger": "Second failed roll. One complaint per cycle across all dragons."
-  },
-  {
-    "group": "A dragon at work",
-    "id": "tantrum",
-    "label": "III · I quit",
-    "count": 1,
-    "d": 1.33,
-    "gain": 0.43,
-    "priority": "feature",
-    "trigger": "Later failed rolls, occasionally. Leave space for chest waves."
-  },
-  {
-    "group": "A dragon at work",
-    "id": "incident",
-    "label": "Seppuku · spring pops loose",
-    "count": 1,
-    "d": 1.16,
-    "gain": 0.51,
-    "priority": "feature",
-    "trigger": "Comic incident without a first discovery. Never stack with discovery.wav."
   },
   {
     "group": "Battlefield",
@@ -277,7 +217,7 @@ const passTwo = [
     "d": 0.222,
     "gain": 0.63,
     "priority": "local",
-    "trigger": "Housing, site, target or clearance refusal. Keep existing gold and slot cues."
+    "trigger": "Housing, site, target or battlefield area refusal. Gold has its own cue."
   },
   {
     "group": "Hand & selection",

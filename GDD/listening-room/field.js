@@ -35,7 +35,7 @@ function performanceFor(level){
   events.push({time,id,take:id+(j?'-'+(j+1):''),x,gain:gain*(1-Math.abs(x)*.64)**2,
    category:spec?.priority||(id==='cannon'?'feature':'background')})
  }
- for(let row of [[.08,'bird',-.38],[.56,'horse',-.53],[1.66,'mine',.24],[2.38,'horse',-.19],[3.84,'frog',.33],[4.67,'mine',.24],[5.39,'horse',.16],[6.28,'stag',-.42],[7.47,'mine',.24],[8.36,'bird',-.14],[9.07,'horse',.53],[10.41,'mine',.24],[11.09,'frog',.48]])add(...row)
+ for(let row of [[.08,'bird',-.38],[.56,'horse',-.53],[1.66,'fish',.24],[2.38,'horse',-.19],[3.84,'frog',.33],[4.67,'bird',.24],[5.39,'horse',.16],[6.28,'stag',-.42],[7.47,'stag',.24],[8.36,'bird',-.14],[9.07,'horse',.53],[10.41,'fish',.24],[11.09,'frog',.48]])add(...row)
  if(level>=1)for(let i=0;i<5;i++){
   let a=.27+2.29*i
   add(a,'tower',.45);add(a+.238,'projectile',.18);add(a+.62,'melee',-.19)

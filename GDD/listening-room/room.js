@@ -4,7 +4,7 @@ const songs=[
  ['tiny-armies','Tiny Armies',150,51.2,'#91e599','An octave-hopping bass and clipped FM chords propel a cheeky square-like lead. The reed takes the bridge, then the whole parade tumbles back in. The shop cuts across the 32-bar tune.'],
  ['the-ancient-engine','The Ancient Engine',80,48,'#86cfff','A struck bronze vessel echoes over a low choir. Drums gather in groups of 3 + 3 + 2 eighths. After the reset the horns climb and the harmony slips up a semitone. Mix four layers in the player.'],
  ['frog-tax','Frog Tax',120,48,'#b3ed73','A four-channel 8-bit march. Two pulse voices haggle over a skipping triangle bass and a rattling noise drum. At the reset the second voice gets the last word.'],
- ['lanterns-below','Lanterns Below',100,48,'#ffad82','A softer chip tune in 5/4. A pulse melody winds through plucked harp and bowed strings. Count three steps, then two. A second chip voice joins as the market turns.']
+ ['lanterns-below','Lanterns Below',100,48,'#ffad82','A softer chip tune in 5/4. A pulse melody winds through plucked harp and bowed strings. Count three steps, then two. An alternate score in the listening library.']
 ]
 songs.push(
  ['the-brass-battalion','The Brass Battalion',120,72,'#ffcf72','A brass march in G with a crooked lute offbeat. The low reed takes command at 0:24. At 0:48 the parade returns with a high pipe weaving through the tune.'],
@@ -195,14 +195,13 @@ function section(side,title,desc,rows,color){
  $(side).append(box)
 }
 section('left','01 / The market clock','Compare the standalone latch and brass rebound with the full reset including coins and four cards.',[['confirm','Confirm opening hand'],['reset','Cycle reset · 24 s'],['clunk','Market clunk · new'],['refill','Four-card refill · isolated'],['wave','Reset + chest wave · 72 s']],'#f7c865')
-section('left','02 / Orders & cards','A rising whistle sends troops out. A low latch calls for Hold.',[['place','Place card'],['gold','Insufficient gold'],['full','Purchase slot full'],['road','Select road'],['hold','Hold'],['equip','Equip sword']],'#86cfff')
-section('right','03 / Trade & treasure','The slot closes 480 ms after purchase. One chest signal covers all new sites. Capture pays two coins after 12 seconds of accumulated progress.',[['purchase','Market purchase'],['slot','Slot arrival'],['delivery','Purchase → arrival'],['chest','Chest arrival'],['capture','Chest captured']],'#92e4a0')
+section('left','02 / Orders & cards','A rising whistle sends troops out. A low latch calls for Hold.',[['place','Place card'],['gold','Insufficient gold'],['road','Select road'],['hold','Hold'],['equip','Equip sword']],'#86cfff')
+section('right','03 / Trade & treasure','The current delivery sounds when it arrives 480 ms after purchase. A replacement starts its own delivery. One chest signal covers all new sites. Capture pays two coins after 12 seconds of accumulated progress.',[['purchase','Market purchase'],['slot','Slot arrival'],['delivery','Purchase → arrival'],['chest','Chest arrival'],['capture','Chest captured']],'#92e4a0')
 section('right','04 / On the field','Three performances of each sound. Try them against the music. Repeat leaves a short gap between takes.',[['bird','Bird chirp',3],['frog','Frog hop',3],['fish','Fish flop',3],['golem','Golem footstep',3],['cannon','Cannon shot',3]],'#ff9b85')
-section('left','05 / Combat & discovery','Compare the original hit and death with the new variations. The discovery edit plays once before silence.',[['impact','Impact'],['combat-death','Combat death'],['discovery','Codex discovery']],'#c1b7fa')
+section('left','05 / Combat','Compare these impact and death cues with the battlefield variations.',[['impact','Impact'],['combat-death','Combat death']],'#c1b7fa')
 for(let [group,side,desc,color] of [
- ['A dragon at work','Left','Three escalating complaints, then a loose spring. The incident is an alternative to the discovery edit.','#ffb18e'],
  ['Battlefield','Right','Separate the launch from the hit. A lethal hit gets a single death sound.','#a7bcff'],
- ['Workshop','Left','Listen for the crystal after the stone strike.','#ffcf72'],
+ ['Buildings','Left','Placement and demolition each have their own cue.','#ffcf72'],
  ['Travellers','Right','Short gestures leave space between passing units.','#9be1d6'],
  ['Camp','Left','Ignition, a healing sparkle and the dying embers.','#acdf87'],
  ['Hand & selection','Right','Local responses to deliberate actions.','#ffcf72']

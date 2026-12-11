@@ -124,7 +124,7 @@
         <a href="#setup">Factions &amp; bag</a>
         <a href="#roads">Roads &amp; rivals</a>
         <a href="#base">Base &amp; economy</a>
-        <a href="#tools">Tools &amp; codex</a>
+        <a href="#tools">Equipment</a>
         <a href="#presentation">Look &amp; motion</a>
         <a href="#references">References</a>
         <a href="#questions">Design review</a>
@@ -133,9 +133,9 @@
     </aside>
     <main>
       <header>
-        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Version 1.6</div>
+        <div class="label">GDX Jam 39 &nbsp; / &nbsp; Ancient Machinery &nbsp; · &nbsp; Version 1.7</div>
         <h1>Ancient War</h1>
-        <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices. Does that dragon really need a pickaxe?</p>
+        <p class="intro">Pack a bag, raise an army and bring down three rival walls. The fight keeps moving while you play your cards. Every 24 seconds you get fresh gold and four more choices.</p>
         <div class="facts"><span><b>1</b> player + <b>3</b> AI</span><span><b>4</b> cards per cycle</span><span><b>24 sec</b> per cycle</span><span><b>10 min</b> maximum</span></div>
       </header>
 
@@ -143,7 +143,7 @@
         <div class="label">01 &nbsp; / &nbsp; Core loop</div>
         <h2>Fight continuously, draw every 24 seconds</h2>
         <p>The clockwork market beside the human player’s castle restocks when the <strong>24-second</strong> disc fills. Every third cycle, a <strong>chest icon in the center of the disc</strong> signals that empty chest sites will refill when the disc fills. Leave the center plain otherwise. There are no countdown digits or end-turn button.</p>
-        <p>A full ten-minute match lasts <strong>25 cycles</strong>. The purple ring around the gold disc starts at 12 o’clock and sweeps clockwise over ten minutes of active ticks. The 12 o’clock marker glows from 9:00. Pauses and <a href="#discovery">discovery reveals</a> freeze both timers. An early finish holds the ring at its last fraction, and a timed finish fills it completely.</p>
+        <p>A full ten-minute match lasts <strong>25 cycles</strong>. The purple ring around the gold disc starts at 12 o’clock and sweeps clockwise over ten minutes of active ticks. The 12 o’clock marker glows from 9:00. At <strong>9:36</strong>, the gold cycle disc pulses toward red and back every <strong>two seconds</strong> of active match ticks. Pause freezes both timers and the pulse. A finish stops the pulse. An early finish holds the ring at its last fraction, and a timed finish fills it completely.</p>
         <ol class="cycle">
           <li style="--fill:12%"><b>Start with four</b>Take 5 gold and four random cards. Keep your hand or replace up to two cards, then start the clock.</li>
           <li style="--fill:60%"><b>Play at any time</b>Drop cards from your hand or the dedicated purchase slot. Pick a road for direct deployments or build a spawner to supply one road permanently.</li>
@@ -188,8 +188,8 @@
         <p>Complete one match to unlock the setup hue picker and all four completion-gated faction cards. A win, draw or human wall collapse counts. Both unlocks use the saved match-completion flag, so returning profiles with the flag already set can use them immediately.</p>
         <p>Click, tap or drag on the hue bar to preview the chosen color on the faction and its bag cards. The gesture stays on the bar, clamps at its ends and saves on release. Choose <strong>Reset</strong> to restore the selected faction’s usual hue. Saturation and value come from the faction’s default tint, and you may pick the same hue as a rival. Compass labels, faction identity and AI colors stay fixed.</p>
         <h3>Bag building</h3>
-        <p>The bag starts <strong>empty</strong>. Setup shows <strong>16 choices</strong> for the selected faction, including the 14 shared cards and its two faction cards. Locked cards are gray with a padlock. Hover over a card for its role or unlock hint. Switching factions keeps shared cards, removes incompatible cards and reports how many slots opened. Fill all <strong>25 slots</strong> with legal cards. Duplicate cards are allowed. Start and either Enter key check the count, faction and unlock eligibility.</p>
-        <p><strong>Shared Balanced Preset.</strong> Available immediately for any faction. It has 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen and 1 each of sword, pickaxe, horse, cannon, golem, dragon, tower and windmill.</p>
+        <p>The bag starts <strong>empty</strong>. Setup shows <strong>15 choices</strong> for the selected faction, including the 13 shared cards and its two faction cards. Locked cards are gray with a padlock. Hover over a card for its role or unlock hint. Switching factions keeps shared cards, removes incompatible cards and reports how many slots opened. Fill all <strong>25 slots</strong> with legal cards. Duplicate cards are allowed. Start and either Enter key check the count, faction and unlock eligibility.</p>
+        <p><strong>Shared Balanced Preset.</strong> Available immediately for any faction. It has 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen, 2 swords and 1 each of horse, cannon, golem, dragon, tower and windmill.</p>
         <h3 id="faction-cards">First faction cards</h3>
         <p>Each faction gets one card immediately and one on completion. These eight cards enter through the human’s starting bag. The shared market and automatic castle recruits keep their existing pools. Speed is in world units per second and attack cooldown is in ticks at 30 Hz.</p>
         <div class="table-scroll">
@@ -236,7 +236,7 @@
         <p><strong>Two against one.</strong> Two frogs can overwhelm a fish, two fish can overwhelm a bird, and two birds can overwhelm a frog. Balance other encounters through playtesting.</p>
         <h3>Ranged fire · Provisional values</h3>
         <p>Cannon and Airship fire at creatures or the destination gate from their assigned approach. Cannon fires at up to <strong>104 world units</strong>, with shots traveling at <strong>300 world units per second</strong>. Airship fires at up to <strong>88 world units</strong> at <strong>360 world units per second</strong>. Both deal 2 damage to creatures. Their wall bonuses are <strong>+7 for Cannon</strong> and <strong>+5 for Airship</strong>, for <strong>9 and 7 damage</strong> per landed wall shot.</p>
-        <p>Shots use a small circle in the attacker’s faction color and start cooldown at launch. The shot tracks its creature or flies to its fixed destination gate, with damage and hit feedback on arrival. If a creature dies during flight, the shot travels to its last position and expires. Shots pause with Controls, Settings, Codex and discovery reveals.</p>
+        <p>Shots use a small circle in the attacker’s faction color and start cooldown at launch. The shot tracks its creature or flies to its fixed destination gate, with damage and hit feedback on arrival. If a creature dies during flight, the shot travels to its last position and expires. Shots pause with Controls and Settings.</p>
         <h3>New combatants · Provisional values</h3>
         <p>Speed is in world units per second. Cooldowns are ticks at 30 Hz. Wall damage is per landed attack before Mushroom. Bird, Fish and Frog each deal 3 regular damage, with a 4-damage counter against their favored creature.</p>
         <div class="table-scroll">
@@ -251,7 +251,7 @@
             </tbody>
           </table>
         </div>
-        <p class="sample">A stickman walks at its listed speed when assigned to a mine or sent down a road. Only a sword-equipped stickman attacks.</p>
+        <p class="sample">A stickman walks at its listed speed when sent down a road. Only a sword-equipped stickman attacks.</p>
         <h3>Defend a chest on the march</h3>
         <p>At the end of <strong>every third cycle</strong> (3, 6, 9 and so on), spawn one chest at each empty perimeter corner. The first wave arrives at <strong>72 seconds</strong>. Occupied corners keep the current chest and its progress. For example, if one remains at the end of cycle 6, only the other three corners receive new chests.</p>
         <p>The dotted circle marks the <strong>92-world-unit contest radius</strong>. The progress bar above it uses the claimant’s color. Troops can march beyond the circle and still provide coverage.</p>
@@ -266,8 +266,8 @@
         <p><strong>West / Green</strong> starts with 20 frogs, 3 houses and 2 windmills when AI-controlled. It favors frogs among eligible troop plays, and its assigned style still controls targets, Hold and investments. A human playing Green uses the regular faction bag builder.</p>
         <p>Rivals plan at opening and resets, then consider a play one second into each cycle and every two seconds after that. Hand and shop choices use the same style priorities, live affordability and placement checks. Within a tier, cheaper cards rank first and ties keep hand or offer order. Each rival can pass.</p>
         <dl class="rows">
-          <div><dt>Raider</dt><dd>At opening and each reset, pick the living rival with the fewest held fighters plus defensive buildings in the approach sector, including Sentinels. Break ties by lower wall HP, then keep the previous target if tied, then use stable sector order. Replace fallen targets at the next play decision. Play or buy affordable combat-ready attackers first. With no eligible attacker, favor housing at one spare slot or less, then a sword for a stickman, then a stickman with a sword already in hand. As a last fallback, add the first income building if it can pay out before the match ends. Otherwise wait.</dd></div>
-          <div><dt>Builder</dt><dd>Favor housing at one spare slot or less, with waiting Tree birds raising its score. With housing room, use production plots toward living rivals. Then consider productive pickaxes, economy buildings, swords, stickmen with a usable tool in hand, defensive buildings, spare housing and attackers to fill the wave. While holding, place production in the least-defended living approach with an open sector. Aim defenses at the busiest incoming sector.</dd></div>
+          <div><dt>Raider</dt><dd>At opening and each reset, pick the living rival with the fewest held fighters plus defensive buildings in the approach sector, including Sentinels. Break ties by lower wall HP, then keep the previous target if tied, then use stable sector order. Replace fallen targets at the next play decision. Play or buy affordable combat-ready attackers first. With no eligible attacker, favor housing at one spare slot or less, then a Sword for an eligible ally, then a Stickman with a Sword already in hand. As a last fallback, add the first income building if it can pay out before the match ends. Otherwise wait.</dd></div>
+          <div><dt>Builder</dt><dd>Favor housing at one spare slot or less, with waiting Tree birds raising its score. With housing room, use production plots toward living rivals. Then consider economy buildings, Swords, Stickmen with a Sword in hand, defensive buildings, spare housing and attackers to fill the wave. While holding, place production in the least-defended living approach with an open sector. Aim defenses at the busiest incoming sector.</dd></div>
           <div><dt>Builder release</dt><dd>Release the held group at three ready attackers, at full housing with at least one ready, or at a reset with at least one ready. Choose a least-defended living target. If it falls mid-wave, hold remaining departures until the next decision finds a replacement. Keep that group’s membership while the gate is blocked. Count each successful departure at the normal dispatch rate and return to Hold after the last one. Cards readied during dispatch stay for the next group. Troops keep using housing after leaving.</dd></div>
           <div><dt>Opportunist</dt><dd>Prefer an uncovered corner on an outgoing route with a living destination and a force that can reach it. Count held attackers, one playable attacker, and friendly marchers already assigned to the route and on their way. Nearby friendly marchers can support the contest. Pass if rivals in the circle outnumber that force. Rank eligible corners by headcount advantage, then lower hostile claim progress. Otherwise look for at most one local defender, counting held fighters and towers in the approach sector plus enemy marchers within 112 units of the gate. Keep the current living road when there is no opening, or choose the least-defended living approach if there is no current road.</dd></div>
           <div><dt>Opportunist switches</dt><dd>Review the objective at opening, resets and normal play decisions. Wait at least six seconds between road switches and switch for a higher-priority objective or when the current one disappears. A fallen destination bypasses the delay at the next decision. Favor legal, affordable combatants for a chest or exposed wall. Use the Builder’s investment priorities as support, and favor support first on ordinary pressure routes.</dd></div>
@@ -278,7 +278,7 @@
         <div class="label">04 &nbsp; / &nbsp; Base &amp; economy</div>
         <h2>Make room for the next flock</h2>
         <h3 id="sectors">Choose a road by building near it</h3>
-        <p>Every base has a <strong>semicircular building area</strong> facing the central crossing. The castle sits halfway along the straight edge. A rectangular backyard shares that edge and extends <strong>405 world units</strong> behind it, the height of the semicircle. The backyard contains the crystal and the worker’s mining position. The whole layout rotates with the faction.</p>
+        <p>Every base has a <strong>semicircular building area</strong> facing the central crossing. The castle sits halfway along the straight edge. A rectangular backyard shares that edge and extends <strong>405 world units</strong> behind it, the height of the semicircle. The backyard accepts creature drops and allows creatures to walk to their selected gate. The whole layout rotates with the faction.</p>
         <p>Divide the semicircle into <strong>three clearly marked sectors</strong>, one per outgoing road. Give each sector space for multiple structures. Keep boundaries and road entrances readable after construction. While dragging a spawner, highlight the destination sector and trace its road to the rival.</p>
         <p><strong>Placement fixes the route for the lifetime of the spawner.</strong> A tree in South’s western sector sends every bird toward West. A tree in the middle sends its birds toward North. Both continue independently when the player selects East for directly played creatures. Houses add housing to the whole faction wherever they stand.</p>
         <h3>Four recruits per castle per cycle</h3>
@@ -290,7 +290,7 @@
         <h3>Housing and production</h3>
         <dl class="rows">
           <div><dt>Birds, fish &amp; frogs</dt><dd>Each costs <strong>1 gold</strong> from the hand. Watch the incoming wave before choosing a <a href="#roads">counter</a>.</dd></div>
-          <div><dt>Housing</dt><dd>The base provides <strong>8 housing</strong>. Each <strong>2-gold House</strong> adds <strong>4</strong>, and North’s Lodge adds 5. Demolition removes the same bonus. Every living creature uses one slot until it dies, including idle stickmen, miners and troops away from home.</dd></div>
+          <div><dt>Housing</dt><dd>The base provides <strong>8 housing</strong>. Each <strong>2-gold House</strong> adds <strong>4</strong>, and North’s Lodge adds 5. Demolition removes the same bonus. Every living creature uses one slot until it dies, including idle stickmen and troops away from home.</dd></div>
           <div><dt>Tree</dt><dd>A Tree produces one bird every <strong>1.3 cycles</strong> (31.2 seconds or 936 ticks) on its sector road. At full housing it holds one recruit until space opens. Waiting time earns no progress toward the next recruit.</dd></div>
           <div><dt>Tower and Sentinel</dt><dd>Each occupies one site. Both can target enemies in the sector’s existing <strong>72-world-unit wall band</strong> on either side of the arc. Their provisional local radii are <strong>120 world units for Tower</strong> and <strong>240 for Sentinel</strong>. The nearest eligible enemy takes priority, with exact ties favoring earlier spawn. Shots travel at <strong>420 world units per second</strong>. Tower costs 3 gold and deals 3 damage. Sentinel costs 4 gold and deals 4. Both have a <strong>1-second cooldown</strong> and pulse at launch.</dd></div>
           <div><dt>Windmill · 2 gold</dt><dd>Occupies one site and adds <strong>1 gold</strong> to each subsequent cycle’s income. Its bonus is included in the expected income beside the gold counter.</dd></div>
@@ -309,12 +309,12 @@
         <h3>Demolition</h3>
         <p>Select one of your buildings on the battlefield, then click <strong>Demolish</strong>. This frees the site and removes its housing or income bonus immediately, with no gold refund. Existing creatures and recruits already committed to the entry queue remain. A ready recruit still waiting within its producer and any partial production are lost. Housing can drop below population. New creature drops and producer releases wait for room.</p>
         <h3 id="market">Income and the clockwork market</h3>
-        <p>Start with <strong>5 gold</strong>. Each reset pays <strong>4 base gold</strong>, 1 per windmill, 2 per Granary and 2 for an active miner. The HUD shows combined expected income as <strong>+X</strong> beside the current gold. One windmill, one Granary and an active miner show <strong>+9</strong>. Surviving factions receive income and new hands as the shared shop restocks.</p>
-        <p>The single shared shop stands behind and to the right of the human castle, clear of the backyard, roads, gates, plots and the outcrop. The opening camera frames the base and the market’s <strong>four offers</strong>, which sit in a single row beneath the warm orange awning. The same world coordinates drive hitboxes, sold markers, purchase audio and both delivery flights.</p>
-        <p>Stock the four offers from houses, trees, stickmen, horses, cannons, golems, dragons, towers and windmills. Repeats are allowed. Birds, fish, frogs, swords and pickaxes are available through bag building.</p>
-        <p>Click an offer to pay immediately and move the card to your faction’s one <strong>purchase slot</strong>, separate from the four-card hand. The human player hears the purchase when it succeeds, then hears a separate slot cue as the card reaches the slot 0.48 seconds later. A faction can buy if it can afford the offer and its slot is empty. A full slot blocks payment and leaves the offer available.</p>
-        <p>Drag the purchased card for a free first placement. It continues to occupy the slot throughout the drag. An invalid release returns it there, including across resets. A valid release or equip frees the slot and adds exactly one copy to the bag. Future draws put the added copy into the regular hand at its usual cost. AI factions use the same live placement checks.</p>
-        <p>Offer color and purchase eligibility follow the current gold balance. For example, 1 gold plus a 2-gold chest payout makes an unsold 3-gold tree immediately buyable if the purchase slot is empty. Buying it leaves 0 gold.</p>
+        <p>Start with <strong>5 gold</strong>. Each reset pays <strong>4 base gold</strong>, 1 per windmill and 2 per Granary. The HUD shows combined expected income as <strong>+X</strong> beside the current gold. One windmill and one Granary show <strong>+7</strong>. Surviving factions receive income and new hands as the shared shop restocks.</p>
+        <p>The single shared shop stands behind and to the right of the human castle, clear of the backyard, roads, gates and plots. The opening camera frames the base and the market’s <strong>four offers</strong>, which sit in a single row beneath the warm orange awning. The same world coordinates drive hitboxes, sold markers, purchase audio and both delivery flights.</p>
+        <p>Stock the four offers from houses, trees, stickmen, horses, cannons, golems, dragons, towers and windmills. Repeats are allowed. Birds, fish, frogs and Swords are available through bag building.</p>
+        <p>Click an affordable, unsold offer to pay immediately and claim it. The latest card replaces any unplayed card in the <strong>purchase slot</strong>, without a refund or bag addition. Both offers stay sold until restock. A replacement cancels the previous delivery or drag, including when both offers are the same card. Failed purchases leave the existing card and delivery intact. Only the current delivery plays the slot cue at its 0.48-second arrival.</p>
+        <p>Drag the purchased card for a free first placement. An invalid release returns the current card to the slot, including across resets. A stale release from a replaced purchase cannot restore or use it. A valid release or equip frees the slot and adds exactly one copy to the bag. Future draws put the added copy into the regular hand at its usual cost. AI factions use the same live placement checks.</p>
+        <p>Offer color and purchase eligibility follow the current gold balance. For example, 1 gold plus a 2-gold chest payout makes an unsold 3-gold tree immediately buyable. Buying it leaves 0 gold.</p>
         <h3>Who gets the offer?</h3>
         <p>All factions can buy from the same stock. Each offer has one buyer. The instant payment succeeds, the stall marks the offer sold in the buyer’s color until restock. For an AI purchase, a quieter cue plays at the offer’s position while a visual copy flies toward the buyer’s base and fades out. Claiming and placing the card use the normal rules while the visual finishes independently of restock.</p>
         <dl class="rows">
@@ -324,26 +324,11 @@
       </section>
 
       <section id="tools">
-        <div class="label">05 &nbsp; / &nbsp; Creatures &amp; tools</div>
-        <h2>Equip a tool</h2>
-        <p>Tools are permanent and visible on their wearer. Drop a <strong>1-gold sword</strong> within <strong>36 world units</strong> of a living, friendly unarmed stickman. The closest eligible stickman follows the current Hold or direct road order and still uses one housing slot.</p>
+        <div class="label">05 &nbsp; / &nbsp; Creatures &amp; equipment</div>
+        <h2>Equip a Sword</h2>
+        <p>Drop a <strong>1-gold Sword</strong> within <strong>36 world units</strong> of any living friendly creature without a Sword, including a marcher. The nearest eligible creature is previewed and checked again on release. Swords are permanent and visible. An armed Stickman follows Hold and direct road orders. AI prefers an unarmed Stickman and otherwise picks the earliest spawned eligible ally.</p>
+        <p>Sword adds <strong>3 damage for Stickman</strong> or <strong>1 for any other creature</strong>. Add the bonus once to regular damage, counter damage, or regular damage plus the wall bonus. Multiply the total by two if the attacker has Mushroom. An armed Stickman goes from 3 to 6 ordinary damage, or 12 with Mushroom. Ranged shots store the calculated damage at launch.</p>
         <p>West’s <strong>1-gold Mushroom</strong> uses the same 36-unit target resolver for a living friendly creature without the buff. It triples the creature’s Milestone 13 drawing size and doubles regular, counter and wall damage for life. A purple ring and mushroom icon mark the buff. Equipment, collision, health and reach keep their usual rules. An invalid repeat spends no gold.</p>
-        <h3>Pickaxe and mining</h3>
-        <p>A <strong>2-gold pickaxe</strong> uses the same drop range. An unarmed stickman can take it while its faction’s <code>crystalOutcrop</code> has an open worker slot. One node sits in each backyard. The stickman walks to the node, then swings the pickaxe and earns <strong>2 gold per reset</strong> while alive and mining. Its slot is reserved as it walks. It uses one housing slot, and its death or the faction’s defeat frees the node.</p>
-        <h3 id="discovery">Frustration and the codex</h3>
-        <p>Friendly unequipped dragons and golems also accept a pickaxe and continue their normal orders. Frustration starts at zero and increases at each subsequent cycle boundary, including while idle. Roll each equipped creature independently after the increase. Incident chances are <strong>10%, 20%, 30%, 40%, then 50%</strong> on the fifth and every later reset. An incident removes the creature.</p>
-        <p>The first incident for each player-owned pairing unlocks its entry. Progress is saved across matches and app restarts. Open the codex from setup or the pause menu to read discoveries and see how many entries are hidden. Closing the in-match codex returns to the pause menu.</p>
-        <dl class="rows">
-          <div><dt>Focus</dt><dd>Finish resolving the tick, then freeze the simulation, both clocks, AI and chest progress. Pan and zoom to the creature’s saved position, including offscreen incidents.</dd></div>
-          <div><dt>Reveal</dt><dd>Dim the battlefield and use the shared <code>discoverySparkle</code> animation before showing the entry. Distinct first discoveries from the same tick queue in order. Repeat incidents and rival incidents resolve during play.</dd></div>
-          <div><dt>Resume</dt><dd>Dismiss each reveal. After the last, restore the camera and continue from the paused tick. A pending match result appears after the queue clears.</dd></div>
-        </dl>
-        <div class="note"><span class="tag">Dragon × Pickaxe</span>
-          <p><strong>“I was told there would be gold.”</strong><br>The dragon thought it was being offered a hoard. It was being offered a job.</p>
-        </div>
-        <div class="note"><span class="tag">Golem × Pickaxe</span>
-          <p><strong>“I’m the rock, not the miner”</strong><br>It spent the whole shift waiting for the pickaxe to introduce itself as a coworker.</p>
-        </div>
       </section>
 
       <section id="presentation">
@@ -352,8 +337,8 @@
         <p>Use a black ground so faction-colored sprite outlines carry the scene. A few tufts of grass, pebbles and subtle changes in texture can describe the land. Keep the roads wide enough for horses, cannons, golems and dragons to look at home on them.</p>
         <p>Use locally bundled Barlow Regular for interface labels and prices, and Barlow Bold for titles and headings. Cards and battlefield objects share the original atlas art. The <code>goldCoin</code> appears beside setup, hand and market prices and the HUD gold total. Free and sold labels are written out.</p>
         <h3>Camera and controls</h3>
-        <p>The desktop game opens as a borderless window sized to the selected display and keeps the same fitted viewport. The bottom-right <code>settingsGear</code> opens <strong>Settings</strong> for saved audio controls, and <strong>?</strong> opens <strong>Controls</strong> for input help. Esc opens the pause panel or resumes play. Switching panels or returning from the Codex keeps the simulation, clocks, AI and battlefield input paused. <strong>Resume</strong> continues from the same state.</p>
-        <p>Main and keypad Enter share the same action. Confirm setup or the mulligan, resume from pause, dismiss a ready discovery or choose Play Again. The active panel receives the key first.</p>
+        <p>The desktop game opens as a borderless window sized to the selected display and keeps the same fitted viewport. The bottom-right <code>settingsGear</code> opens <strong>Settings</strong> for saved audio controls, and <strong>?</strong> opens <strong>Controls</strong> for input help. Esc opens the pause panel or resumes play. Switching panels keeps the simulation, clocks, AI and battlefield input paused. <strong>Resume</strong> continues from the same state.</p>
+        <p>Main and keypad Enter share the same action. Confirm setup or the mulligan, resume from pause or choose Play Again. The active panel receives the key first.</p>
         <dl class="rows">
           <div><dt>Pan</dt><dd>Hold the right mouse button and drag, or use WASD or the arrow keys.</dd></div>
           <div><dt>Zoom</dt><dd>Use the scroll wheel or Q and E to zoom out for an overview and back in for placement. Space returns to the full overview.</dd></div>
@@ -367,31 +352,33 @@
           <div><dt>Welcome</dt><dd>Loop <strong>The Ancient Engine</strong>.</dd></div>
           <div><dt>Setup</dt><dd>Loop <strong>Frog Tax</strong> through faction selection, bag building and Play Again. Lower it to half level while the camera settles and the player chooses an opening hand.</dd></div>
           <div><dt>Battle</dt><dd>Confirmation starts <strong>Clockwork Kingdom</strong> with the match clock. All three battle scores use 120 BPM, with 12 bars per market cycle. Settings and Controls pause the score with play.</dd></div>
-          <div><dt>Codex and discoveries</dt><dd>Loop <strong>Lanterns Below</strong> while browsing. Closing the in-match Codex leaves play paused. A first discovery plays a 1.2-second musical edit and waits in silence. Restore the score after the final reveal.</dd></div>
-          <div><dt>Results</dt><dd>Keep the battle score going while the player spectates. Fade it out when the match ends. After any final skull animation, play <strong>Victory</strong>, <strong>Defeat</strong> or <strong>Draw</strong> once from the human player’s perspective. Leave silence until Play Again.</dd></div>
-          <div><dt>Alternatives</dt><dd><strong>Tiny Armies</strong> and the adaptive Engine layers remain available in the Listening Room.</dd></div>
+          <div><dt>Results</dt><dd>Keep the battle score going while the player spectates. Fade it out when the match ends. After any final skulls or collapse, play <strong>Victory</strong>, <strong>Defeat</strong> or <strong>Draw</strong> once from the human player’s perspective. Leave silence until Play Again.</dd></div>
+          <div><dt>Alternatives</dt><dd><strong>Tiny Armies</strong>, <strong>Lanterns Below</strong> and the adaptive Engine layers remain available in the Listening Room.</dd></div>
         </dl>
         <p>The match clock schedules each handoff. <strong>Clockwork Kingdom</strong> enters at 0:00 and 4:48, <strong>The Brass Battalion</strong> at 0:48, 3:36 and 7:12, and <strong>Siege of the Clocktower</strong> at 2:00, 5:36 and 8:24. The final passage reaches 10:00.</p>
         <p>The welcome screen fades into setup over 450 ms. Confirmation uses a 250 ms transition and battle handoffs use 40 ms ramps. Music defaults to 45% and effects to 75%. Each channel saves its own level and mute setting. App suspension pauses playback.</p>
         <h3>Interaction and battlefield cues</h3>
-        <p>Play cues on opening-hand confirmation, successful placements and tool equips, changed road or Hold orders, and rejected attempts caused by low gold or a full purchase slot. Pay and arrival are separate events. A successful chest capture gives its claimant gold and plays the capture cue. Rival capture feedback comes from the chest’s position.</p>
+        <p>Play cues on opening-hand confirmation, successful placements and tool equips, changed road or Hold orders, and rejected attempts caused by low gold. Payment and arrival of the current delivery are separate events. A successful chest capture gives its claimant gold and plays the capture cue. Rival capture feedback comes from the chest’s position.</p>
         <p>Each market reset plays one global cue audible from any base. Use the full <strong>Reset</strong> cue normally. Use <strong>Reset + chest wave</strong> when at least one new chest spawns at that reset. The isolated clunk, refill and chest arrival clips stay in the Listening Room for comparison.</p>
-        <p>Lift a card to hear paper. Cancelling back to a surviving slot plays a return. Invalid placement areas, sites, targets and housing get a short refusal. Building selection, construction, demolition and pickaxe equipment have distinct sounds. Active workers strike crystal on occasional swings. Camps signal ignition, effective healing at most once every four seconds per fire, and expiration.</p>
+        <p>Lift a card to hear paper. Cancelling back to a surviving slot plays a return. Invalid placement areas, sites, targets and housing get a short refusal. Building selection, construction, demolition and equipping each have distinct sounds. Camps signal ignition, effective healing at most once every four seconds per fire, and expiration.</p>
         <p>Bird, frog, fish, golem, horse, stag, spider, dragon and airship movement uses staggered cooldowns and alternating takes. The Tower, Sentinel, Cannon and Airship sound at launch. Only resolved damage produces a hit. Light, heavy and ranged hits share one detail voice with combat deaths, which take precedence. Coalesce wall hits on each side and play a single collapse on defeat. The player’s castle collapse is global.</p>
-        <p>One nearby dragon can complain a second after a reset, or 1.5 seconds after a chest wave. Prefer the player’s dragon. Grumbles become protests and then occasional tantrums. A repeat or rival incident can play the spring gag. First discoveries take priority over the gag and complaints.</p>
         <p>Distance and camera position shape the field mix. Up to four positional sounds can play together. Background cues leave one voice for major events. Local actions and market resets remain outside that limit. Sound variations use their own randomness. <a href="listening-room/index.html">Compare the recordings and field mixes in the Listening Room</a>.</p>
         <h3>Movement between decisions</h3>
-        <p>Frogs move during <strong>14 ticks</strong> and pause for <strong>10 grounded ticks</strong>, averaging 51 units per second. Attacks start their cooldown when the windup starts. Damage resolves <strong>two ticks later</strong> at full frog tongue extension or <strong>four ticks later</strong> at the melee lunge peak. Check the original target’s eligibility and reach at impact. A failed strike finishes its motion without a hit. Lunge, tongue and hit recoil are visual offsets. Fish roll and flick their tails, and the miner’s pickaxe swings at the node.</p>
-        <p>Each battlefield death leaves its own <code>skull</code> in the creature’s displayed faction color, including custom hue, at its last position. It rises with a sine-wave sway and fades over a total of 1.2 seconds. Results let the final effects finish. Discovery incidents keep their own reveal sequence.</p>
+        <p>Frogs move during <strong>14 ticks</strong> and pause for <strong>10 grounded ticks</strong>, averaging 51 units per second. Attacks start their cooldown when the windup starts. Damage resolves <strong>two ticks later</strong> at full frog tongue extension or <strong>four ticks later</strong> at the melee lunge peak. Check the original target’s eligibility and reach at impact. A failed strike finishes its motion without a hit. Lunge, tongue and hit recoil are visual offsets. Fish roll and flick their tails.</p>
+        <p>Each battlefield death leaves its own <code>skull</code> in the creature’s displayed faction color, including custom hue, at its last position. It rises with a sine-wave sway and fades over a total of 1.2 seconds. Isolated deaths add two or three brief dots. Nearby deaths within six ticks suppress the cluster’s dots. Results let the final skulls and collapse finish.</p>
+        <h3>World-space battlefield feedback</h3>
+        <p>A landed hit sends three to five short lines from the contact point for about 0.15 seconds. Cannon and Airship hits have a wider burst and thin ring. Each wall gets one gate effect per tick. Collapse replaces ordinary stone chips with a wider fragment burst and low expanding dust circles.</p>
+        <p>Successful placements draw a shrinking ground ring. Queued creatures draw it at entry. Sword and Mushroom show two quick arcs. Campfires drift embers and effective healing raises a pale-green arc at the creature’s feet. Chest payout shows a faction-colored ring and three inward gold streaks. Restock sends brass glints along the awning.</p>
+        <p>Keep up to <strong>64 transient effects</strong> with <strong>eight slots reserved</strong> for chest payouts and wall collapses, which can also displace routine effects. Skull animations run separately. At most eight campfires draw three ember dots each. Variation uses presentation seeds independent of gameplay randomness.</p>
         <h3>Easter egg · Every third dragon</h3>
         <p>Count successful dragon spawns across <strong>all four factions</strong> and start from zero each match. Every third dragon keeps its goofy look for life. It uses <code>goofyDragonSitting</code> on the ground and <code>goofyDragonJumping</code> in the airborne part of its march, with a shared ground anchor, facing, faction tint and tool attachment. Regular dragons and the card use <code>dragon</code>. The variant only changes appearance.</p>
         <h3 id="atlas">Atlas inventory · 48 regions</h3>
         <p><code>game.atlas</code> and <code>game.png</code> share one 2048×2048 page. All original region pixels, indices and packed rotations are preserved. The three dragon regions use edge duplication and aligned padding through desktop mip level 7. Desktop keeps trilinear minification and clamps at level 7. libGDX supplies upright bounds and UVs for rotated regions. Center the pivot in those bounds before mirroring or swinging equipment. The fish tail split interpolates the corrected UVs along with the transformed sprite positions.</p>
         <dl class="rows">
-          <div><dt>In use · 14 shared cards</dt><dd><code>bird</code>, <code>cannon</code>, <code>dragon</code>, <code>fish</code>, <code>frog</code>, <code>golem</code>, <code>horse</code>, <code>houseAlternate</code>, <code>pickaxe</code>, <code>stickman</code>, <code>sword</code>, <code>tower</code>, <code>tree</code>, <code>windmill</code>.</dd></div>
+          <div><dt>In use · 13 shared cards</dt><dd><code>bird</code>, <code>cannon</code>, <code>dragon</code>, <code>fish</code>, <code>frog</code>, <code>golem</code>, <code>horse</code>, <code>houseAlternate</code>, <code>stickman</code>, <code>sword</code>, <code>tower</code>, <code>tree</code>, <code>windmill</code>.</dd></div>
           <div><dt>In use · 8 faction cards</dt><dd><code>campfire</code>, <code>deer</code>, <code>house</code>, <code>shroom</code>, <code>spider</code>, <code>sprite</code> index 24, <code>wheat</code>, <code>zeppelin</code>.</dd></div>
-          <div><dt>In use · 12 other regions</dt><dd><code>chest</code>, <code>codexBook</code>, <code>crystalOutcrop</code>, <code>discoverySparkle</code>, <code>fortress</code>, <code>goldCoin</code>, <code>goofyDragonJumping</code>, <code>goofyDragonSitting</code>, <code>outline-cursor</code>, <code>padlock</code>, <code>settingsGear</code>, <code>skull</code>. Desktop and web use the 32×32 cursor region with a hotspot at (3, 2) from its top-left corner.</dd></div>
-          <div><dt>Retained · 1 region</dt><dd><code>ancientMachine</code> remains in the atlas for future clockwork art.</dd></div>
+          <div><dt>In use · 9 other regions</dt><dd><code>chest</code>, <code>fortress</code>, <code>goldCoin</code>, <code>goofyDragonJumping</code>, <code>goofyDragonSitting</code>, <code>outline-cursor</code>, <code>padlock</code>, <code>settingsGear</code>, <code>skull</code>. Desktop and web use the 32×32 cursor region with a hotspot at (3, 2) from its top-left corner.</dd></div>
+          <div><dt>Retained · 5 regions</dt><dd><code>ancientMachine</code>, <code>pickaxe</code>, <code>codexBook</code>, <code>crystalOutcrop</code> and <code>discoverySparkle</code> remain in the source atlas.</dd></div>
           <div><dt>Candidates · 13 regions</dt><dd><code>cardSwap</code> for mulligan, <code>holdPennant</code> for Hold, <code>key</code> for unlock feedback, <code>magnifyingGlass</code> for inspection, <code>grassTuft</code> and <code>pebbleCluster</code> for terrain, <code>opposingArrows</code> for versus or lanes, <code>musicNote</code> and <code>speaker</code> for audio, <code>resume</code> for pause, <code>shoppingBasket</code> and <code>soldTag</code> for market feedback, and <code>ship</code> for future art.</dd></div>
         </dl>
       </section>
@@ -411,7 +398,7 @@
         <figure>
           <h3>02 &nbsp; Ancient War · The southern base</h3>
           <button type="button" class="plate" aria-label="Enlarge the southern base gameplay concept">
-            <img loading="lazy" alt="Blue frogs and birds advance toward a red dragon near the clockwork shop. A stickman mines beside the southern gate while a chest waits on the right road." src="images/ancientplace-atlas-gameplay.png">
+            <img loading="lazy" alt="Blue frogs and birds advance toward a red dragon near the clockwork shop. A stickman stands beside the southern gate while a chest waits on the right road." src="images/ancientplace-atlas-gameplay.png">
             <span class="zoom">↗ Enlarge</span>
           </button>
           <figcaption>This closer view uses the original sprite atlas as its visual reference. The blue chevrons point toward the fight, while the chest on the right gives the player a reason to switch roads. Can you spot both choices before the clock fills?</figcaption>
@@ -441,11 +428,11 @@
         <h3>Milestone 6 · Complete</h3>
         <p>Welcome, setup and gameplay have their own loops. Action, market and field cues have a first-pass mix. The controls modal pauses combat and saves audio settings. Castles recruit four creatures, and the balanced preset covers all thirteen cards.</p>
         <h3>Milestone 7 · Version 1.0</h3>
-        <p>Tools support miners and discovery pairings. The persistent codex has its own music and reveals are queued between ticks. The grid has equal-length lanes and corner chests. Market availability follows live gold, and every third dragon has two goofy poses.</p>
+        <p>The grid has equal-length lanes and corner chests. Market availability follows live gold, and every third dragon has two goofy poses.</p>
         <h3>Milestone 8 · Distinct rival tactics</h3>
         <p>Rivals use three stable styles, pursue and rejoin across lanes, and defend by tower sector. The shared market sits by the human castle, and the middle roads meet at an open crossing.</p>
         <h3>Milestone 9 · Version 1.2</h3>
-        <p>Individual footprints, queued entries and swept movement give creatures room to fight, march and pass. Fish flops, frog hops, recoil and combat cues show resolved action. The first completed match unlocks custom hues. Each match shuffles the three AI styles. Rounded middle roads, backyard mines and a single expected-income counter complete the update.</p>
+        <p>Individual footprints, queued entries and swept movement give creatures room to fight, march and pass. Fish flops, frog hops, recoil and combat cues show resolved action. The first completed match unlocks custom hues. Each match shuffles the three AI styles. Rounded middle roads, rectangular backyards and a single expected-income counter complete the update.</p>
         <h3>Milestone 10 · Version 1.3</h3>
         <p>The first eight faction cards enter through setup. Match completion unlocks the second card for each faction and hue controls. Setup handles faction swaps and captured hue gestures. Starting housing is eight, AI Green’s bag includes houses and windmills, frogs take longer hops, and the original atlas is repacked to protect dragon art at overview zoom.</p>
         <h3>Milestone 11 · Version 1.4</h3>
@@ -454,11 +441,12 @@
         <p>Battlefield deaths leave skulls. Melee sprites lunge, ranged shots resolve on arrival, and defensive buildings pulse at launch. South’s Camp becomes a temporary healing campfire. The hand fans out with a raised hover card, and the corner buttons open Settings and Controls directly.</p>
         <h3>Milestone 13 · Version 1.6</h3>
         <p>Direct deployments walk to their gates and creature cards can use the backyard. Melee attacks resolve at their animation peak and ranged units siege with projectiles. House, Sentinel and Camp receive balance changes, and Mushroom becomes a permanent creature buff. The stepped cards, larger stall, purple timer ring and early defeat choice update the match interface.</p>
-        <p class="sample">Still deferred · Additional tool pairings.</p>
+        <h3>Milestone 14 · Version 1.7</h3>
+        <p>Sword equips any friendly creature. Buying a new offer replaces the current prepaid card. The final cycle pulses red, and short effects mark resolved battlefield events.</p>
         <div class="note">
           <span class="tag">Suggested playtests · Watch for repeatable advantages</span>
           <p><strong>Count the easy kills.</strong> Five frogs are worth as much as a chest. Compare defending the gate, hunting Green and joining fights late at crossings. Track how often fast attackers steal the last hit. If they dominate, try lower damage per hit for fast attackers than for slow ones and compare scores again.</p>
-          <p><strong>Watch the shop at each reset.</strong> The shortest AI delay determines how long the human has the shop to themselves. Watch whether players place a purchased card right away to free the slot or bank it across the reset.</p>
+          <p><strong>Watch the shop at each reset.</strong> The shortest AI delay determines how long the human has the shop to themselves. Watch whether players play the current purchase, bank it across the reset or replace it with a better offer.</p>
           <p><strong>Follow the first wave of chests.</strong> Watch how a corner payout affects the next purchase, and whether cross-lane pursuit pulls an otherwise covering troop away from its corner.</p>
         </div>
       </section>
