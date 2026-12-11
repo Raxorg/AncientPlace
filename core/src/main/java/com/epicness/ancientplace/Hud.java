@@ -22,6 +22,8 @@ class Hud {
     static final Button HOLD = new Button(BUTTON_X, START_Y, 266, 44);
     static final Button DEMOLISH = new Button(1112, 103, 212, 42);
     static final Button PLAY_AGAIN = new Button(640, 239, 268, 40);
+    static final Button EARLY_PLAY_AGAIN = new Button(518, 94, 212, 46);
+    static final Button KEEP_SPECTATING = new Button(762, 94, 224, 46);
     final HandLayout hand = new HandLayout();
     private final Matrix4 cardTransform = new Matrix4();
     private final Matrix4 unrotated = new Matrix4();
@@ -52,7 +54,7 @@ class Hud {
             || within(x, y, 110, 674, 176, 48)
             || within(x, y, 321, 674, 206, 48)
             || within(x, y, 495, 674, 130, 32)
-            || within(x, y, 1210, 652, 90, 90);
+            || within(x, y, TIMER_X, TIMER_Y, 112, 112);
     }
 
     private static boolean within(float x, float y, int cx, int cy, int w, int h) {
@@ -66,7 +68,7 @@ class Hud {
         float lift = player.alive() ? Math.max(0, 1 - match.sinceRefresh() / .55f) : 0;
         art.price(player.gold, 83, 674 - 7 * lift, lift > 0 ? PAPER : GOLD, 1.4f);
         art.label("+" + (player.alive() ? player.income() : 0), 168, 674, PAPER, 1.2f);
-        disc(match.cycleFraction(), match.chestWarning());
+        disc(match);
         Color factionColor = art.factionColor(player.side);
         art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
@@ -87,7 +89,12 @@ class Hud {
         if (match.finished) {
             if (results) result(match);
         } else if (!player.alive()) {
-            art.label(player.side.name() + " HAS FALLEN  /  Spectating", 640, 80, PAPER, 1.4f);
+            if (match.defeatChoice()) {
+                art.panel(640, 127, 504, 130, GOLD);
+                art.heading(player.side.name() + " HAS FALLEN", 640, 160, PAPER, 1.4f);
+                button("PLAY AGAIN  /  Enter", EARLY_PLAY_AGAIN, GOLD);
+                button("KEEP SPECTATING", KEEP_SPECTATING, PAPER);
+            } else art.label(player.side.name() + " HAS FALLEN  /  Spectating", 640, 80, PAPER, 1.4f);
         } else if (!match.started) {
             button((match.replacements == 0 ? "KEEP" : "REPLACE " + match.replacements) + "  /  Enter", KEEP, GOLD);
             art.label("Select up to two cards, then start", BUTTON_X, HINT_Y, PAPER, 1);
@@ -205,8 +212,9 @@ class Hud {
         else art.price(card.cost, x, y + 45, price, 1);
     }
 
-    private void disc(float fraction, boolean warning) {
-        float x = 1210, y = 652;
+    private void disc(Match match) {
+        float x = TIMER_X, y = TIMER_Y, fraction = match.cycleFraction();
+        boolean warning = match.chestWarning();
         art.gear(x, y, 39, fraction);
         art.shapes.filledCircle(x, y, 39, art.tint(GOLD));
         art.shapes.filledCircle(x, y, 35, art.tint(INK));
@@ -218,5 +226,20 @@ class Hud {
         art.shapes.filledCircle(x, y, warning ? 19 : 14, art.tint(INK));
         if (warning) art.icon(art.chest, x, y, 27, GOLD);
         else art.shapes.filledCircle(x, y, 11, art.tint(GOLD));
+
+        float ringRadius = 49, matchFraction = match.matchFraction();
+        art.shapes.setColor(art.tint(MATCH_TRACK));
+        art.shapes.circle(x, y, ringRadius, 3);
+        art.shapes.setColor(art.tint(MATCH_RING));
+        if (matchFraction >= 1) art.shapes.circle(x, y, ringRadius, 4);
+        else if (matchFraction > 0) {
+            float sweep = MathUtils.PI2 * matchFraction;
+            art.shapes.arc(x, y, ringRadius, MathUtils.PI / 2 - sweep, sweep, 4);
+        }
+        if (match.finalMinute()) {
+            art.shapes.filledCircle(x, y + ringRadius, 11, art.tint(GLOW_OUTER));
+            art.shapes.filledCircle(x, y + ringRadius, 7, art.tint(GLOW_INNER));
+            art.shapes.filledCircle(x, y + ringRadius, 3.8f, art.tint(FINAL_MARKER));
+        } else art.shapes.filledCircle(x, y + ringRadius, 3, art.tint(MATCH_RING));
     }
 }

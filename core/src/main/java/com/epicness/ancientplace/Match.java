@@ -44,7 +44,8 @@ class Match {
     int ticks;
     final boolean[] selected = new boolean[HAND];
     int replacements;
-    boolean started, finished;
+    boolean started, finished, spectating;
+    private boolean completionRecorded;
     Faction winner;
 
     Match(Random random) {
@@ -104,6 +105,12 @@ class Match {
         return ticks % CYCLE / (float)CYCLE;
     }
 
+    float matchFraction() { return Math.min(1, ticks / (float)LIMIT); }
+
+    boolean finalMinute() { return ticks >= LIMIT - 60 * HZ; }
+
+    boolean defeatChoice() { return started && !finished && !player.alive() && !spectating; }
+
     float sinceRefresh() {
         return ticks < CYCLE ? Float.MAX_VALUE : (ticks % CYCLE) / (float)HZ;
     }
@@ -150,6 +157,10 @@ class Match {
             resolveFrustration(combat.marching);
         }
         checkResult();
+        if (!completionRecorded && (finished || !player.alive())) {
+            completionRecorded = true;
+            onComplete.run();
+        }
         if (!finished && cycleBoundary) {
             for (Faction faction : factions) {
                 if (!faction.alive()) continue;
@@ -244,7 +255,6 @@ class Match {
         if (survivors <= 1 || ticks == LIMIT) {
             finished = true;
             winner = leader;
-            onComplete.run();
         }
     }
 }

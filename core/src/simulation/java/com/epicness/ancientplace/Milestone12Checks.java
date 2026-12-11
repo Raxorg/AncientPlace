@@ -262,9 +262,10 @@ final class Milestone12Checks {
         Projectile shot = match.combat.projectiles.get(0);
         float x = shot.x, y = shot.y;
         int remaining = fire.remaining;
+        float ring = match.matchFraction();
         tick(match, HZ);
         check(match.ticks == CYCLE && shot.x == x && shot.y == y && target.hp == STICKMAN.health
-            && fire.remaining == remaining, "a queued reveal freezes flight, damage and fire lifetime");
+            && fire.remaining == remaining && match.matchFraction() == ring, "a queued reveal freezes flight, fire and the timer ring");
         match.dismissDiscovery();
         tick(match, 12);
         check(target.hp == STICKMAN.health - CANNON.damage && fire.remaining == remaining - 12,

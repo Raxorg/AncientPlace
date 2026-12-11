@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.IntSet;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.epicness.ancientplace.Buttons.Button;
 
@@ -56,7 +57,7 @@ class BattleScreen extends ScreenAdapter {
     private DiscoveryScene discovery;
     private boolean panning, welcome = true;
     private boolean controlsOpen, codexOpen, appPaused, skipDelta;
-    private int consumeKey = -1;
+    private final IntSet consumedKeys = new IntSet();
 
     BattleScreen(GameAudio audio, Codex codex, HueProfile profile) {
         this.audio = audio;
@@ -69,7 +70,9 @@ class BattleScreen extends ScreenAdapter {
     private final InputAdapter input = new InputAdapter() {
         @Override
         public boolean keyDown(int keycode) {
-            if (appPaused || keycode == consumeKey) return true;
+            if (appPaused || consumedKeys.contains(keycode)) return true;
+            boolean confirm = isConfirmKey(keycode);
+            if (confirm) consumedKeys.add(keycode);
             if (setup.hue.active()) return true;
             if (welcome) {
                 showSetup();
@@ -77,44 +80,43 @@ class BattleScreen extends ScreenAdapter {
             }
             audio.gesture();
             if (discovery != null) {
-                if ((keycode == ENTER || keycode == SPACE || keycode == ESCAPE) && discovery.ready()) {
-                    consumeKey = keycode;
+                if ((confirm || keycode == SPACE || keycode == ESCAPE) && discovery.ready()) {
+                    consumedKeys.add(keycode);
                     dismissDiscovery();
                 }
                 return true;
             }
             if (codexOpen) {
                 if (keycode == ESCAPE) {
-                    consumeKey = keycode;
+                    consumedKeys.add(keycode);
                     closeCodex();
                 }
                 return true;
             }
             if (controlsOpen) {
-                if (keycode == ESCAPE || keycode == ENTER) {
-                    consumeKey = keycode;
+                if (keycode == ESCAPE || confirm) {
+                    consumedKeys.add(keycode);
                     setControls(false);
                 }
                 return true;
             }
             if (keycode == ESCAPE && (match == null || !opening())) {
-                consumeKey = keycode;
+                consumedKeys.add(keycode);
                 openControls(Controls.Panel.SETTINGS);
                 return true;
             }
-            if (keycode != ENTER) return false;
+            if (!confirm) return false;
             if (match == null) startMatch();
             else if (match.finished) {
                 if (showResults()) showSetup();
-            } else if (!opening()) confirmOpening();
+            } else if (match.defeatChoice()) showSetup();
+            else if (!opening()) confirmOpening();
             return true;
         }
 
         @Override
         public boolean keyUp(int keycode) {
-            if (keycode != consumeKey) return false;
-            consumeKey = -1;
-            return true;
+            return consumedKeys.remove(keycode);
         }
 
         @Override
@@ -278,6 +280,8 @@ class BattleScreen extends ScreenAdapter {
         audio.play(PICKUP);
     }
 
+    static boolean isConfirmKey(int keycode) { return keycode == ENTER || keycode == NUMPAD_ENTER; }
+
     static GameAudio.Cue releaseCue(Card card, Placement.Status status, boolean returns) {
         if (status == Placement.Status.GOLD) return NO_GOLD;
         if (status == Placement.Status.OUTSIDE) return returns ? RETURN : null;
@@ -310,6 +314,9 @@ class BattleScreen extends ScreenAdapter {
                 if (showResults()) buttons.add(Hud.PLAY_AGAIN, this::showSetup);
             } else if (!match.started) {
                 buttons.add(Hud.KEEP, this::confirmOpening);
+            } else if (match.defeatChoice()) {
+                buttons.add(Hud.EARLY_PLAY_AGAIN, this::showSetup);
+                buttons.add(Hud.KEEP_SPECTATING, () -> match.spectating = true);
             } else if (match.player.alive() && match.player.held == null) {
                 Faction player = match.player;
                 if (player.route != null) buttons.add(Hud.HOLD, () -> {
@@ -689,7 +696,7 @@ class BattleScreen extends ScreenAdapter {
         if (match != null) match.player.cancelPlacement();
         appPaused = true;
         panning = false;
-        consumeKey = -1;
+        consumedKeys.clear();
     }
 
     @Override
