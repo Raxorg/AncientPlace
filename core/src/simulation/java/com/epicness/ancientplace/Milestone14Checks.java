@@ -59,7 +59,7 @@ final class Milestone14Checks {
         check(timed.matchFraction() == 1 && timed.finalCyclePulse() == 0, "timed finish keeps a full purple ring and stops the pulse");
 
         List<Card> preset = Faction.preset();
-        check(StartingBag.valid(preset, SOUTH, false), "the shared recipe remains legal for South");
+        check(StartingBag.valid(preset, EAST, false), "the shared recipe remains legal for East");
         check(Collections.frequency(preset, SWORD) == 2 && Card.values().length == 21, "two Swords replace the removed slot");
         HueProfile profile = new HueProfile(new HueProfile.Storage() {
             @Override public boolean unlocked() { return true; }

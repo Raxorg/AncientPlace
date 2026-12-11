@@ -27,10 +27,15 @@ class Shop {
         layout = new MarketLayout(human);
     }
 
+    Card offer(Faction buyer, int slot) {
+        Card card = stock[slot];
+        return card == null ? null : card.forSide(buyer.side);
+    }
+
     OfferState state(Faction buyer, int slot) {
         if (buyers[slot] != null) return OfferState.SOLD;
         if (!buyer.alive() || stock[slot] == null) return OfferState.CLOSED;
-        return buyer.gold >= stock[slot].cost ? OfferState.AVAILABLE : OfferState.NO_GOLD;
+        return buyer.gold >= offer(buyer, slot).cost ? OfferState.AVAILABLE : OfferState.NO_GOLD;
     }
 
     void refresh(Random random) {
@@ -44,8 +49,9 @@ class Shop {
     // so any human input on the same step takes priority over AI bids.
     boolean buy(Faction buyer, int slot) {
         if (state(buyer, slot) != OfferState.AVAILABLE) return false;
-        buyer.gold -= stock[slot].cost;
-        Purchase purchase = buyer.receivePurchase(stock[slot]);
+        Card card = offer(buyer, slot);
+        buyer.gold -= card.cost;
+        Purchase purchase = buyer.receivePurchase(card);
         buyers[slot] = buyer;
         if (purchases != null) purchases.onPurchase(purchase, buyer, layout.offerX(slot), layout.offerY(slot));
         return true;

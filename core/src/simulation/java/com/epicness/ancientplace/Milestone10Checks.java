@@ -15,6 +15,7 @@ import static com.epicness.ancientplace.Side.*;
 final class Milestone10Checks {
     public static void main(String[] args) {
         startingBags();
+        cavalryOffer();
         completionAndHue();
         buildingsAndTroops();
         wheatPickup();
@@ -28,11 +29,11 @@ final class Milestone10Checks {
 
     private static void startingBags() {
         StartingBag bag = new StartingBag();
-        Card[] first = {CAMP, MUSHROOM, LODGE, WHEAT};
-        Card[] unlock = {STAG, SPIDER, SENTINEL, AIRSHIP};
+        Card[] first = {STAG, SPIDER, LODGE, WHEAT};
+        Card[] unlock = {CAMP, MUSHROOM, SENTINEL, AIRSHIP};
         for (Side side : ALL) {
             bag.choose(side);
-            int shared = side == NORTH ? 12 : 13;
+            int shared = side == NORTH || side == SOUTH ? 12 : 13;
             check(bag.choiceCount() == shared + 2 && bag.choice(shared) == first[side.ordinal()]
                     && bag.choice(shared + 1) == unlock[side.ordinal()],
                 "exactly two roster cards for " + side);
@@ -57,9 +58,9 @@ final class Milestone10Checks {
         bag.remove(BIRD);
         bag.remove(FISH);
         bag.add(BIRD, true);
-        bag.add(STAG, true);
+        bag.add(CAMP, true);
         check(bag.valid(true) && !bag.valid(false), "every starting slot is validated for unlock");
-        check(bag.choose(NORTH) == 2 && bag.size() == 23 && bag.count(BIRD) == 3 && !bag.valid(true)
+        check(bag.choose(NORTH) == 1 && bag.size() == 24 && bag.count(BIRD) == 3 && !bag.valid(true)
                 && bag.count(HOUSE) == 0 && bag.count(LODGE) == 4,
             "switching to North keeps shared cards and replaces House with Lodge");
         bag.add(HOUSE, true);
@@ -96,7 +97,7 @@ final class Milestone10Checks {
                 "the fixture resolves a win, defeat or draw");
             HueProfile returning = new HueProfile(saves);
             StartingBag bag = new StartingBag();
-            for (int i = 0; i < BAG_SIZE; i++) bag.add(STAG, returning.unlocked());
+            for (int i = 0; i < BAG_SIZE; i++) bag.add(CAMP, returning.unlocked());
             check(bag.valid(returning.unlocked()) && saves.unlocks == 1, "returning profiles have completion cards immediately");
 
             Setup setup = new Setup(null, returning);
@@ -118,17 +119,28 @@ final class Milestone10Checks {
             press(setup, 1199, 626);
             check(new HueProfile(saves).hue() == HueProfile.DEFAULT && saves.hueWrites == 2, "Reset persists the faction default");
             returning.select(120);
-            check(setup.startingCards().contains(STAG) && press(setup, 164, 56)
+            check(setup.startingCards().contains(CAMP) && press(setup, 164, 56)
                     && setup.startingCards() == null && !setup.beginHue(1047, 626),
                 "Reset Progress removes selected locked cards and disables hue editing");
             HueProfile reset = new HueProfile(saves);
             check(!reset.unlocked() && reset.hue() == HueProfile.DEFAULT, "progress reset survives reload");
             press(setup, 640, 56);
-            check(setup.startingCards().contains(CAMP) && !setup.startingCards().contains(STAG),
+            check(setup.startingCards().contains(STAG) && !setup.startingCards().contains(CAMP),
                 "locked preset remains playable after reset");
             reset.completeMatch();
             check(reset.unlocked() && reset.hue() == HueProfile.DEFAULT, "unlocking again starts with the default hue");
         }
+    }
+
+    private static void cavalryOffer() {
+        Match match = fixture(SOUTH);
+        match.shop.stock[0] = HORSE;
+        Faction south = match.player, east = match.at(EAST);
+        south.gold = STAG.cost;
+        east.gold = STAG.cost;
+        check(match.shop.offer(south, 0) == STAG && match.shop.state(east, 0) == Shop.OfferState.NO_GOLD
+            && match.shop.buy(south, 0) && south.gold == 0 && south.purchased() == STAG
+            && match.shop.state(east, 0) == Shop.OfferState.SOLD, "South buys Stag from the shared cavalry slot at its own price");
     }
 
     private static boolean press(Setup setup, int x, int y) {
@@ -209,7 +221,7 @@ final class Milestone10Checks {
             "Tree's bird retains its own sector");
 
         checkTroop(EAST, AIRSHIP, 5, 28, 66, 2, 36, 7);
-        checkTroop(SOUTH, STAG, 2, 14, 124, 2, 25, 2);
+        checkTroop(SOUTH, STAG, 2, 20, 124, 3, 25, 3);
         checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 3);
         for (Card card : SHOP_POOL) check(card.faction == null, "no exclusives in the market");
         for (Card card : RECRUITS) check(card == BIRD || card == FISH || card == FROG, "no exclusives in castle recruits");

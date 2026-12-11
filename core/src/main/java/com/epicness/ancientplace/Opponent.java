@@ -52,7 +52,7 @@ final class Opponent {
         shopTick += AI_INTERVAL;
         int best = 0, offer = -1, room = room();
         for (int i = 0; i < OFFERS; i++) {
-            Card card = match.shop.stock[i];
+            Card card = match.shop.offer(faction, i);
             if (match.shop.state(faction, i) != Shop.OfferState.AVAILABLE || !faction.canPlace(card)) continue;
             int score = rank(match, card, room);
             if (score > best) {

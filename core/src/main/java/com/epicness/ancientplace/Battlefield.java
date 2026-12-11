@@ -235,7 +235,7 @@ class Battlefield {
             int x = market.offerX(i);
             int y = market.offerY(i);
             Faction buyer = match.shop.buyers[i];
-            Card card = match.shop.stock[i];
+            Card card = match.shop.offer(buyer == null ? player : buyer, i);
             Color tint = buyer != null ? art.factionColor(buyer.side)
                 : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? MarketStall.BRASS : MUTED;
             art.cardFrame(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);

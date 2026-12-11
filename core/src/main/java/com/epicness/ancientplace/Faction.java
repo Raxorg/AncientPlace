@@ -33,7 +33,7 @@ class Faction {
         this.combat = combat;
         for (int i = 0; i < lanes.length; i++) lanes[i] = Road.between(side, side.destination(i));
         for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
-        bag.addAll(startingBag);
+        for (Card card : startingBag) bag.add(card.forSide(side));
     }
 
     static List<Card> preset() {

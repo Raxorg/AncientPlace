@@ -14,7 +14,7 @@ class Setup {
     private static final int FACTION_Y = 510, FIRST_CARD_Y = 337, CARD_ROW_STEP = 152, CARDS_PER_ROW = 8;
     private static final int FACTION_WIDTH = 224, FACTION_HEIGHT = 92;
     private static final int CARD_WIDTH = 136, CARD_HEIGHT = 140, CARD_STEP = 146;
-    private static final int COUNT_Y = 51, COUNT_OFFSET = 44, COUNT_WIDTH = 34, COUNT_HEIGHT = 27;
+    private static final int COUNT_Y = 54, COUNT_OFFSET = 30, COUNT_WIDTH = 25, COUNT_HEIGHT = 21;
     private static final int ACTION_Y = 56, ACTION_HEIGHT = 46;
     private static final int CLEAR_X = 445, PRESET_X = 640, START_X = 835, ACTION_WIDTH = 180;
     private static final int HUE_X = 1047, HUE_Y = 626, HUE_WIDTH = 222, DEFAULT_X = 1199;
@@ -169,9 +169,9 @@ class Setup {
         art.cardFrame(x, y, CARD_WIDTH, CARD_HEIGHT, hovered && !locked ? PAPER : count == 0 ? MUTED : tint, 1.5f);
         art.price(card.cost, x, y + CARD_HEIGHT / 2 - CardFrame.PRICE_INSET, locked ? MUTED : GOLD, 1);
         art.cardIcon(card, x, y + 10, 58, tint);
-        art.heading(card.title(), x, y - 24, text, 1);
+        art.heading(card.title(), x, y - 31, text, 1);
         if (locked) art.fittedIcon(art.lock, x + 44, y + 54, 17, MUTED);
-        art.label("" + count, x, y - COUNT_Y, text, 1.4f);
+        art.label("" + count, x, y - COUNT_Y, text, 1.05f);
         button("-", LESS[index], count == 0 ? MUTED : text, buttons);
         button("+", MORE[index], bag.size() == BAG_SIZE || locked ? MUTED : text, buttons);
     }
