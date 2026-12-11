@@ -10,7 +10,7 @@ enum Card {
     TREE("tree", "Recruits birds", 3, Kind.PRODUCTION, Rules.TREE_PERIOD, null),
     STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 0),
     SWORD("sword", "+3 Stickman damage, +1 for others", 1, Kind.TOOL, 0, null),
-    HORSE("horse", "Fast cavalry", 3, 18, 94, 3, 25, 0),
+    HORSE("horse", "Fast cavalry with 3 damage per hit", 3, 18, 94, 3, 25, 0),
     CANNON("cannon", "Ranged siege", 4, 14, 28, 2, 40, 7),
     GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 0),
     DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 0),
@@ -18,14 +18,14 @@ enum Card {
     WINDMILL("windmill", "+1 gold per cycle", 2, Kind.ECONOMY, Rules.WINDMILL_INCOME, null),
     LODGE("house", "+5 housing", 2, Kind.HOUSING, 5, Side.NORTH),
     SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
-    GRANARY("wheat", "+2 gold per cycle", 4, Kind.ECONOMY, 2, Side.EAST),
+    WHEAT("wheat", "First ally to touch it heals " + Rules.WHEAT_HEAL + " HP", 1, Kind.PICKUP, 0, Side.EAST),
     AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, 28, 66, 2, 36, 5),
-    CAMP("campfire", "Healing campfire", 3, Kind.CAMPFIRE, 0, Side.SOUTH),
-    STAG("deer", "Fast, fragile scout", 2, Side.SOUTH, 14, 104, 2, 25, 0),
+    CAMP("campfire", "Nearby allies heal " + Rules.CAMP_HEAL_AMOUNT + " HP/sec for 12s", 3, Kind.CAMPFIRE, 0, Side.SOUTH),
+    STAG("deer", "Fastest scout for chest routes", 2, Side.SOUTH, 14, 124, 2, 25, 0),
     MUSHROOM("shroom", "Triples size and doubles damage", 1, Kind.BUFF, 0, Side.WEST),
     SPIDER("spider", "Light melee", 2, Side.WEST, 16, 76, 3, 20, 0);
 
-    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY, CAMPFIRE, BUFF }
+    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY, CAMPFIRE, PICKUP, BUFF }
 
     final String region, role;
     private final Kind kind;
@@ -90,6 +90,8 @@ enum Card {
     }
 
     boolean targeted() { return tool() || kind == Kind.BUFF; }
+
+    boolean battlefieldPlacement() { return kind == Kind.CAMPFIRE || kind == Kind.PICKUP; }
 
     float battlefieldSize() {
         if (this == GOLEM || this == DRAGON) return Rules.CREATURE_SIZE * Rules.LARGE_CREATURE_SCALE * 2;

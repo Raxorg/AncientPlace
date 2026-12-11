@@ -11,6 +11,7 @@ class Combat {
     final List<DeathEffect> deaths = new ArrayList<>();
     final BattleEffects effects = new BattleEffects();
     final List<Campfire> campfires = new ArrayList<>();
+    final List<Wheat> wheat = new ArrayList<>();
     private final List<Creature> fighters = new ArrayList<>();
     private final List<Creature> impacts = new ArrayList<>();
     private final Spacing spacing = new Spacing();
@@ -267,6 +268,27 @@ class Combat {
     private boolean heal(Campfire campfire, Creature unit, int tick) {
         if (!campfire.heal(unit, tick)) return false;
         effects.add(BattleEffects.Kind.HEAL, unit.x, unit.y, unit.owner.side);
+        return true;
+    }
+
+    void placeWheat(Faction owner, float x, float y) {
+        Wheat pickup = new Wheat(owner, x, y);
+        if (eatWheat(pickup)) return;
+        wheat.add(pickup);
+        effects.add(BattleEffects.Kind.PLACE, x, y, owner.side);
+    }
+
+    void stepWheat() {
+        wheat.removeIf(this::eatWheat);
+    }
+
+    private boolean eatWheat(Wheat pickup) {
+        Creature unit = pickup.eater(marching);
+        if (unit == null) return false;
+        if (unit.hp < unit.type.health) {
+            unit.hp = Math.min(unit.hp + WHEAT_HEAL, unit.type.health);
+            effects.add(BattleEffects.Kind.HEAL, unit.x, unit.y, unit.owner.side);
+        }
         return true;
     }
 

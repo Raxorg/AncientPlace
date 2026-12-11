@@ -17,6 +17,7 @@ final class Milestone10Checks {
         startingBags();
         completionAndHue();
         buildingsAndTroops();
+        wheatPickup();
         greenSupport();
         System.out.println("Milestone 10 checks passed: faction cards, starting bags, match completion, hue gestures, and Green support");
     }
@@ -27,7 +28,7 @@ final class Milestone10Checks {
 
     private static void startingBags() {
         StartingBag bag = new StartingBag();
-        Card[] first = {CAMP, MUSHROOM, LODGE, GRANARY};
+        Card[] first = {CAMP, MUSHROOM, LODGE, WHEAT};
         Card[] unlock = {STAG, SPIDER, SENTINEL, AIRSHIP};
         for (Side side : ALL) {
             bag.choose(side);
@@ -188,12 +189,11 @@ final class Milestone10Checks {
 
         Match east = fixture(EAST);
         build(east.player, WINDMILL, 0);
-        build(east.player, GRANARY, 1);
         int gold = east.player.gold;
-        check(east.player.income() == INCOME + 3, "total income includes Windmill and Granary");
+        check(east.player.income() == INCOME + WINDMILL_INCOME, "total income includes Windmill");
         east.ticks = CYCLE - 1;
         east.step();
-        check(east.player.gold == gold + INCOME + 3, "Granary pays at the subsequent reset");
+        check(east.player.gold == gold + INCOME + WINDMILL_INCOME, "Windmill pays at the subsequent reset");
 
         Match south = fixture(SOUTH);
         Faction blue = south.player;
@@ -209,10 +209,52 @@ final class Milestone10Checks {
             "Tree's bird retains its own sector");
 
         checkTroop(EAST, AIRSHIP, 5, 28, 66, 2, 36, 7);
-        checkTroop(SOUTH, STAG, 2, 14, 104, 2, 25, 2);
+        checkTroop(SOUTH, STAG, 2, 14, 124, 2, 25, 2);
         checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 3);
         for (Card card : SHOP_POOL) check(card.faction == null, "no exclusives in the market");
         for (Card card : RECRUITS) check(card == BIRD || card == FISH || card == FROG, "no exclusives in castle recruits");
+    }
+
+    private static void wheatPickup() {
+        Match match = fixture(EAST);
+        Faction owner = match.player;
+        Creature ally = match.combat.spawn(owner, STICKMAN, EAST.x, EAST.y);
+        match.combat.enter(ally, null);
+        int gold = owner.gold;
+        ally.hp -= 1;
+        check(WHEAT.cost == 1 && !WHEAT.targeted() && lift(owner, WHEAT)
+                && owner.place(ally.x, ally.y) && ally.hp == ally.type.health && match.combat.wheat.isEmpty()
+                && owner.gold == gold - 1 && owner.built == 0 && owner.income() == INCOME,
+            "Wheat heals instantly on contact, caps HP and uses no site");
+
+        Road road = Road.between(EAST, WEST);
+        float middle = road.length / 2;
+        float x = road.x(middle), y = road.y(middle);
+        Creature enemy = match.combat.spawn(match.at(WEST), STICKMAN, x, y);
+        match.combat.enter(enemy, null);
+        enemy.hp -= 6;
+        check(lift(owner, WHEAT) && owner.place(x, y) && match.combat.wheat.size() == 1,
+            "Wheat can be dropped outside the base on an enemy");
+        match.step();
+        check(enemy.hp == enemy.type.health - 6 && match.combat.wheat.size() == 1, "enemies cannot eat Wheat");
+        enemy.owner.home.remove(enemy);
+        match.combat.removeFootprint(enemy);
+        Creature marcher = match.combat.spawn(owner, STICKMAN, road.x(middle - 52), road.y(middle - 52));
+        marcher.equipment = SWORD;
+        marcher.enter(road);
+        marcher.distance = middle - 52;
+        match.combat.marching.add(marcher);
+        marcher.hp -= 6;
+        int wounded = marcher.hp;
+        for (int i = 0; i < HZ && !match.combat.wheat.isEmpty(); i++) match.step();
+        check(match.combat.wheat.isEmpty() && marcher.hp == wounded + WHEAT_HEAL, "a moving ally eats Wheat once on contact");
+        match.step();
+        check(marcher.hp == wounded + WHEAT_HEAL, "consumed Wheat cannot heal again");
+        check(lift(owner, WHEAT) && owner.place(ally.x, ally.y) && match.combat.wheat.isEmpty(),
+            "a full-health ally still consumes Wheat");
+        gold = owner.gold;
+        check(lift(owner, WHEAT) && owner.release(BATTLEFIELD_EDGE + 1, 0, true).status == Placement.Status.AREA
+                && owner.gold == gold && owner.hand[0] == WHEAT, "a drop beyond the battlefield returns Wheat");
     }
 
     private static void checkTroop(Side side, Card card, int cost, int hp, int speed, int damage, int cooldown, int wall) {

@@ -20,7 +20,7 @@ final class Campfire {
         if (unit.campHealTick != tick - 1) unit.campHealTicks = 0;
         unit.campHealTick = tick;
         if (++unit.campHealTicks == HZ) {
-            unit.hp++;
+            unit.hp = Math.min(unit.hp + CAMP_HEAL_AMOUNT, unit.type.health);
             unit.campHealTicks = 0;
             return true;
         }

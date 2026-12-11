@@ -126,9 +126,13 @@ class Battlefield {
         for (Faction faction : match.factions) {
             base(faction, faction == player ? preview : null, match.ticks);
         }
+        for (Wheat wheat : match.combat.wheat) {
+            art.cardIcon(Card.WHEAT, wheat.x, wheat.y, Wheat.SIZE, art.factionColor(wheat.owner.side));
+        }
         for (Campfire campfire : match.combat.campfires) {
             drawCampfire(campfire.x, campfire.y, art.factionColor(campfire.owner.side), false);
         }
+        for (Faction faction : match.factions) drawUnits(faction.home, match.ticks);
         drawUnits(match.combat.marching, match.ticks);
         if (!match.finished) {
             for (Projectile shot : match.combat.projectiles) {
@@ -363,7 +367,6 @@ class Battlefield {
                 shapes.circle(site.x, site.y, preview == null ? 9 : 22, 1.2f * scale);
             }
         }
-        drawUnits(faction.home, ticks);
     }
 
     private void drawBaseFeedback(Faction faction, float cycleProgress) {

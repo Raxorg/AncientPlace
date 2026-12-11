@@ -212,8 +212,8 @@ final class Milestone12Checks {
         Match match = match();
         Faction player = match.player;
         Creature ally = idle(match, SOUTH, 30, 60), enemy = idle(match, NORTH, 60, 60);
-        ally.hp -= 2;
-        enemy.hp -= 2;
+        ally.hp -= 5;
+        enemy.hp -= 5;
         int gold = player.gold;
         check(CAMP.cost == 3 && !CAMP.building() && !CAMP.producer() && !CAMP.creature(), "Camp is a separate placement");
         check(lift(player, CAMP) && player.resolve(0, 0, true).legal() && player.resolve(SOUTH.x, SOUTH.y + 105, true).legal(),
@@ -234,7 +234,7 @@ final class Milestone12Checks {
         tick(match, HZ - 1);
         check(ally.hp == wounded, "the first heal takes a second");
         match.step();
-        check(ally.hp == wounded + 1 && enemy.hp == wounded, "overlap heals a friendly creature only once per second");
+        check(ally.hp == wounded + 2 && enemy.hp == wounded, "overlapping fires heal a friendly creature 2 HP per second total");
         tick(match, 2 * HZ);
         check(ally.hp == ally.type.health && enemy.hp == wounded, "healing caps at maximum HP");
         tick(match, CAMP_DURATION - 3 * HZ);

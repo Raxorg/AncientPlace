@@ -116,7 +116,7 @@ class Faction {
     boolean canPlace(Card card) {
         if (!alive() || held != null || card == null || !card.matches(side)) return false;
         if (card.targeted()) return preferredToolTarget(card) != null;
-        if (card == Card.CAMP) return true;
+        if (card.battlefieldPlacement()) return true;
         return card.building() ? built < sites.length : population() < capacity();
     }
 
@@ -179,7 +179,7 @@ class Faction {
             || heldPurchase != null && !ownsPurchase(heldPurchase)) {
             status = Placement.Status.OUTSIDE;
         } else if (held.creature() && !side.creaturePlacementArea(x, y) || held.building() && !side.placementArea(x, y)
-            || held == Card.CAMP && !(Math.abs(x) <= BATTLEFIELD_EDGE && Math.abs(y) <= BATTLEFIELD_EDGE)) {
+            || held.battlefieldPlacement() && !(Math.abs(x) <= BATTLEFIELD_EDGE && Math.abs(y) <= BATTLEFIELD_EDGE)) {
             status = Placement.Status.AREA;
         } else if (!placingPurchase() && gold < held.cost) {
             status = Placement.Status.GOLD;
@@ -212,6 +212,8 @@ class Faction {
         } else if (held == Card.CAMP) {
             combat.campfires.add(new Campfire(this, placement.x, placement.y));
             combat.effects.add(BattleEffects.Kind.PLACE, placement.x, placement.y, side);
+        } else if (held == Card.WHEAT) {
+            combat.placeWheat(this, placement.x, placement.y);
         } else {
             Creature unit = combat.spawn(this, held, placement.x, placement.y);
             unit.placementPending = true;

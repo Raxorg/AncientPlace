@@ -134,6 +134,7 @@ class Match {
         applyDamage();
         combat.resolveFalls(this);
         combat.stepCampfires(ticks, events);
+        combat.stepWheat();
         for (Faction f : factions) {
             if (f.alive()) {
                 f.produce();
