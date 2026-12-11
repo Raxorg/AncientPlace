@@ -5,6 +5,7 @@ import static com.epicness.ancientplace.Rules.*;
 final class Campfire {
     final Faction owner;
     final float x, y;
+    int nextHealCue;
     int remaining = CAMP_DURATION;
 
     Campfire(Faction owner, float x, float y) {
@@ -23,14 +24,16 @@ final class Campfire {
         return dx * dx + dy * dy < clearance * clearance;
     }
 
-    void heal(Creature unit, int tick) {
-        if (unit.owner != owner || unit.hp <= 0 || unit.hp >= unit.type.health || tick == unit.campHealTick) return;
-        if (unit.distanceSquared(x, y) > CAMP_HEAL * CAMP_HEAL) return;
+    boolean heal(Creature unit, int tick) {
+        if (unit.owner != owner || unit.hp <= 0 || unit.hp >= unit.type.health || tick == unit.campHealTick) return false;
+        if (unit.distanceSquared(x, y) > CAMP_HEAL * CAMP_HEAL) return false;
         if (unit.campHealTick != tick - 1) unit.campHealTicks = 0;
         unit.campHealTick = tick;
         if (++unit.campHealTicks == HZ) {
             unit.hp++;
             unit.campHealTicks = 0;
+            return true;
         }
+        return false;
     }
 }

@@ -339,6 +339,7 @@ class BattleScreen extends ScreenAdapter {
         if (bag == null) return;
         match = new Match(random, setup.side(), bag, codex);
         selectedBuilding = null;
+        audio.newMatch();
         match.events = audio;
         match.onComplete = profile::completeMatch;
         art.playerHue(setup.side(), profile.hue());
@@ -607,6 +608,7 @@ class BattleScreen extends ScreenAdapter {
         pending += delta * Rules.HZ;
         while (pending >= 1 && !match.finished && match.discovery() == null) {
             match.step();
+            audio.afterTick(match);
             pending--;
         }
         if (match.discovery() != null) {

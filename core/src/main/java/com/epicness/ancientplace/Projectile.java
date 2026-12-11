@@ -21,7 +21,7 @@ final class Projectile {
         float dx = target.x - x, dy = target.y - y;
         float distanceSquared = dx * dx + dy * dy;
         if (distanceSquared <= step * step) {
-            if (!target.removed) target.takeDamage(owner, damage, x, y, events);
+            if (!target.removed) target.takeDamage(owner, damage, x, y, events, Match.Hit.PROJECTILE);
             return true;
         }
         float fraction = step / (float)Math.sqrt(distanceSquared);

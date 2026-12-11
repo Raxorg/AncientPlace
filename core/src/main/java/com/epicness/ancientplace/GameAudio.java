@@ -111,6 +111,12 @@ final class GameAudio implements Match.Events, Disposable {
     final Soundtrack score = new Soundtrack(GameAudio::openMusic, !browser, Gdx.app.getType() == ApplicationType.Desktop);
     private float listenerX, listenerY, hearingRange = 650;
     private boolean unlocked = !browser, paused, interlude;
+    private final int[] nextWall = new int[Side.ALL.length];
+    private final boolean[] cannonSiege = new boolean[Side.ALL.length];
+    private int nextLaunch, nextMine;
+    private boolean chestWave;
+    private Creature complaint, incident;
+    private boolean localComplaint, localIncident;
 
     private static Music openMusic(Soundtrack.Track track) {
         try {
@@ -217,6 +223,7 @@ final class GameAudio implements Match.Events, Disposable {
 
     @Override
     public void marketReset(boolean newChests) {
+        chestWave = newChests;
         play(newChests ? Cue.WAVE : Cue.RESET);
     }
 
@@ -256,19 +263,143 @@ final class GameAudio implements Match.Events, Disposable {
     }
 
     @Override
-    public void creatureHit(Creature unit) {
-        if (unit.hp > 0) positional(Cue.IMPACT, unit.x, unit.y, Cue.IMPACT.gain);
+    public void launched(Card source, float x, float y, int tick) {
+        if (tick < nextLaunch || proximity(x, y) < .18f) return;
+        nextLaunch = tick + 4;
+        Cue cue = source == Card.AIRSHIP ? Cue.VENT : source == Card.SENTINEL ? Cue.SENTINEL : Cue.TOWER;
+        positional(cue, x, y, cue.gain);
     }
 
     @Override
-    public void creatureKilled(Creature unit) {
-        positional(Cue.DEATH, unit.x, unit.y, Cue.DEATH.gain);
+    public void siegeCannon(Creature unit) {
+        // Wait for simultaneous wall damage to resolve before choosing the sound.
+        cannonSiege[unit.road.to.ordinal()] = true;
+    }
+
+    @Override
+    public void wallDamaged(Faction faction, boolean player, int tick) {
+        Side side = faction.side;
+        int i = side.ordinal();
+        boolean cannon = cannonSiege[i];
+        cannonSiege[i] = false;
+        if (!faction.alive()) {
+            if (player) play(Cue.COLLAPSE);
+            else positional(Cue.COLLAPSE, side.x, side.y, Cue.COLLAPSE.gain);
+        } else if (tick >= nextWall[i]) {
+            nextWall[i] = tick + 10;
+            Cue cue = cannon ? Cue.CANNON : Cue.WALL;
+            positional(cue, side.x, side.y, cue.gain);
+        }
+    }
+
+    static Cue damageCue(Match.Hit hit, boolean lethal) {
+        if (hit == Match.Hit.UNKNOWN) return lethal ? Cue.DEATH : Cue.IMPACT;
+        if (lethal) return Cue.VANISH;
+        if (hit == Match.Hit.PROJECTILE) return Cue.PROJECTILE;
+        return hit == Match.Hit.HEAVY ? Cue.HEAVY : Cue.MELEE;
+    }
+
+    @Override
+    public void creatureHit(Creature unit, Match.Hit hit) {
+        if (unit.hp <= 0) return;
+        Cue cue = damageCue(hit, false);
+        positional(cue, unit.x, unit.y, cue.gain);
+    }
+
+    @Override
+    public void creatureKilled(Creature unit, Match.Hit hit) {
+        Cue cue = damageCue(hit, true);
+        positional(cue, unit.x, unit.y, cue.gain);
+    }
+
+    @Override
+    public void campHealed(Campfire fire, int tick) {
+        if (tick < fire.nextHealCue) return;
+        fire.nextHealCue = tick + 4 * Rules.HZ;
+        positional(Cue.HEAL, fire.x, fire.y, Cue.HEAL.gain);
+    }
+
+    @Override
+    public void campExpired(Campfire fire) {
+        positional(Cue.EMBERS, fire.x, fire.y, Cue.EMBERS.gain);
+    }
+
+    void newMatch() {
+        nextLaunch = nextMine = 0;
+        for (int i = 0; i < nextWall.length; i++) {
+            nextWall[i] = 0;
+            cannonSiege[i] = false;
+        }
+        complaint = incident = null;
+    }
+
+    @Override
+    public void frustration(Creature unit, boolean popped, boolean player) {
+        if (popped) {
+            complaint = null;
+            if (prefer(unit, player, incident, localIncident)) {
+                incident = unit;
+                localIncident = player;
+            }
+        } else if (unit.type == Card.DRAGON && incident == null && prefer(unit, player, complaint, localComplaint)) {
+            complaint = unit;
+            localComplaint = player;
+        }
+    }
+
+    private boolean prefer(Creature candidate, boolean local, Creature previous, boolean previousLocal) {
+        float near = proximity(candidate.x, candidate.y);
+        if (near < .13f) return false;
+        if (previous == null || local != previousLocal) return previous == null || local;
+        return near > proximity(previous.x, previous.y);
+    }
+
+    // Use simulation ticks so pauses cannot advance a delayed complaint. The entire
+    // tick must resolve before we know whether another pairing opened a discovery.
+    void afterTick(Match match) {
+        if (match.finished || match.discovery() != null) {
+            complaint = incident = null;
+            return;
+        }
+        int tick = match.ticks;
+        if (incident != null) {
+            positional(Cue.INCIDENT, incident.x, incident.y, Cue.INCIDENT.gain);
+            incident = null;
+        }
+        if (complaint != null && (complaint.removed || complaint.hp <= 0 || !complaint.owner.alive())) complaint = null;
+        if (complaint != null && tick % Rules.CYCLE >= (chestWave ? 45 : 30)) {
+            Creature dragon = complaint;
+            complaint = null;
+            Cue cue = dragon.frustration == 1 ? Cue.GRUMBLE : dragon.frustration == 2 ? Cue.PROTEST : Cue.TANTRUM;
+            if (cue != Cue.TANTRUM || variations.nextBoolean()) positional(cue, dragon.x, dragon.y, cue.gain);
+        }
+        // Sample a downstroke of the same sine used by Battlefield, away from the deal.
+        if (tick < nextMine || tick % Rules.CYCLE < 45 || Math.sin(tick * .23f) > -.99) return;
+        Mine nearest = null;
+        float best = .16f;
+        for (Faction faction : match.factions) {
+            Mine mine = faction.mine;
+            if (!mine.active()) continue;
+            float near = proximity(mine.x, mine.y);
+            if (near > best) {
+                best = near;
+                nearest = mine;
+            }
+        }
+        if (nearest != null) {
+            positional(Cue.MINE, nearest.x, nearest.y, Cue.MINE.gain);
+            nextMine = tick + 2 * Rules.HZ;
+        }
+    }
+
+    private float proximity(float x, float y) {
+        float dx = x - listenerX, dy = y - listenerY;
+        return 1 - (float)Math.sqrt(dx * dx + dy * dy) / hearingRange;
     }
 
     private void positional(Cue cue, float x, float y, float level) {
-        float dx = x - listenerX, dy = y - listenerY;
-        float near = 1 - (float)Math.sqrt(dx * dx + dy * dy) / hearingRange;
-        if (near > 0) play(cue, level * near * near, MathUtils.clamp(dx / hearingRange, -.7f, .7f), true);
+        float near = proximity(x, y);
+        if (near > 0) play(cue, level * near * near, MathUtils.clamp((x - listenerX) / hearingRange, -.7f, .7f), true);
     }
 
     private void play(Cue cue, float level, float pan, boolean positional) {

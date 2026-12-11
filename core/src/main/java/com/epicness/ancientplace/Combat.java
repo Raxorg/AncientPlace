@@ -100,7 +100,7 @@ class Combat {
             } else if (unit.rejoinRoad != null) {
                 unit.rejoin(spacing);
             } else if (unit.road != null && !unit.offRoad) {
-                if (unit.advance(match.at(unit.road.to), spacing) && unit.type == Card.CANNON) match.events.cannonShot(unit);
+                if (unit.advance(match.at(unit.road.to), spacing) && unit.type == Card.CANNON) match.events.siegeCannon(unit);
             } else if (unit.road == null && unit.canFight()) {
                 unit.returnToPost(spacing);
             }
@@ -137,6 +137,7 @@ class Combat {
             unit.cooldown = unit.type.interval;
             projectiles.add(new Projectile(unit.owner, unit.target, unit.type.damage, speed, unit.x, unit.y));
             if (unit.type == Card.CANNON) events.cannonShot(unit);
+            else events.launched(unit.type, unit.x, unit.y, tick);
         }
     }
 
@@ -196,6 +197,7 @@ class Combat {
                 projectiles.add(new Projectile(faction, target, damage, DEFENSE_SHOT_SPEED, site.x, site.y));
                 site.cooldown = TOWER_INTERVAL;
                 site.shotTick = match.ticks;
+                match.events.launched(site.type, site.x, site.y, match.ticks);
             }
         }
     }
@@ -218,11 +220,13 @@ class Combat {
         }
     }
 
-    void stepCampfires(int tick) {
+    void stepCampfires(int tick, Match.Events events) {
         for (Campfire campfire : campfires) {
-            for (Creature unit : campfire.owner.home) campfire.heal(unit, tick);
-            for (Creature unit : marching) campfire.heal(unit, tick);
-            campfire.remaining--;
+            boolean healed = false;
+            for (Creature unit : campfire.owner.home) healed |= campfire.heal(unit, tick);
+            for (Creature unit : marching) healed |= campfire.heal(unit, tick);
+            if (healed) events.campHealed(campfire, tick);
+            if (--campfire.remaining == 0) events.campExpired(campfire);
         }
         campfires.removeIf(campfire -> campfire.remaining == 0);
     }

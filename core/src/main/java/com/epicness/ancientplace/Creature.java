@@ -150,7 +150,8 @@ class Creature {
 
     boolean hit(Match.Events events) {
         cooldown = type.interval;
-        boolean landed = target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage, x, y, events);
+        Match.Hit hit = type == Card.DRAGON || type == Card.GOLEM ? Match.Hit.HEAVY : Match.Hit.MELEE;
+        boolean landed = target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage, x, y, events, hit);
         if (landed) showStrike(target.x, target.y);
         return landed;
     }
@@ -190,17 +191,21 @@ class Creature {
     }
 
     boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events) {
+        return takeDamage(attacker, damage, fromX, fromY, events, Match.Hit.UNKNOWN);
+    }
+
+    boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events, Match.Hit hit) {
         if (hp <= 0 || damage <= 0) return false;
         hp -= damage;
         float length = (float)Math.sqrt(distanceSquared(fromX, fromY));
         recoilX = length == 0 ? 0 : (x - fromX) * 5 / length;
         recoilY = length == 0 ? 0 : (y - fromY) * 5 / length;
         recoil = RECOIL_TICKS;
-        events.creatureHit(this);
+        events.creatureHit(this, hit);
         if (hp <= 0) {
             attacker.kills++;
             owner.combat.death(this);
-            events.creatureKilled(this);
+            events.creatureKilled(this, hit);
         }
         return true;
     }

@@ -10,13 +10,23 @@ import java.util.Random;
 import static com.epicness.ancientplace.Rules.*;
 
 class Match {
+    enum Hit { MELEE, HEAVY, PROJECTILE, UNKNOWN }
+
     interface Events {
         default void marketReset(boolean newChests) {}
         default void chestAwarded(Chest chest, boolean player) {}
         default void creatureMoved(Creature unit, int tick) {}
         default void cannonShot(Creature unit) {}
+        default void launched(Card source, float x, float y, int tick) {}
+        default void siegeCannon(Creature unit) { cannonShot(unit); }
+        default void wallDamaged(Faction faction, boolean player, int tick) {}
         default void creatureHit(Creature unit) {}
+        default void creatureHit(Creature unit, Hit hit) { creatureHit(unit); }
+        default void creatureKilled(Creature unit, Hit hit) { creatureKilled(unit); }
         default void creatureKilled(Creature unit) {}
+        default void campHealed(Campfire fire, int tick) {}
+        default void campExpired(Campfire fire) {}
+        default void frustration(Creature unit, boolean incident, boolean player) {}
     }
 
     private static final Events NO_EVENTS = new Events() {};
@@ -122,7 +132,7 @@ class Match {
         combat.step(this);
         applyDamage();
         combat.resolveFalls(this);
-        combat.stepCampfires(ticks);
+        combat.stepCampfires(ticks, events);
         for (Faction f : factions) {
             if (f.alive()) {
                 f.produce();
@@ -169,8 +179,14 @@ class Match {
             Pairing pairing = Pairing.of(unit);
             if (pairing == null) continue;
             int chance = FRUSTRATION_CHANCE[Math.min(unit.frustration++, FRUSTRATION_CHANCE.length - 1)];
-            if (random.nextInt(100) >= chance) continue;
-            if (unit.owner == player && codex.unlock(pairing)) discoveries.addLast(new Discovery(pairing, unit, ticks));
+            boolean incident = random.nextInt(100) < chance;
+            boolean local = unit.owner == player;
+            if (!incident) {
+                events.frustration(unit, false, local);
+                continue;
+            }
+            if (local && codex.unlock(pairing)) discoveries.addLast(new Discovery(pairing, unit, ticks));
+            else events.frustration(unit, true, local);
             combat.removeFootprint(unit);
             iterator.remove();
         }
@@ -197,7 +213,9 @@ class Match {
 
     private void applyDamage() {
         for (Faction faction : factions) {
+            int previous = faction.hp;
             faction.hp = Math.max(0, faction.hp - faction.incoming);
+            if (faction.hp < previous) events.wallDamaged(faction, faction == player, ticks);
             faction.incoming = 0;
             if (!faction.alive()) {
                 faction.clearPlacement();
