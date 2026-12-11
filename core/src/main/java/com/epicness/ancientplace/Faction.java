@@ -18,8 +18,8 @@ class Faction {
     final Road[] lanes = new Road[3];
     Opponent opponent;
     int extraHousing, buildingIncome, built, lastIncome;
-    Card held, purchased;
-    boolean placingPurchase;
+    Card held;
+    private Shop.Purchase purchase, heldPurchase;
     private int sourceSlot = -1;
     private long deal, sourceDeal;
     Road route;
@@ -116,13 +116,31 @@ class Faction {
     }
 
     boolean canTakePurchase() {
-        return canPlace(purchased);
+        return canPlace(purchased());
+    }
+
+    Card purchased() { return purchase == null ? null : purchase.card; }
+    boolean placingPurchase() { return heldPurchase != null; }
+    Shop.Purchase heldPurchase() { return heldPurchase; }
+
+    boolean ownsPurchase(Shop.Purchase expected) { return expected != null && purchase == expected; }
+
+    Shop.Purchase receivePurchase(Card card) {
+        discardPurchase();
+        purchase = new Shop.Purchase(card);
+        return purchase;
+    }
+
+    void discardPurchase() {
+        if (purchase != null) purchase.discarded = true;
+        if (heldPurchase != null) clearPlacement();
+        purchase = null;
     }
 
     boolean takePurchase() {
-        if (!canLift(purchased)) return false;
-        held = purchased;
-        placingPurchase = true;
+        if (!canLift(purchased())) return false;
+        held = purchase.card;
+        heldPurchase = purchase;
         return true;
     }
 
@@ -134,12 +152,13 @@ class Faction {
         Placement.Status status = Placement.Status.VALID;
         Site site = null;
         Creature target = null;
-        if (!battlefield || !alive() || held == null || !held.matches(side)) {
+        if (!battlefield || !alive() || held == null || !held.matches(side)
+            || heldPurchase != null && !ownsPurchase(heldPurchase)) {
             status = Placement.Status.OUTSIDE;
         } else if (held.creature() && !side.creaturePlacementArea(x, y) || held.building() && !side.placementArea(x, y)
             || held == Card.CAMP && !(Math.abs(x) <= BATTLEFIELD_EDGE && Math.abs(y) <= BATTLEFIELD_EDGE)) {
             status = Placement.Status.AREA;
-        } else if (!placingPurchase && gold < held.cost) {
+        } else if (!placingPurchase() && gold < held.cost) {
             status = Placement.Status.GOLD;
         } else if (held.targeted()) {
             target = toolTarget(held, x, y);
@@ -159,7 +178,7 @@ class Faction {
             cancelPlacement();
             return placement;
         }
-        if (!placingPurchase) gold -= held.cost;
+        if (!placingPurchase()) gold -= held.cost;
         if (placement.target != null) {
             if (held == Card.MUSHROOM) placement.target.mushroom = true;
             else placement.target.equipment = held;
@@ -170,16 +189,23 @@ class Faction {
         } else {
             combat.enter(combat.spawn(this, held, placement.x, placement.y), null);
         }
-        if (placingPurchase) {
-            bag.add(purchased);
-            purchased = null;
+        if (placingPurchase()) {
+            bag.add(heldPurchase.card);
+            purchase = null;
         }
         clearPlacement();
         return placement;
     }
 
+    Placement releasePurchase(Shop.Purchase expected, float x, float y, boolean battlefield) {
+        if (heldPurchase != expected || !ownsPurchase(expected)) {
+            return new Placement(Placement.Status.OUTSIDE, x, y, null, null);
+        }
+        return release(x, y, battlefield);
+    }
+
     boolean canReturnHeld() {
-        return held != null && (placingPurchase || sourceSlot >= 0 && sourceDeal == deal);
+        return held != null && (ownsPurchase(heldPurchase) || sourceSlot >= 0 && sourceDeal == deal);
     }
 
     void cancelPlacement() {
@@ -190,7 +216,7 @@ class Faction {
     void clearPlacement() {
         held = null;
         sourceSlot = -1;
-        placingPurchase = false;
+        heldPurchase = null;
     }
 
     boolean canEquip(Card tool, Creature unit) {

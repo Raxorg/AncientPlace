@@ -410,11 +410,11 @@ final class Milestone8Checks {
             match.shop.purchases = (card, buyer, x, y) -> {
                 int slot = buyers.size();
                 check(x == layout.offerX(slot) && y == layout.offerY(slot), "human and AI events use same relocated geometry");
-                buyers.add(buyer);
+                buyers.add(buyer.side);
             };
             match.player.gold = Card.TREE.cost;
             check(match.shop.buy(match.player, layout.offerAt(layout.offerX(0), layout.offerY(0)))
-                && match.player.gold == 0 && match.player.purchased == Card.TREE, "human purchase uses shared stock and delivery slot");
+                && match.player.gold == 0 && match.player.purchased() == Card.TREE, "human purchase uses shared stock and delivery slot");
             Opponent rival = match.opponents[0];
             for (Opponent ai : match.opponents) ai.shopTick = SHOP_MAX + 1;
             rival.shopTick = SHOP_MIN;

@@ -186,7 +186,7 @@ class Match {
             faction.incoming = 0;
             if (!faction.alive()) {
                 faction.clearPlacement();
-                faction.purchased = null;
+                faction.discardPurchase();
                 faction.route = null;
                 for (Creature unit : faction.home) combat.removeFallen(unit);
                 faction.home.clear();

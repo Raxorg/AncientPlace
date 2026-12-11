@@ -63,9 +63,9 @@ final class Milestone9Checks {
         }
         check(player.waiting.size() == 1, "saturated drop area delays admission");
         int population = player.population(), bagSize = player.bag.size(), gold = player.gold;
-        player.purchased = Card.FISH;
+        player.receivePurchase(Card.FISH);
         check(player.takePurchase() && player.place(SOUTH.x, SOUTH.y), "blocked prepaid placement commits");
-        check(player.purchased == null && player.waiting.size() == 2 && player.bag.size() == bagSize + 1
+        check(player.purchased() == null && player.waiting.size() == 2 && player.bag.size() == bagSize + 1
             && player.population() == population + 1 && player.gold == gold, "pending card consumes slot and occupies housing once");
         player.recruit(new Random(8));
         check(player.waiting.size() == 2 + CASTLE_LANES.length &&

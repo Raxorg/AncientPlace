@@ -61,9 +61,9 @@ final class Milestone13Checks {
         check(player.release(0, SOUTH.y - BASE_RADIUS - 1, true).status == Placement.Status.AREA
             && BattleScreen.releaseCue(HORSE, Placement.Status.AREA, true) == GameAudio.Cue.BLOCKED
             && player.gold == 40 && player.hand[0] == HORSE, "outside a base plays refusal and returns the same deal");
-        player.purchased = HORSE;
+        player.receivePurchase(HORSE);
         check(player.takePurchase() && player.release(x, y, false).status == Placement.Status.OUTSIDE
-            && player.purchased == HORSE, "invalid HUD drop returns prepaid card");
+            && player.purchased() == HORSE, "invalid HUD drop returns prepaid card");
 
         while (player.waiting.isEmpty() && player.home.size() < 100) {
             match.combat.enter(match.combat.spawn(player, STICKMAN, x, y), null);

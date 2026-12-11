@@ -121,13 +121,13 @@ final class Milestone11Checks {
 
         match.shop.stock[0] = HOUSE;
         int bagSize = player.bag.size();
-        check(match.shop.buy(player, 0) && player.takePurchase() && player.purchased == HOUSE,
+        check(match.shop.buy(player, 0) && player.takePurchase() && player.purchased() == HOUSE,
             "prepaid source stays occupied while held");
         player.draw(match.random);
         gold = player.gold;
-        check(!player.place(SOUTH.x, SOUTH.y - 90) && player.purchased == HOUSE && player.bag.size() == bagSize && player.gold == gold,
+        check(!player.place(SOUTH.x, SOUTH.y - 90) && player.purchased() == HOUSE && player.bag.size() == bagSize && player.gold == gold,
             "invalid prepaid drop returns the slot after a refill");
-        check(player.takePurchase() && player.place(SOUTH.x, SOUTH.y) && player.purchased == null && player.bag.size() == bagSize + 1
+        check(player.takePurchase() && player.place(SOUTH.x, SOUTH.y) && player.purchased() == null && player.bag.size() == bagSize + 1
             && player.gold == gold && !player.place(SOUTH.x, SOUTH.y), "valid prepaid drop adds exactly one copy for free");
     }
 

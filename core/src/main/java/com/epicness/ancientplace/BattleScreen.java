@@ -26,7 +26,7 @@ import static com.epicness.ancientplace.Rules.MAP_SCALE;
 class BattleScreen extends ScreenAdapter {
     private static final float OVERVIEW = 4.65f;
     private static final float OPEN_Y = -190 * MAP_SCALE, BASE_ZOOM = 1.85f;
-    private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f, DELIVERY = .48f;
+    private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f;
     private static final Color WELCOME_SHADE = new Color(0, 0, 0, .42f);
     private static final Button ENABLE_AUDIO = new Button(640, 246, 180, 40);
     private final Art art = new Art();
@@ -41,7 +41,7 @@ class BattleScreen extends ScreenAdapter {
     private final Match backdrop = new Match(new Random(39), false);
     private Match match;
     private Site selectedBuilding;
-    private float pending, introTime, deliveryTime, welcomeTime, postMatchTicks;
+    private float pending, introTime, welcomeTime, postMatchTicks;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport world = new FitViewport(1280, 720, camera);
     private final FitViewport hud = new FitViewport(1280, 720);
@@ -50,6 +50,8 @@ class BattleScreen extends ScreenAdapter {
     private final Vector2 deliveryOrigin = new Vector2();
     private final Vector2 deliveryPosition = new Vector2();
     private boolean panning, welcome = true;
+    private final PurchaseDelivery purchaseDelivery = new PurchaseDelivery();
+    private Shop.Purchase dragPurchase;
     private boolean controlsOpen, appPaused, skipDelta;
     private final IntSet consumedKeys = new IntSet();
 
@@ -142,13 +144,21 @@ class BattleScreen extends ScreenAdapter {
             if (left) {
                 if (match.finished) return true;
                 Faction player = match.player;
-                if (!player.alive() || player.held != null) return true;
+                if (!player.alive()) return true;
+                if (player.held != null) {
+                    if (player.placingPurchase() && dropOnBattlefield(x, y)) {
+                        world.unproject(mouse.set(x, y));
+                        int offer = match.shop.layout.offerAt(mouse.x, mouse.y);
+                        if (offer >= 0) buyOffer(player, offer);
+                    }
+                    return true;
+                }
                 int slot = overlay.hand.slotAt(mouse.x, mouse.y, player.hand);
                 if (!match.started) {
                     if (slot >= 0) match.toggle(slot);
                 } else {
                     if (Hud.purchaseSlot(mouse.x, mouse.y)) {
-                        if (deliveryTime >= DELIVERY && player.takePurchase()) beginDrag();
+                        if (!purchaseDelivery.active(player) && player.takePurchase()) beginDrag();
                         return true;
                     }
                     if (slot >= 0) {
@@ -224,11 +234,17 @@ class BattleScreen extends ScreenAdapter {
                 return true;
             }
             if (button == Input.Buttons.LEFT && match != null && match.started && !match.finished && match.player.held != null) {
+                if (dragPurchase != null && match.player.heldPurchase() != dragPurchase) {
+                    dragPurchase = null;
+                    return true;
+                }
                 boolean allowed = dropOnBattlefield(x, y);
                 world.unproject(mouse.set(x, y));
                 Card card = match.player.held;
                 boolean returns = match.player.canReturnHeld();
-                Placement placement = match.player.release(mouse.x, mouse.y, allowed);
+                Placement placement = dragPurchase == null ? match.player.release(mouse.x, mouse.y, allowed)
+                    : match.player.releasePurchase(dragPurchase, mouse.x, mouse.y, allowed);
+                dragPurchase = null;
                 GameAudio.Cue cue = releaseCue(card, placement.status, returns);
                 if (cue != null) audio.play(cue);
             }
@@ -256,6 +272,7 @@ class BattleScreen extends ScreenAdapter {
     };
 
     private void beginDrag() {
+        dragPurchase = match.player.heldPurchase();
         selectedBuilding = null;
         audio.play(PICKUP);
     }
@@ -330,7 +347,8 @@ class BattleScreen extends ScreenAdapter {
         postMatchTicks = 0;
         overlay.hand.clear();
         buttons.cancel();
-        deliveryTime = DELIVERY;
+        purchaseDelivery.clear();
+        dragPurchase = null;
         introTime = -1;
         camera.position.set(0, OPEN_Y, 0);
         camera.zoom = OVERVIEW;
@@ -378,17 +396,18 @@ class BattleScreen extends ScreenAdapter {
 
     private void buyOffer(Faction player, int offer) {
         Shop.OfferState state = match.shop.state(player, offer);
-        if (state == Shop.OfferState.SLOT_FULL) audio.play(SLOT_FULL);
-        else if (state == Shop.OfferState.NO_GOLD) audio.play(NO_GOLD);
+        if (state == Shop.OfferState.NO_GOLD) audio.play(NO_GOLD);
         else match.shop.buy(player, offer);
     }
 
-    private void purchased(Card card, Side buyer, int x, int y) {
-        if (buyer == match.player.side) {
+    private void purchased(Shop.Purchase purchase, Faction buyer, int x, int y) {
+        if (!buyer.ownsPurchase(purchase)) return;
+        if (buyer == match.player) {
             audio.play(PURCHASE);
             startDelivery(x, y);
+            purchaseDelivery.start(purchase);
         } else {
-            field.animatePurchase(card, buyer, x, y);
+            field.animatePurchase(purchase, buyer.side, x, y);
             audio.rivalPurchase(x, y);
         }
     }
@@ -413,7 +432,6 @@ class BattleScreen extends ScreenAdapter {
         // Projection is bottom-up, while viewport unprojection accepts input coordinates.
         deliveryOrigin.y = Gdx.graphics.getHeight() - deliveryOrigin.y;
         hud.unproject(deliveryOrigin);
-        deliveryTime = 0;
     }
 
     private boolean dropOnBattlefield(int screenX, int screenY) {
@@ -504,8 +522,8 @@ class BattleScreen extends ScreenAdapter {
         if (advancing && player.held == null && player.alive() && !match.finished) overlay.hand.hover(mouse.x, mouse.y, player.hand);
         else overlay.hand.clear();
         Vector2 delivery = null;
-        if (deliveryTime < DELIVERY) {
-            float t = Interpolation.smooth.apply(deliveryTime / DELIVERY);
+        if (purchaseDelivery.active(player)) {
+            float t = Interpolation.smooth.apply(purchaseDelivery.progress());
             delivery = deliveryPosition.set(MathUtils.lerp(deliveryOrigin.x, Hud.PURCHASE_X, t),
                 MathUtils.lerp(deliveryOrigin.y, Hud.PURCHASE_Y, t));
         }
@@ -536,10 +554,7 @@ class BattleScreen extends ScreenAdapter {
             match.step();
             pending--;
         }
-        if (deliveryTime < DELIVERY && !match.finished && match.player.alive()) {
-            deliveryTime = Math.min(DELIVERY, deliveryTime + delta);
-            if (deliveryTime == DELIVERY) audio.play(SLOT);
-        }
+        if (!match.finished && purchaseDelivery.advance(match.player, delta)) audio.play(SLOT);
     }
 
     private float visualTick() {

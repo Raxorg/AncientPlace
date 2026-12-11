@@ -31,7 +31,7 @@ final class GameAudio implements Match.Events, Disposable {
 
     enum Cue {
         CONFIRM("confirm", .82f, .90f), PLACE("place", .27f, .85f), EQUIP("equip", .70f, .9f),
-        ROAD("road", .28f, .77f), HOLD("hold", .31f, .82f), NO_GOLD("gold", .35f, .82f), SLOT_FULL("full", .29f, .82f),
+        ROAD("road", .28f, .77f), HOLD("hold", .31f, .82f), NO_GOLD("gold", .35f, .82f),
         PURCHASE("purchase", .49f, .94f), SLOT("slot", .43f, .9f), RESET("reset", .64f, .95f),
         WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f),
         BIRD("bird", .36f, .22f, 93), FROG("frog", .48f, .24f, 57), FISH("fish", .44f, .24f, 66),

@@ -107,8 +107,8 @@ class Hud {
                 buttons.draw(art, DEMOLISH, GOLD, 2);
                 art.label("Demolish " + selected.type.title(), 1112, 103, PAPER, 1.12f);
             }
-            if (player.purchased != null && delivery != null) {
-                card(player.purchased, delivery.x, delivery.y, factionColor, true);
+            if (player.purchased() != null && delivery != null) {
+                card(player.purchased(), delivery.x, delivery.y, factionColor, true);
             }
         }
     }
@@ -133,7 +133,7 @@ class Hud {
         Site preview = placement.site;
         if (!placement.legal()) {
             Color invalid = color(Side.NORTH);
-            card(player.held, MathUtils.clamp(mouseX, 52, 1228), MathUtils.clamp(mouseY, 61, 659), invalid, player.placingPurchase);
+            card(player.held, MathUtils.clamp(mouseX, 52, 1228), MathUtils.clamp(mouseY, 61, 659), invalid, player.placingPurchase());
             String reason;
             switch (placement.status) {
                 case GOLD: reason = "Not enough gold"; break;
@@ -165,9 +165,9 @@ class Hud {
     private void drawPurchase(Faction player, boolean transferring) {
         art.heading("PURCHASE SLOT", PURCHASE_X, 156, GOLD, 1);
         art.cardFrame(PURCHASE_X, PURCHASE_Y, CARD_W, CARD_H, MUTED, 2);
-        if (player.purchased == null || player.placingPurchase || transferring) return;
+        if (player.purchased() == null || player.placingPurchase() || transferring) return;
         Color tint = player.canTakePurchase() ? art.factionColor(player.side) : MUTED;
-        card(player.purchased, PURCHASE_X, PURCHASE_Y, tint, true);
+        card(player.purchased(), PURCHASE_X, PURCHASE_Y, tint, true);
     }
 
     private void result(Match match) {

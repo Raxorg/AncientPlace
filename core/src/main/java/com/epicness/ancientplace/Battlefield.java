@@ -49,20 +49,21 @@ class Battlefield {
         flights.clear();
     }
 
-    void animatePurchase(Card card, Side buyer, float x, float y) {
-        flights.add(new PurchaseFlight(card, buyer, x, y));
+    void animatePurchase(Shop.Purchase purchase, Side buyer, float x, float y) {
+        flights.add(new PurchaseFlight(purchase, buyer, x, y));
     }
 
     void advanceDeliveries(float delta) {
         for (int i = flights.size() - 1; i >= 0; i--) {
             PurchaseFlight flight = flights.get(i);
             flight.age += delta;
-            if (flight.age >= AI_DELIVERY) flights.remove(i);
+            if (flight.purchase.discarded || flight.age >= AI_DELIVERY) flights.remove(i);
         }
     }
 
     private void drawDeliveries() {
         for (PurchaseFlight flight : flights) {
+            if (flight.purchase.discarded) continue;
             float progress = flight.age / AI_DELIVERY;
             float move = Interpolation.smooth.apply(progress);
             float x = MathUtils.lerp(flight.x, flight.buyer.x, move);
@@ -70,20 +71,20 @@ class Battlefield {
             Color tint = art.factionColor(flight.buyer);
             art.opacity = 1 - progress;
             art.cardFrame(x, y, MarketLayout.OFFER_WIDTH, MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
-            art.cardIcon(flight.card, x, y + 7, 48, tint);
-            art.heading(flight.card.title(), x, y - 28, tint, 1);
+            art.cardIcon(flight.purchase.card, x, y + 7, 48, tint);
+            art.heading(flight.purchase.card.title(), x, y - 28, tint, 1);
         }
         art.opacity = 1;
     }
 
     private static class PurchaseFlight {
-        final Card card;
+        final Shop.Purchase purchase;
         final Side buyer;
         final float x, y;
         float age;
 
-        PurchaseFlight(Card card, Side buyer, float x, float y) {
-            this.card = card;
+        PurchaseFlight(Shop.Purchase purchase, Side buyer, float x, float y) {
+            this.purchase = purchase;
             this.buyer = buyer;
             this.x = x;
             this.y = y;

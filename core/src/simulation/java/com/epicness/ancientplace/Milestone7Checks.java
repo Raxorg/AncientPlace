@@ -76,14 +76,15 @@ public final class Milestone7Checks {
         check(match.ticks < CYCLE && match.chests.isEmpty() && player.chests == 1 && player.gold == 3,
             "real mid-cycle chest award credits the current balance");
         check(match.shop.state(player, 0) == Shop.OfferState.AVAILABLE, "the displayed offer immediately turns buyable");
-        check(match.shop.buy(player, 0) && player.gold == 0 && player.purchased == Card.TREE
+        check(match.shop.buy(player, 0) && player.gold == 0 && player.purchased() == Card.TREE
             && match.shop.buyers[0] == player, "exact-gold click claims and delivers once");
         Faction rival = match.at(EAST);
         check(match.shop.state(rival, 0) == Shop.OfferState.SOLD && !match.shop.buy(rival, 0)
             && rival.gold == START_GOLD, "sold offer does not charge a rival");
         player.gold = 3;
-        check(match.shop.state(player, 1) == Shop.OfferState.SLOT_FULL && !match.shop.buy(player, 1)
-            && player.gold == 3 && match.shop.buyers[1] == null, "occupied slot does not charge or claim");
+        check(match.shop.state(player, 1) == Shop.OfferState.AVAILABLE && match.shop.buy(player, 1)
+            && player.gold == 0 && match.shop.buyers[0] == player && match.shop.buyers[1] == player,
+            "affordable offer replaces the occupied slot and both offers stay sold");
     }
 
     private static void roadsAndChests() {
@@ -160,10 +161,10 @@ public final class Milestone7Checks {
         check(!player.canEquip(Card.SWORD, stick), "equipment is permanent");
 
         Creature worker = place(player, Card.STICKMAN, 20);
-        player.purchased = Card.SWORD;
+        player.receivePurchase(Card.SWORD);
         int copies = player.bag.size(), gold = player.gold;
         check(player.takePurchase() && !player.place(worker.x, worker.y + 37)
-            && player.purchased == Card.SWORD && player.bag.size() == copies, "invalid purchased tool stays in slot");
+            && player.purchased() == Card.SWORD && player.bag.size() == copies, "invalid purchased tool stays in slot");
         check(player.takePurchase() && player.place(worker.x, worker.y) && player.gold == gold && player.bag.size() == copies + 1,
             "purchased tool equips free and adds exactly one copy");
         player.gold = 10;

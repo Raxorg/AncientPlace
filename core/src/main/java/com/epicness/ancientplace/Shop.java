@@ -5,10 +5,17 @@ import java.util.Random;
 import static com.epicness.ancientplace.Rules.*;
 
 class Shop {
-    enum OfferState { AVAILABLE, SOLD, SLOT_FULL, NO_GOLD, CLOSED }
+    enum OfferState { AVAILABLE, SOLD, NO_GOLD, CLOSED }
+
+    static final class Purchase {
+        final Card card;
+        boolean discarded;
+
+        Purchase(Card card) { this.card = card; }
+    }
 
     interface PurchaseListener {
-        void onPurchase(Card card, Side buyer, int x, int y);
+        void onPurchase(Purchase purchase, Faction buyer, int x, int y);
     }
 
     final Card[] stock = new Card[OFFERS];
@@ -23,7 +30,6 @@ class Shop {
     OfferState state(Faction buyer, int slot) {
         if (buyers[slot] != null) return OfferState.SOLD;
         if (!buyer.alive() || stock[slot] == null) return OfferState.CLOSED;
-        if (buyer.purchased != null) return OfferState.SLOT_FULL;
         return buyer.gold >= stock[slot].cost ? OfferState.AVAILABLE : OfferState.NO_GOLD;
     }
 
@@ -39,9 +45,9 @@ class Shop {
     boolean buy(Faction buyer, int slot) {
         if (state(buyer, slot) != OfferState.AVAILABLE) return false;
         buyer.gold -= stock[slot].cost;
-        buyer.purchased = stock[slot];
+        Purchase purchase = buyer.receivePurchase(stock[slot]);
         buyers[slot] = buyer;
-        if (purchases != null) purchases.onPurchase(stock[slot], buyer.side, layout.offerX(slot), layout.offerY(slot));
+        if (purchases != null) purchases.onPurchase(purchase, buyer, layout.offerX(slot), layout.offerY(slot));
         return true;
     }
 
