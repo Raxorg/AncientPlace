@@ -119,11 +119,8 @@ final class Opponent {
         if (card.incomeBonus() > 0) return 8;
         if (card.defenseDamage() > 0) return 5;
         switch (card) {
-            case PICKAXE:
-                Creature target = faction.preferredToolTarget(card);
-                return target != null && target.type == Card.STICKMAN ? 9 : 0;
             case SWORD: return 7;
-            case STICKMAN: return has(Card.SWORD) || faction.mine.available() && has(Card.PICKAXE) ? 6 : 0;
+            case STICKMAN: return has(Card.SWORD) ? 6 : 0;
             default: return 0;
         }
     }

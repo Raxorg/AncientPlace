@@ -15,7 +15,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
@@ -43,9 +42,6 @@ class Art implements Disposable {
     private final Cursor cursor = loadCursor();
     final Sprite castle = sprite(atlas, "fortress", -1);
     final Sprite chest = sprite(atlas, "chest", -1);
-    final Sprite outcrop = sprite(atlas, "crystalOutcrop", -1);
-    final Sprite sparkle = sprite(atlas, "discoverySparkle", -1);
-    final Sprite book = sprite(atlas, "codexBook", -1);
     final Sprite lock = sprite(atlas, "padlock", -1);
     final Sprite skull = sprite(atlas, "skull", -1);
     final Sprite settingsGear = sprite(atlas, "settingsGear", -1);
@@ -139,8 +135,8 @@ class Art implements Disposable {
         return sprite.getHeight() / sprite.getWidth();
     }
 
-    void equippedTool(Card tool, float x, float y, float size, float facing, float swing, Color color) {
-        fittedIcon(cards[tool.ordinal()], x + facing * size * .36f, y, size * .56f, color, facing, swing);
+    void equippedSword(float x, float y, float size, float facing, Color color) {
+        fittedIcon(cards[Card.SWORD.ordinal()], x + facing * size * .36f, y, size * .56f, color, facing, 0);
     }
 
     Art() {
@@ -266,12 +262,6 @@ class Art implements Disposable {
 
     void heading(String text, float x, float y, Color color, float scale) {
         text(bold, text, x, y, color, scale * .31f);
-    }
-
-    void paragraph(String copy, float x, float y, float width, Color color, float scale) {
-        regular.getData().setScale(scale * .54f);
-        layout.setText(regular, copy, tint(color), width, Align.center, true);
-        regular.draw(batch, layout, x - width / 2, y + layout.height / 2);
     }
 
     private void text(BitmapFont font, String text, float x, float y, Color color, float scale) {

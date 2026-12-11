@@ -49,13 +49,13 @@ final class AtlasChecks {
             check(atlas.findRegion("outline-cursor") != null, "outline cursor resolves from the atlas");
             Art.sprite(atlas, "skull", -1);
             Art.sprite(atlas, "settingsGear", -1);
-            fishAndPickaxe(atlas);
+            fishAndSword(atlas);
         } finally {
             atlas.dispose();
             Gdx.gl = null;
             Gdx.graphics = null;
         }
-        System.out.println("Atlas checks passed: 48 logical bounds and UVs, cursor hotspot, dragon mip guards, fish tail and pickaxe");
+        System.out.println("Atlas checks passed: 48 logical bounds and UVs, cursor hotspot, dragon mip guards, fish tail and sword");
     }
 
     private static Texture emptyTexture(int width, int height) {
@@ -115,7 +115,7 @@ final class AtlasChecks {
         }
     }
 
-    private static void fishAndPickaxe(TextureAtlas atlas) {
+    private static void fishAndSword(TextureAtlas atlas) {
         Sprite fish = Art.sprite(atlas, "fish", -1);
         Art.transform(fish, 40, 50, 26, -1, 15);
         float[] vertices = fish.getVertices();
@@ -128,14 +128,14 @@ final class AtlasChecks {
         }
         check(fishQuads[3] == vertices[3] && fishQuads[4] == vertices[4], "fish tail deformation retains its packed UVs");
 
-        Sprite pickaxe = Art.sprite(atlas, "pickaxe", -1);
-        Art.transform(pickaxe, 12, 17, 14, 1, 57);
-        float[] right = pickaxe.getVertices().clone();
-        Art.transform(pickaxe, 12, 17, 14, -1, -57);
-        float[] left = pickaxe.getVertices();
+        Sprite sword = Art.sprite(atlas, "sword", -1);
+        Art.transform(sword, 12, 17, 14, 1, 57);
+        float[] right = sword.getVertices().clone();
+        Art.transform(sword, 12, 17, 14, -1, -57);
+        float[] left = sword.getVertices();
         for (int i = 0; i < 20; i += 5) {
-            check(close(right[i] + left[i], 24) && close(right[i + 1], left[i + 1]), "pickaxe swings around its logical center when mirrored");
-            check(right[i + 3] == left[i + 3] && right[i + 4] == left[i + 4], "pickaxe mirrors geometry while retaining rotated UVs");
+            check(close(right[i] + left[i], 24) && close(right[i + 1], left[i + 1]), "sword swings around its logical center when mirrored");
+            check(right[i + 3] == left[i + 3] && right[i + 4] == left[i + 4], "sword mirrors geometry while retaining rotated UVs");
         }
     }
 

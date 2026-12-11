@@ -142,7 +142,7 @@ final class Milestone13Checks {
     }
 
     private static void cardEffects() {
-        Match green = new Match(new Random(13), WEST, Faction.preset(), false, new Codex(null));
+        Match green = new Match(new Random(13), WEST, Faction.preset(), false);
         green.started = true;
         Faction player = green.player;
         Site site = player.sites[0];
@@ -150,9 +150,9 @@ final class Milestone13Checks {
             && player.demolish(site) && player.capacity() == START_CAP, "House adds and removes four housing");
         Creature dragon = green.combat.spawn(player, DRAGON, WEST.x + 120, WEST.y);
         green.combat.enter(dragon, null);
-        dragon.equipment = PICKAXE;
+        dragon.equipment = SWORD;
         check(lift(player, MUSHROOM) && player.resolve(dragon.x, dragon.y, true).target == dragon
-            && player.place(dragon.x, dragon.y) && dragon.mushroom && dragon.equipment == PICKAXE
+            && player.place(dragon.x, dragon.y) && dragon.mushroom && dragon.equipment == SWORD
             && dragon.battlefieldSize() == 234 && player.built == 0, "Mushroom buffs equipped friends without a plot");
         int gold = player.gold;
         check(lift(player, MUSHROOM) && player.release(dragon.x, dragon.y, true).status == Placement.Status.TARGET

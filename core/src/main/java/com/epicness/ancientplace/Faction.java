@@ -14,7 +14,6 @@ class Faction {
     final List<Creature> home = new ArrayList<>();
     final List<Creature> waiting = new ArrayList<>();
     final Combat combat;
-    final Mine mine;
     final Site[] sites = new Site[3 * SITES_PER_SECTOR];
     final Road[] lanes = new Road[3];
     Opponent opponent;
@@ -30,7 +29,6 @@ class Faction {
     Faction(Side side, Combat combat, List<Card> startingBag) {
         this.side = side;
         this.combat = combat;
-        mine = new Mine(side);
         for (int i = 0; i < lanes.length; i++) lanes[i] = Road.between(side, side.destination(i));
         for (int i = 0; i < sites.length; i++) sites[i] = new Site(side, i);
         bag.addAll(startingBag);
@@ -45,7 +43,7 @@ class Faction {
         cards.addAll(Collections.nCopies(2, Card.TREE));
         cards.addAll(Collections.nCopies(2, Card.STICKMAN));
         Collections.addAll(cards, Card.SWORD, Card.HORSE, Card.CANNON, Card.GOLEM, Card.DRAGON,
-            Card.TOWER, Card.WINDMILL, Card.PICKAXE);
+            Card.TOWER, Card.WINDMILL, Card.SWORD);
         return cards;
     }
 
@@ -65,11 +63,7 @@ class Faction {
     }
 
     int income() {
-        return INCOME + buildingIncome + miningIncome();
-    }
-
-    int miningIncome() {
-        return mine.active() ? MINING_INCOME : 0;
+        return INCOME + buildingIncome;
     }
 
     void collectIncome() {
@@ -169,7 +163,6 @@ class Faction {
         if (placement.target != null) {
             if (held == Card.MUSHROOM) placement.target.mushroom = true;
             else placement.target.equipment = held;
-            if (held == Card.PICKAXE && placement.target.type == Card.STICKMAN) mine.assign(placement.target);
         } else if (placement.site != null) {
             build(placement.site);
         } else if (held == Card.CAMP) {
@@ -203,27 +196,30 @@ class Faction {
     boolean canEquip(Card tool, Creature unit) {
         if (!alive() || unit.owner != this || unit.hp <= 0 || unit.removed) return false;
         if (tool == Card.MUSHROOM) return !unit.mushroom;
-        if (unit.equipment != null) return false;
-        if (tool == Card.SWORD) return unit.type == Card.STICKMAN && unit.road == null;
-        if (tool != Card.PICKAXE) return false;
-        if (unit.type == Card.STICKMAN) return unit.road == null && mine.available();
-        return unit.type == Card.DRAGON || unit.type == Card.GOLEM;
+        return tool == Card.SWORD && unit.equipment == null;
     }
 
     Creature preferredToolTarget(Card tool) {
-        for (Creature unit : home) {
-            if (unit.type == Card.STICKMAN && canEquip(tool, unit)) return unit;
+        return preferredToolTarget(tool, combat.marching, preferredToolTarget(tool, home, null));
+    }
+
+    private Creature preferredToolTarget(Card tool, List<Creature> units, Creature best) {
+        for (Creature unit : units) {
+            if (!canEquip(tool, unit)) continue;
+            if (best == null) {
+                best = unit;
+                continue;
+            }
+            boolean stickman = tool == Card.SWORD && unit.type == Card.STICKMAN;
+            boolean bestStickman = tool == Card.SWORD && best.type == Card.STICKMAN;
+            if (stickman && !bestStickman || stickman == bestStickman && unit.spawnOrder < best.spawnOrder) best = unit;
         }
-        if (tool != Card.SWORD) {
-            for (Creature unit : home) if (canEquip(tool, unit)) return unit;
-            for (Creature unit : combat.marching) if (canEquip(tool, unit)) return unit;
-        }
-        return null;
+        return best;
     }
 
     Creature toolTarget(Card tool, float x, float y) {
         Creature target = nearestToolTarget(tool, home, x, y, null);
-        return tool == Card.SWORD ? target : nearestToolTarget(tool, combat.marching, x, y, target);
+        return nearestToolTarget(tool, combat.marching, x, y, target);
     }
 
     private Creature nearestToolTarget(Card tool, List<Creature> units, float x, float y, Creature target) {

@@ -1,10 +1,7 @@
 package com.epicness.ancientplace;
 
 import java.util.Collections;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Random;
-import java.util.Set;
 
 import static com.epicness.ancientplace.Rules.*;
 import static com.epicness.ancientplace.CardFixture.lift;
@@ -16,22 +13,19 @@ public final class Milestone7Checks {
         market();
         roadsAndChests();
         tools();
-        mining();
-        discoveries();
-        frustrationOdds();
         dragonsAndPreset();
-        System.out.println("Milestone 7 checks passed: market, routes and chests, tools, mining, discoveries, dragons and preset");
+        System.out.println("Milestone 7 checks passed: market, routes and chests, equipment, dragons and preset");
     }
 
-    private static Match match(Random random, Codex codex, boolean ai) {
-        Match match = new Match(random, SOUTH, Faction.preset(), ai, codex);
+    private static Match match(Random random, boolean ai) {
+        Match match = new Match(random, SOUTH, Faction.preset(), ai);
         match.start();
         match.combat.marching.clear();
         return match;
     }
 
     private static Match match() {
-        return match(new Random(39), new Codex(null), false);
+        return match(new Random(39), false);
     }
 
     private static void check(boolean valid, String label) {
@@ -47,10 +41,6 @@ public final class Milestone7Checks {
     private static boolean take(Faction faction, Card tool) {
         faction.hand[0] = tool;
         return faction.take(0);
-    }
-
-    private static void equip(Faction faction, Card tool, Creature unit) {
-        check(take(faction, tool) && faction.place(unit.x, unit.y), "equip " + tool);
     }
 
     private static Creature march(Match match, Road road, float distance) {
@@ -167,110 +157,21 @@ public final class Milestone7Checks {
         check(!player.place(stick.x + 37, stick.y) && player.hand[0] == newDeal && player.gold == before,
             "invalid sword leaves the refill intact");
         check(take(player, Card.SWORD) && player.place(stick.x + 36, stick.y) && stick.canFight(), "sword accepts exact range");
-        check(!player.canEquip(Card.PICKAXE, stick), "equipment is permanent");
+        check(!player.canEquip(Card.SWORD, stick), "equipment is permanent");
 
         Creature worker = place(player, Card.STICKMAN, 20);
-        player.purchased = Card.PICKAXE; // Future stock fixture. Both tools are excluded from this milestone's market.
+        player.purchased = Card.SWORD;
         int copies = player.bag.size(), gold = player.gold;
         check(player.takePurchase() && !player.place(worker.x, worker.y + 37)
-            && player.purchased == Card.PICKAXE && player.bag.size() == copies, "invalid purchased tool stays in slot");
+            && player.purchased == Card.SWORD && player.bag.size() == copies, "invalid purchased tool stays in slot");
         check(player.takePurchase() && player.place(worker.x, worker.y) && player.gold == gold && player.bag.size() == copies + 1,
             "purchased tool equips free and adds exactly one copy");
         player.gold = 10;
-        check(lift(player, Card.STICKMAN) && player.place(player.side.x + 60, player.side.y), "place second would-be miner");
+        check(lift(player, Card.STICKMAN) && player.place(player.side.x + 60, player.side.y), "place another creature");
         Creature other = player.home.get(player.home.size() - 1);
-        check(!player.canEquip(Card.PICKAXE, other), "the walking miner already owns the only slot");
         check(take(player, Card.SWORD), "pick up with a living target");
         other.hp = 0;
         check(!player.place(other.x, other.y) && player.hand[0] == Card.SWORD, "drop rechecks that target is alive");
-    }
-
-    private static void mining() {
-        Match match = match();
-        Faction player = match.player;
-        player.gold = 40;
-        Creature worker = place(player, Card.STICKMAN, 0);
-        check(lift(player, Card.WINDMILL) && player.place(player.side.x, player.side.y), "build mill");
-        equip(player, Card.PICKAXE, worker);
-        player.route = player.lanes[0];
-        match.ticks = CYCLE - 1;
-        match.step();
-        check(player.miningIncome() == 0 && player.lastIncome == INCOME + WINDMILL_INCOME, "walking worker earns no gold");
-        for (int i = 0; i < 260 && !player.mine.active(); i++) match.step();
-        check(player.mine.active() && player.home.contains(worker) && worker.road == null, "worker reaches node despite road order");
-        match.ticks = 2 * CYCLE - 1;
-        int gold = player.gold;
-        match.step();
-        check(player.gold == gold + INCOME + WINDMILL_INCOME + MINING_INCOME && player.miningIncome() == 2, "active miner earns two each reset");
-        worker.hp = 0;
-        match.step();
-        check(player.mine.available() && player.miningIncome() == 0, "death frees node");
-
-        // Seed 3 puts Builder in North and Raider in Green for this fixture.
-        Match rivals = match(new Random(3), new Codex(null), true);
-        Faction north = rivals.at(NORTH);
-        Creature aiWorker = place(north, Card.STICKMAN, 0);
-        Arrays.fill(north.hand, null);
-        north.hand[0] = Card.PICKAXE;
-        Faction green = rivals.at(WEST);
-        green.hand[0] = Card.HORSE;
-        green.hand[1] = Card.FROG;
-        rivals.ticks = AI_FIRST - 1;
-        rivals.step();
-        check(north.mine.worker == aiWorker, "AI assigns a valid miner");
-        check(green.hand[0] == Card.HORSE && green.hand[1] == null, "AI Green still prefers frogs");
-        north.incoming = WALL;
-        rivals.step();
-        check(north.mine.worker == null, "a fallen faction releases the assignment");
-    }
-
-    private static void discoveries() {
-        Set<String> saved = new HashSet<>();
-        Codex.Storage storage = new Codex.Storage() {
-            @Override public boolean contains(String id) { return saved.contains(id); }
-            @Override public void save(String id) { saved.add(id); }
-        };
-        Random incidents = new Random(39) {
-            @Override public int nextInt(int bound) { return bound == 100 ? 0 : super.nextInt(bound); }
-        };
-        Codex codex = new Codex(storage);
-        Match match = match(incidents, codex, false);
-        Faction player = match.player;
-        player.gold = 40;
-        Creature dragon = place(player, Card.DRAGON, -70);
-        Creature duplicate = place(player, Card.DRAGON, -30);
-        Creature golem = place(player, Card.GOLEM, 80);
-        equip(player, Card.PICKAXE, dragon);
-        equip(player, Card.PICKAXE, duplicate);
-        equip(player, Card.PICKAXE, golem);
-        Faction rival = match.at(WEST);
-        rival.gold = 20;
-        equip(rival, Card.PICKAXE, place(rival, Card.DRAGON, 0));
-        match.ticks = CYCLE - 1;
-        match.step();
-        check(player.home.isEmpty() && rival.home.isEmpty() && dragon.frustration == 1, "incidents resolve for all owners");
-        check(codex.hidden() == 0 && saved.contains("dragon-pickaxe") && saved.contains("golem-pickaxe"), "stable ids unlock once");
-        check(match.discovery().pairing == Pairing.DRAGON_PICKAXE && match.discovery().x == dragon.x, "snapshot and first queue entry");
-        match.step();
-        check(match.ticks == CYCLE, "no tick advances while discovery is pending");
-        match.dismissDiscovery();
-        check(match.discovery().pairing == Pairing.GOLEM_PICKAXE, "distinct pairing follows the first");
-        match.dismissDiscovery();
-        match.step();
-        check(match.discovery() == null && match.ticks == CYCLE + 1, "drain queue and resume once");
-        Codex reopened = new Codex(storage);
-        Match rematch = match(incidents, reopened, false);
-        rematch.player.gold = 20;
-        equip(rematch.player, Card.PICKAXE, place(rematch.player, Card.DRAGON, 0));
-        rematch.ticks = LIMIT - 1;
-        rematch.step();
-        check(reopened.hidden() == 0 && rematch.finished && rematch.discovery() == null, "unlocks survive reload and suppress repeats");
-        Match finale = match(incidents, new Codex(null), false);
-        finale.player.gold = 20;
-        equip(finale.player, Card.PICKAXE, place(finale.player, Card.GOLEM, 0));
-        finale.ticks = LIMIT - 1;
-        finale.step();
-        check(finale.finished && finale.discovery() != null, "a queued first discovery waits in front of the result");
     }
 
     private static void dragonsAndPreset() {
@@ -292,25 +193,4 @@ public final class Milestone7Checks {
         for (Card card : SHOP_POOL) check(!card.tool(), "market excludes tools");
     }
 
-    private static void frustrationOdds() {
-        int[] rolls = {10, 20, 30, 40, 50, 49};
-        Random threshold = new Random(39) {
-            private int index;
-
-            @Override public int nextInt(int bound) {
-                return bound == 100 ? rolls[index++] : super.nextInt(bound);
-            }
-        };
-        Match match = match(threshold, new Codex(null), false);
-        match.player.gold = 20;
-        Creature dragon = place(match.player, Card.DRAGON, 0);
-        equip(match.player, Card.PICKAXE, dragon);
-        check(dragon.frustration == 0, "new equipment starts with zero frustration");
-        for (int i = 1; i <= rolls.length; i++) {
-            match.ticks = i * CYCLE - 1;
-            match.step();
-            check(dragon.frustration == i, "idle creature gains frustration only at reset");
-            check(match.player.home.contains(dragon) == (i < rolls.length), "incident thresholds rise and cap at fifty percent");
-        }
-    }
 }

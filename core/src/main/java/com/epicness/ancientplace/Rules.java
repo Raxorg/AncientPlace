@@ -33,8 +33,7 @@ final class Rules {
     static final int BUILDER_WAVE = 3, OPPORTUNIST_SWITCH = 6 * HZ, EXPOSED_DEFENDERS = 1;
     static final int COUNTER_DAMAGE = 4;
     static final int EQUIP_REACH = 36;
-    static final int PICKAXE_COST = 2, MINING_INCOME = 2;
-    static final int[] FRUSTRATION_CHANCE = {10, 20, 30, 40, 50};
+    static final int STICKMAN_SWORD_DAMAGE = 3, SWORD_DAMAGE = 1;
     static final int WALL_MARGIN = 72, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ;
     static final int TOWER_RADIUS = 120, SENTINEL_RADIUS = 240, DEFENSE_SHOT_SPEED = 420;
     static final int CANNON_RANGE = 104, AIRSHIP_RANGE = 88, CANNON_SHOT_SPEED = 300, AIRSHIP_SHOT_SPEED = 360;

@@ -31,9 +31,9 @@ final class Milestone10Checks {
         Card[] unlock = {STAG, SPIDER, SENTINEL, AIRSHIP};
         for (Side side : ALL) {
             bag.choose(side);
-            check(bag.choiceCount() == 16 && bag.choice(14) == first[side.ordinal()] && bag.choice(15) == unlock[side.ordinal()],
+            check(bag.choiceCount() == 15 && bag.choice(13) == first[side.ordinal()] && bag.choice(14) == unlock[side.ordinal()],
                 "exactly two roster cards for " + side);
-            for (int i = 0; i < 14; i++) check(bag.choice(i).faction == null, "14 shared choices");
+            for (int i = 0; i < 13; i++) check(bag.choice(i).faction == null, "13 shared choices");
             bag.clear();
             bag.add(unlock[side.ordinal()], false);
             bag.add(first[side.destination(1).ordinal()], true);
@@ -112,7 +112,7 @@ final class Milestone10Checks {
     }
 
     private static Match fixture(Side side) {
-        Match match = new Match(new Random(3), side, Faction.preset(), false, new Codex(null));
+        Match match = new Match(new Random(3), side, Faction.preset(), false);
         match.started = true;
         match.player.gold = 30;
         return match;

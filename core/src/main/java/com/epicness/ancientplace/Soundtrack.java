@@ -9,7 +9,7 @@ import static com.epicness.ancientplace.Rules.HZ;
 /** The simulation owns the battle timeline. Playback callbacks never advance it. */
 final class Soundtrack implements Disposable {
     enum Track {
-        WELCOME("the-ancient-engine"), SETUP("frog-tax"), CODEX("lanterns-below"),
+        WELCOME("the-ancient-engine"), SETUP("frog-tax"),
         KINGDOM("clockwork-kingdom"), BRASS("the-brass-battalion"), SIEGE("siege-of-the-clocktower"),
         VICTORY("victory"), DEFEAT("defeat"), DRAW("draw");
 
@@ -17,7 +17,7 @@ final class Soundtrack implements Disposable {
 
         Track(String file) { this.file = file; }
 
-        boolean loops() { return this == WELCOME || this == SETUP || this == CODEX; }
+        boolean loops() { return this == WELCOME || this == SETUP; }
     }
 
     interface Loader { Music open(Track track); }
@@ -30,9 +30,9 @@ final class Soundtrack implements Disposable {
 
     private final Loader loader;
     private final boolean seekable;
-    private Music main, outgoing, codex;
+    private Music main, outgoing;
     private Track requested, current;
-    private boolean unlocked, suspended, menu, interlude, browsing, completed, finishing, resultShown;
+    private boolean unlocked, suspended, menu, completed, finishing, resultShown;
     private int segment = -1, nextCheck;
     private float volume, fade, fadeTime, outgoingGain, level = 1, target = 1, offset;
 
@@ -86,7 +86,7 @@ final class Soundtrack implements Disposable {
         request(winner == null ? Track.DRAW : winner == player ? Track.VICTORY : Track.DEFEAT, .45f);
     }
 
-    private boolean blocked() { return !unlocked || suspended || menu || interlude; }
+    private boolean blocked() { return !unlocked || suspended || menu; }
 
     private void request(Track track, float seconds) {
         requested = track;
@@ -125,7 +125,6 @@ final class Soundtrack implements Disposable {
     private void levels() {
         if (main != null) main.setVolume(volume * level * fade);
         if (outgoing != null) outgoing.setVolume(volume * outgoingGain * (1 - fade));
-        if (codex != null) codex.setVolume(volume);
     }
 
     void update(float delta) {
@@ -151,23 +150,6 @@ final class Soundtrack implements Disposable {
         else resumeActive();
     }
 
-    void interlude(boolean browse) {
-        interlude = true;
-        browsing = browse;
-        pauseMain();
-        if (browse) resumeActive();
-    }
-
-    void endInterlude() {
-        if (codex != null) codex.dispose();
-        codex = null;
-        interlude = browsing = false;
-        fade = 0;
-        fadeTime = .25f;
-        levels();
-        resumeActive();
-    }
-
     private void pauseMain() {
         if (main != null && !completed) main.pause();
         if (outgoing != null) {
@@ -179,7 +161,6 @@ final class Soundtrack implements Disposable {
     void suspend() {
         suspended = true;
         pauseMain();
-        if (codex != null) codex.pause();
     }
 
     void resume() {
@@ -188,24 +169,13 @@ final class Soundtrack implements Disposable {
     }
 
     private void resumeActive() {
-        if (!unlocked || suspended) return;
-        if (browsing) {
-            if (codex == null) {
-                codex = loader.open(Track.CODEX);
-                if (codex == null) return;
-                codex.setLooping(true);
-                codex.setVolume(volume);
-            }
-            if (!codex.isPlaying()) codex.play();
-        } else if (!blocked()) {
-            if (requested != current) switchTrack();
-            else if (main != null && !completed && !main.isPlaying()) main.play();
-        }
+        if (blocked()) return;
+        if (requested != current) switchTrack();
+        else if (main != null && !completed && !main.isPlaying()) main.play();
     }
 
     @Override public void dispose() {
         if (main != null) main.dispose();
         if (outgoing != null) outgoing.dispose();
-        if (codex != null) codex.dispose();
     }
 }

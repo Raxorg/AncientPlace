@@ -1,9 +1,6 @@
 package com.epicness.ancientplace;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
@@ -25,7 +22,6 @@ class Match {
         default void creatureKilled(Creature unit) {}
         default void campHealed(Campfire fire, int tick) {}
         default void campExpired(Campfire fire) {}
-        default void frustration(Creature unit, boolean incident, boolean player) {}
     }
 
     private static final Events NO_EVENTS = new Events() {};
@@ -37,8 +33,6 @@ class Match {
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     final Faction player;
-    private final Codex codex;
-    private final Deque<Discovery> discoveries = new ArrayDeque<>();
     Events events = NO_EVENTS;
     Runnable onComplete = () -> {};
     int ticks;
@@ -53,20 +47,15 @@ class Match {
     }
 
     Match(Random random, boolean withAI) {
-        this(random, Side.SOUTH, Faction.preset(), withAI, new Codex(null));
+        this(random, Side.SOUTH, Faction.preset(), withAI);
     }
 
     Match(Random random, Side side, List<Card> bag) {
-        this(random, side, bag, new Codex(null));
+        this(random, side, bag, true);
     }
 
-    Match(Random random, Side side, List<Card> bag, Codex codex) {
-        this(random, side, bag, true, codex);
-    }
-
-    Match(Random random, Side selectedSide, List<Card> bag, boolean withAI, Codex codex) {
+    Match(Random random, Side selectedSide, List<Card> bag, boolean withAI) {
         this.random = random;
-        this.codex = codex;
         shop = new Shop(selectedSide);
         opponents = new Opponent[withAI ? factions.length - 1 : 0];
         for (Side side : Side.ALL) {
@@ -130,7 +119,7 @@ class Match {
     }
 
     void step() {
-        if (!started || finished || discovery() != null) return;
+        if (!started || finished) return;
         ticks++;
         if (ticks % CYCLE != 0) shop.resolve(this);
         for (Opponent ai : opponents) ai.step(this);
@@ -152,10 +141,6 @@ class Match {
             }
         }
         boolean cycleBoundary = ticks % CYCLE == 0;
-        if (cycleBoundary) {
-            for (Faction faction : factions) resolveFrustration(faction.home);
-            resolveFrustration(combat.marching);
-        }
         checkResult();
         if (!completionRecorded && (finished || !player.alive())) {
             completionRecorded = true;
@@ -171,33 +156,6 @@ class Match {
             shop.refresh(random);
             for (Opponent ai : opponents) ai.plan(this);
             events.marketReset(newChests);
-        }
-    }
-
-    Discovery discovery() {
-        return discoveries.peekFirst();
-    }
-
-    void dismissDiscovery() {
-        discoveries.pollFirst();
-    }
-
-    private void resolveFrustration(List<Creature> units) {
-        for (Iterator<Creature> iterator = units.iterator(); iterator.hasNext(); ) {
-            Creature unit = iterator.next();
-            Pairing pairing = Pairing.of(unit);
-            if (pairing == null) continue;
-            int chance = FRUSTRATION_CHANCE[Math.min(unit.frustration++, FRUSTRATION_CHANCE.length - 1)];
-            boolean incident = random.nextInt(100) < chance;
-            boolean local = unit.owner == player;
-            if (!incident) {
-                events.frustration(unit, false, local);
-                continue;
-            }
-            if (local && codex.unlock(pairing)) discoveries.addLast(new Discovery(pairing, unit, ticks));
-            else events.frustration(unit, true, local);
-            combat.removeFootprint(unit);
-            iterator.remove();
         }
     }
 
@@ -230,7 +188,6 @@ class Match {
                 faction.clearPlacement();
                 faction.purchased = null;
                 faction.route = null;
-                faction.mine.clear();
                 for (Creature unit : faction.home) combat.removeFallen(unit);
                 faction.home.clear();
                 faction.waiting.clear();

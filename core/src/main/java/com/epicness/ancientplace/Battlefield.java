@@ -264,10 +264,7 @@ class Battlefield {
             shapes.line(mouthX, mouthY, MathUtils.lerp(mouthX, unit.tongueX, tongue),
                 MathUtils.lerp(mouthY, unit.tongueY, tongue), TONGUE, 1.6f);
         }
-        if (unit.equipment != null) {
-            float swing = unit.owner.mine.worker == unit && unit.owner.mine.active() ? facing * MathUtils.sin(ticks * .23f) * 57 : 0;
-            art.equippedTool(unit.equipment, x, y, size, facing, swing, tint);
-        }
+        if (unit.equipment == Card.SWORD) art.equippedSword(x, y, size, facing, tint);
         float barY = y + size * art.cardAspect(unit.type) / 2 + 6;
         if (unit.mushroom) {
             shapes.setColor(MUSHROOM);
@@ -361,11 +358,6 @@ class Battlefield {
                 shapes.circle(site.x, site.y, preview == null ? 9 : 22, 1.2f * scale);
             }
         }
-        Mine mine = faction.mine;
-        if (mine.worker != null) {
-            shapes.line(mine.worker.x, mine.worker.y, mine.x, mine.y, mine.active() ? GOLD : MUTED, 1.2f * scale);
-        }
-        art.fittedIcon(art.outcrop, mine.x, mine.y, 72, faction.alive() ? GOLD : STONE);
         drawUnits(faction.home, ticks);
     }
 
@@ -373,9 +365,6 @@ class Battlefield {
         Side side = faction.side;
         Color tint = faction.alive() ? art.factionColor(side) : STONE;
         if (faction.alive()) {
-            Mine mine = faction.mine;
-            String status = mine.active() ? "MINING  +" + Rules.MINING_INCOME : mine.worker == null ? "MINE  0/1" : "ASSIGNED  1/1";
-            art.label(status, mine.x, mine.y - 39, mine.active() ? GOLD : PAPER, .85f * scale);
             productionBar(side.x, side.y + 62 * MAP_SCALE, 66 * MAP_SCALE, cycleProgress, tint);
             for (Site site : faction.sites) {
                 if (site.produces()) productionBar(site.x, site.y + 36 * MAP_SCALE, 42 * MAP_SCALE, site.productionProgress(), tint);

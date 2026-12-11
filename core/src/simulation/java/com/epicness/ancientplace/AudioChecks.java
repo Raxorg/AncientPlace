@@ -84,19 +84,13 @@ final class AudioChecks {
         score.battle(0);
         Stream battle = player.current;
         score.pauseMenu(true);
-        score.interlude(true);
-        check(!battle.playing && player.current.track == CODEX && player.current.playing, "Codex over pause");
-        score.endInterlude();
         score.gesture();
-        check(!battle.playing && player.current.disposed, "menu still blocks resume");
-        score.pauseMenu(false);
-        check(battle.playing, "resume battle");
-        score.interlude(false);
+        check(!battle.playing && player.current == battle, "menu blocks resume without replacing the score");
         score.suspend();
         score.resume();
-        check(!battle.playing, "discovery stays quiet");
-        score.endInterlude();
-        check(battle.playing, "resume after last discovery");
+        check(!battle.playing, "app resume respects the paused menu");
+        score.pauseMenu(false);
+        check(battle.playing, "resume battle");
         battle.position = 4;
         score.battle(6 * HZ);
         score.battle(6 * HZ + 1);
@@ -224,22 +218,8 @@ final class AudioChecks {
         check(played.size() == 5, "local order outside positional budget");
         played.clear();
         audio.update(2);
-        Creature dragon = new Creature(m.player, Card.DRAGON, 0, 0);
-        dragon.setSpawn(0, 0);
-        dragon.frustration = 1;
-        audio.frustration(dragon, false, true);
         audio.marketReset(true);
         expect("wave");
-        m.ticks = CYCLE + 30;
-        audio.afterTick(m);
-        check(played.isEmpty(), "leave space for chest wave");
-        m.ticks += 15;
-        audio.afterTick(m);
-        expect("grumble");
-        audio.frustration(dragon, false, true);
-        dragon.removed = true;
-        audio.afterTick(m);
-        check(played.isEmpty(), "removed dragon stays silent");
         audio.listenAt(m.player.side.x, m.player.side.y, 1);
         m.player.incoming = WALL;
         m.step();
@@ -263,7 +243,6 @@ final class AudioChecks {
         b.start();
         for (int i = 0; i < CYCLE * 3; i++) {
             a.step();
-            audio.afterTick(a);
             audio.update(1f / HZ);
             b.step();
         }

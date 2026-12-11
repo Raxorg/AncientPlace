@@ -34,7 +34,7 @@ final class Milestone8Checks {
     }
 
     private static Match match(Side human, boolean ai, int seed) {
-        Match match = new Match(new Random(seed), human, Faction.preset(), ai, new Codex(null));
+        Match match = new Match(new Random(seed), human, Faction.preset(), ai);
         match.start();
         match.combat.marching.clear();
         for (Faction faction : match.factions) hand(faction);
@@ -100,7 +100,7 @@ final class Milestone8Checks {
         }
         Faction green = match.at(WEST);
         if (human == WEST) {
-            List<Card> custom = Collections.nCopies(BAG_SIZE, Card.PICKAXE);
+            List<Card> custom = Collections.nCopies(BAG_SIZE, Card.SWORD);
             Match chosen = new Match(new Random(39), WEST, custom);
             check(chosen.player.bag.equals(custom), "human Green keeps its customized bag");
             return;
@@ -145,7 +145,7 @@ final class Milestone8Checks {
         hand(raid, Card.FROG, Card.HOUSE);
         decide(match, ai, AI_FIRST + AI_INTERVAL);
         check(raid.capacity() == START_CAP + HOUSE_CAP && raid.hand[0] == Card.FROG, "Raider falls back to housing at capacity");
-        hand(raid, Card.PICKAXE, Card.WINDMILL);
+        hand(raid, Card.WINDMILL);
         int gold = raid.gold;
         decide(match, ai, AI_FIRST + 2 * AI_INTERVAL);
         check(raid.gold == gold - Card.WINDMILL.cost && raid.income() == INCOME + WINDMILL_INCOME,
@@ -397,11 +397,6 @@ final class Milestone8Checks {
                     for (Road other : match.player.lanes) check(Math.abs(road.length - other.length) <= .5f, "equal travel after removing bypasses");
                 }
                 for (Site site : match.at(side).sites) check(layout.distanceSquaredTo(site.x, site.y) > 39 * 39, "market clears plots");
-                Mine mine = match.at(side).mine;
-                check(layout.distanceSquaredTo(mine.x, mine.y) > 45 * 45, "market clears outcrops");
-                float rear = (side.x - mine.x) * side.forwardX + (side.y - mine.y) * side.forwardY;
-                float across = (mine.x - side.x) * side.forwardY - (mine.y - side.y) * side.forwardX;
-                check(rear > 0 && rear < BASE_RADIUS && Math.abs(across) < BASE_RADIUS, "all four outcrops sit in their backyards");
             }
             for (int i = 0; i < OFFERS; i++) {
                 check(layout.offerAt(layout.offerX(i), layout.offerY(i)) == i, "offer hitbox uses rendered position");

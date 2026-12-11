@@ -13,18 +13,6 @@ public class AncientPlaceGame extends Game {
     public void create() {
         audio = new GameAudio();
         audio.score.welcome();
-        Preferences discoveries = Gdx.app.getPreferences("ancient-war-codex");
-        Codex codex = new Codex(new Codex.Storage() {
-            @Override
-            public boolean contains(String id) {
-                return discoveries.getBoolean(id, false);
-            }
-
-            @Override
-            public void save(String id) {
-                discoveries.putBoolean(id, true).flush();
-            }
-        });
         Preferences colors = Gdx.app.getPreferences("ancient-war-profile");
         HueProfile profile = new HueProfile(new HueProfile.Storage() {
             @Override
@@ -39,7 +27,7 @@ public class AncientPlaceGame extends Game {
             @Override
             public void saveHue(int hue) { colors.putInteger("hue", hue).flush(); }
         });
-        setScreen(new BattleScreen(audio, codex, profile));
+        setScreen(new BattleScreen(audio, profile));
     }
 
     @Override

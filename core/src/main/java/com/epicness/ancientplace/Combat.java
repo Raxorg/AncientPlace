@@ -116,7 +116,6 @@ class Combat {
                 if (f.home.get(i).hp <= 0) removeFootprint(f.home.remove(i));
             }
             if (f.opponent != null) f.opponent.clearCasualties();
-            if (f.alive()) f.mine.step(spacing);
         }
         for (int i = marching.size() - 1; i >= 0; i--) {
             Creature unit = marching.get(i);

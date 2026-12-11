@@ -15,7 +15,6 @@ final class Milestone12Checks {
         deadTarget();
         defenses();
         meleeAndFacing();
-        discoveryPausesWorld();
         campPlacementAndHealing();
         campPassage();
         handAndButtons();
@@ -175,7 +174,7 @@ final class Milestone12Checks {
         match.step();
         check(target.hp == STICKMAN.health && swordsman.cooldown == STICKMAN.interval, "melee cooldown starts with windup");
         tick(match, LUNGE_WINDUP);
-        check(target.hp == STICKMAN.health - STICKMAN.damage, "melee hits at the peak");
+        check(target.hp == STICKMAN.health - STICKMAN.damage - STICKMAN_SWORD_DAMAGE, "melee hits at the peak with the Sword bonus");
         check(swordsman.drawY() > savedY && swordsman.x == savedX && swordsman.y == savedY
             && swordsman.distance == progress, "equipped attacker lunges only in presentation");
         tick(match, LUNGE_TICKS);
@@ -240,36 +239,6 @@ final class Milestone12Checks {
         check(ally.hp == ally.type.health && enemy.hp == wounded, "healing caps at maximum HP");
         tick(match, CAMP_DURATION - 3 * HZ);
         check(match.combat.campfires.isEmpty() && player.waitingRecruits() == 0, "both fires expire at twelve seconds");
-    }
-
-    private static void discoveryPausesWorld() {
-        Match match = new Match(new Random(12) {
-            @Override public int nextInt(int bound) { return bound == 100 ? 0 : super.nextInt(bound); }
-        }, false);
-        match.started = true;
-        Creature miner = match.combat.spawn(match.player, DRAGON, SOUTH.x, SOUTH.y);
-        miner.equipment = PICKAXE;
-        match.combat.enter(miner, null);
-        check(lift(match.player, CAMP) && match.player.place(250, 110), "place fire before a discovery");
-        Campfire fire = match.combat.campfires.get(0);
-        Road road = Road.between(SOUTH, NORTH), reverse = Road.between(NORTH, SOUTH);
-        march(match, SOUTH, CANNON, road, road.length / 2 - 45);
-        Creature target = march(match, NORTH, STICKMAN, reverse, reverse.length / 2 - 45);
-        match.ticks = CYCLE - 2;
-        tick(match, 2);
-        check(match.discovery() != null && match.combat.projectiles.size() == 1 && miner.removed
-            && match.combat.deaths.isEmpty(), "the reveal queues at tick end with the shot and its own effect separate");
-        Projectile shot = match.combat.projectiles.get(0);
-        float x = shot.x, y = shot.y;
-        int remaining = fire.remaining;
-        float ring = match.matchFraction();
-        tick(match, HZ);
-        check(match.ticks == CYCLE && shot.x == x && shot.y == y && target.hp == STICKMAN.health
-            && fire.remaining == remaining && match.matchFraction() == ring, "a queued reveal freezes flight, fire and the timer ring");
-        match.dismissDiscovery();
-        tick(match, 12);
-        check(target.hp == STICKMAN.health - CANNON.damage && fire.remaining == remaining - 12,
-            "flight and Camp resume on match ticks");
     }
 
     private static void campPassage() {

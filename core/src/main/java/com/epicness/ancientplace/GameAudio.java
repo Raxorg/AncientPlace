@@ -33,13 +33,11 @@ final class GameAudio implements Match.Events, Disposable {
         CONFIRM("confirm", .82f, .90f), PLACE("place", .27f, .85f), EQUIP("equip", .70f, .9f),
         ROAD("road", .28f, .77f), HOLD("hold", .31f, .82f), NO_GOLD("gold", .35f, .82f), SLOT_FULL("full", .29f, .82f),
         PURCHASE("purchase", .49f, .94f), SLOT("slot", .43f, .9f), RESET("reset", .64f, .95f),
-        WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f), DISCOVERY("discovery", 1.21f, 1),
+        WAVE("wave", 1.36f, .95f), CAPTURE("capture", 1.14f, .89f),
         BIRD("bird", .36f, .22f, 93), FROG("frog", .48f, .24f, 57), FISH("fish", .44f, .24f, 66),
         GOLEM("golem", .68f, .28f, 51), CANNON("cannon", 1.20f, .40f, 0),
         IMPACT("impact", .14f, .18f, 1, 0, Priority.DETAIL),
         DEATH("combat-death", .28f, .22f, 1, 0, Priority.DETAIL),
-        PICKAXE("pickaxe", 0.41f, 0.78f, 1, 0, Priority.LOCAL),
-        MINE("mine", 0.52f, 0.2f, 3, 0, Priority.BACKGROUND),
         BUILD("build", 0.51f, 0.74f, 2, 0, Priority.LOCAL),
         DEMOLISH("demolish", 0.87f, 0.76f, 1, 0, Priority.LOCAL),
         HORSE("horse", 0.48f, 0.23f, 3, 33, Priority.BACKGROUND),
@@ -47,10 +45,6 @@ final class GameAudio implements Match.Events, Disposable {
         SPIDER("spider", 0.39f, 0.15f, 3, 60, Priority.BACKGROUND),
         DRAGON_WING("dragon-wing", 0.85f, 0.24f, 2, 72, Priority.BACKGROUND),
         AIRSHIP("airship", 1.04f, 0.19f, 2, 90, Priority.BACKGROUND),
-        GRUMBLE("grumble", 0.67f, 0.36f, 1, 0, Priority.FEATURE),
-        PROTEST("protest", 0.95f, 0.4f, 1, 0, Priority.FEATURE),
-        TANTRUM("tantrum", 1.33f, 0.43f, 1, 0, Priority.FEATURE),
-        INCIDENT("incident", 1.16f, 0.51f, 1, 0, Priority.FEATURE),
         MELEE("melee", 0.184f, 0.18f, 3, 0, Priority.DETAIL),
         HEAVY("heavy", 0.324f, 0.25f, 3, 0, Priority.DETAIL),
         VANISH("vanish", 0.426f, 0.235f, 3, 0, Priority.DETAIL),
@@ -110,12 +104,9 @@ final class GameAudio implements Match.Events, Disposable {
     private final boolean[] mute = new boolean[Channel.values().length];
     final Soundtrack score = new Soundtrack(GameAudio::openMusic, !browser, Gdx.app.getType() == ApplicationType.Desktop);
     private float listenerX, listenerY, hearingRange = 650;
-    private boolean unlocked = !browser, paused, interlude;
+    private boolean unlocked = !browser, paused;
     private final int[] nextWall = new int[Side.ALL.length];
-    private int nextLaunch, nextMine;
-    private boolean chestWave;
-    private Creature complaint, incident;
-    private boolean localComplaint, localIncident;
+    private int nextLaunch;
 
     private static Music openMusic(Soundtrack.Track track) {
         try {
@@ -171,7 +162,7 @@ final class GameAudio implements Match.Events, Disposable {
 
     private void applyLevels() {
         score.volume(gain(Channel.MUSIC));
-        for (Voice voice : voices) voice.sound.setVolume(voice.id, cueGain(voice.cue) * voice.gain);
+        for (Voice voice : voices) voice.sound.setVolume(voice.id, gain(Channel.EFFECTS) * voice.gain);
     }
 
     boolean needsGesture() {
@@ -183,17 +174,6 @@ final class GameAudio implements Match.Events, Disposable {
         if (!browser || paused) return;
         unlocked = true;
         score.gesture();
-    }
-
-    void beginInterlude(boolean browse) {
-        interlude = true;
-        score.interlude(browse);
-        for (int i = voices.size() - 1; i >= 0; i--) stopVoice(i);
-    }
-
-    void endInterlude() {
-        interlude = false;
-        score.endInterlude();
     }
 
     void update(float delta) {
@@ -222,7 +202,6 @@ final class GameAudio implements Match.Events, Disposable {
 
     @Override
     public void marketReset(boolean newChests) {
-        chestWave = newChests;
         play(newChests ? Cue.WAVE : Cue.RESET);
     }
 
@@ -315,69 +294,9 @@ final class GameAudio implements Match.Events, Disposable {
     }
 
     void newMatch() {
-        nextLaunch = nextMine = 0;
+        nextLaunch = 0;
         for (int i = 0; i < nextWall.length; i++) {
             nextWall[i] = 0;
-        }
-        complaint = incident = null;
-    }
-
-    @Override
-    public void frustration(Creature unit, boolean popped, boolean player) {
-        if (popped) {
-            complaint = null;
-            if (prefer(unit, player, incident, localIncident)) {
-                incident = unit;
-                localIncident = player;
-            }
-        } else if (unit.type == Card.DRAGON && incident == null && prefer(unit, player, complaint, localComplaint)) {
-            complaint = unit;
-            localComplaint = player;
-        }
-    }
-
-    private boolean prefer(Creature candidate, boolean local, Creature previous, boolean previousLocal) {
-        float near = proximity(candidate.x, candidate.y);
-        if (near < .13f) return false;
-        if (previous == null || local != previousLocal) return previous == null || local;
-        return near > proximity(previous.x, previous.y);
-    }
-
-    // Use simulation ticks so pauses cannot advance a delayed complaint. The entire
-    // tick must resolve before we know whether another pairing opened a discovery.
-    void afterTick(Match match) {
-        if (match.finished || match.discovery() != null) {
-            complaint = incident = null;
-            return;
-        }
-        int tick = match.ticks;
-        if (incident != null) {
-            positional(Cue.INCIDENT, incident.x, incident.y, Cue.INCIDENT.gain);
-            incident = null;
-        }
-        if (complaint != null && (complaint.removed || complaint.hp <= 0 || !complaint.owner.alive())) complaint = null;
-        if (complaint != null && tick % Rules.CYCLE >= (chestWave ? 45 : 30)) {
-            Creature dragon = complaint;
-            complaint = null;
-            Cue cue = dragon.frustration == 1 ? Cue.GRUMBLE : dragon.frustration == 2 ? Cue.PROTEST : Cue.TANTRUM;
-            if (cue != Cue.TANTRUM || variations.nextBoolean()) positional(cue, dragon.x, dragon.y, cue.gain);
-        }
-        // Sample a downstroke of the same sine used by Battlefield, away from the deal.
-        if (tick < nextMine || tick % Rules.CYCLE < 45 || Math.sin(tick * .23f) > -.99) return;
-        Mine nearest = null;
-        float best = .16f;
-        for (Faction faction : match.factions) {
-            Mine mine = faction.mine;
-            if (!mine.active()) continue;
-            float near = proximity(mine.x, mine.y);
-            if (near > best) {
-                best = near;
-                nearest = mine;
-            }
-        }
-        if (nearest != null) {
-            positional(Cue.MINE, nearest.x, nearest.y, Cue.MINE.gain);
-            nextMine = tick + 2 * Rules.HZ;
         }
     }
 
@@ -392,8 +311,8 @@ final class GameAudio implements Match.Events, Disposable {
     }
 
     private void play(Cue cue, float level, float pan, boolean positional) {
-        float mixed = cueGain(cue) * level;
-        if (paused || !unlocked || mixed < .005f || interlude && cue != Cue.DISCOVERY) return;
+        float mixed = gain(Channel.EFFECTS) * level;
+        if (paused || !unlocked || mixed < .005f) return;
         int field = 0, quietest = -1;
         float quietestLevel = Float.MAX_VALUE;
         for (int i = voices.size() - 1; i >= 0; i--) {
@@ -439,10 +358,6 @@ final class GameAudio implements Match.Events, Disposable {
         if (previous < 0) return random.nextInt(count);
         int next = random.nextInt(count - 1);
         return next >= previous ? next + 1 : next;
-    }
-
-    private float cueGain(Cue cue) {
-        return gain(cue == Cue.DISCOVERY ? Channel.MUSIC : Channel.EFFECTS);
     }
 
     void quietField() {

@@ -29,13 +29,10 @@ class BattleScreen extends ScreenAdapter {
     private static final float CAMERA_MOVE = 1.25f, HUD_FADE = .42f, DELIVERY = .48f;
     private static final Color WELCOME_SHADE = new Color(0, 0, 0, .42f);
     private static final Button ENABLE_AUDIO = new Button(640, 246, 180, 40);
-    private static final Button DISMISS_DISCOVERY = new Button(640, 360, 1280, 720);
     private final Art art = new Art();
     private final Buttons buttons = new Buttons();
     private final GameAudio audio;
     private final Controls controls;
-    private final Codex codex;
-    private final CodexView codexView = new CodexView(art);
     private final Battlefield field = new Battlefield(art);
     private final Hud overlay = new Hud(art, buttons);
     private final Setup setup;
@@ -52,16 +49,12 @@ class BattleScreen extends ScreenAdapter {
     private final Vector2 mouse = new Vector2();
     private final Vector2 deliveryOrigin = new Vector2();
     private final Vector2 deliveryPosition = new Vector2();
-    private final Vector2 returnCamera = new Vector2();
-    private float returnZoom;
-    private DiscoveryScene discovery;
     private boolean panning, welcome = true;
-    private boolean controlsOpen, codexOpen, appPaused, skipDelta;
+    private boolean controlsOpen, appPaused, skipDelta;
     private final IntSet consumedKeys = new IntSet();
 
-    BattleScreen(GameAudio audio, Codex codex, HueProfile profile) {
+    BattleScreen(GameAudio audio, HueProfile profile) {
         this.audio = audio;
-        this.codex = codex;
         this.profile = profile;
         setup = new Setup(art, profile);
         controls = new Controls(art, audio);
@@ -79,20 +72,6 @@ class BattleScreen extends ScreenAdapter {
                 return true;
             }
             audio.gesture();
-            if (discovery != null) {
-                if ((confirm || keycode == SPACE || keycode == ESCAPE) && discovery.ready()) {
-                    consumedKeys.add(keycode);
-                    dismissDiscovery();
-                }
-                return true;
-            }
-            if (codexOpen) {
-                if (keycode == ESCAPE) {
-                    consumedKeys.add(keycode);
-                    closeCodex();
-                }
-                return true;
-            }
             if (controlsOpen) {
                 if (keycode == ESCAPE || confirm) {
                     consumedKeys.add(keycode);
@@ -121,7 +100,7 @@ class BattleScreen extends ScreenAdapter {
 
         @Override
         public boolean scrolled(float amountX, float amountY) {
-            if (controlsOpen || codexOpen || discovery != null || appPaused) return true;
+            if (controlsOpen || appPaused) return true;
             if (match == null || opening()) return false;
             world.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
             float old = camera.zoom;
@@ -150,7 +129,6 @@ class BattleScreen extends ScreenAdapter {
                 return true;
             }
             audio.gesture();
-            if (discovery != null || codexOpen) return true;
             if (controlsOpen) {
                 if (left) controls.beginSlider(mouse.x, mouse.y);
                 return true;
@@ -207,8 +185,10 @@ class BattleScreen extends ScreenAdapter {
             if (pointer != 0 || appPaused) return true;
             hud.unproject(mouse.set(x, y));
             buttons.move(mouse.x, mouse.y);
-            if (controlsOpen && !codexOpen) controls.dragSlider(mouse.x);
-            if (controlsOpen || codexOpen || discovery != null) return true;
+            if (controlsOpen) {
+                controls.dragSlider(mouse.x);
+                return true;
+            }
             if (setup.hue.active()) {
                 setup.hue.drag(Setup.hueFraction(mouse.x));
                 return true;
@@ -239,7 +219,7 @@ class BattleScreen extends ScreenAdapter {
                 layoutButtons();
                 if (buttons.release(mouse.x, mouse.y)) return true;
             }
-            if (controlsOpen || codexOpen || discovery != null) {
+            if (controlsOpen) {
                 if (match != null && button == Input.Buttons.LEFT) match.player.cancelPlacement();
                 return true;
             }
@@ -286,7 +266,6 @@ class BattleScreen extends ScreenAdapter {
         if (status == Placement.Status.GOLD) return NO_GOLD;
         if (status == Placement.Status.OUTSIDE) return returns ? RETURN : null;
         if (status != Placement.Status.VALID) return BLOCKED;
-        if (card == Card.PICKAXE) return PICKAXE;
         if (card == Card.CAMP) return IGNITE;
         if (card.building()) return BUILD;
         return card.targeted() ? EQUIP : PLACE;
@@ -297,18 +276,13 @@ class BattleScreen extends ScreenAdapter {
         if (appPaused) return;
         if (welcome) {
             if (audio.needsGesture()) buttons.add(ENABLE_AUDIO, audio::gesture);
-        } else if (discovery != null) {
-            if (discovery.ready()) buttons.add(DISMISS_DISCOVERY, this::dismissDiscovery);
-        } else if (codexOpen) {
-            buttons.add(CodexView.BACK, this::closeCodex);
         } else if (controlsOpen) {
-            controls.layoutButtons(buttons, this::openCodex, () -> setControls(false));
+            controls.layoutButtons(buttons, () -> setControls(false));
         } else if (match == null || !opening()) {
             if (setup.hue.active()) return;
             buttons.add(Controls.GEAR, () -> openControls(Controls.Panel.SETTINGS));
             buttons.add(Controls.HELP, () -> openControls(Controls.Panel.CONTROLS));
             if (match == null) {
-                buttons.add(CodexView.SETUP, this::openCodex);
                 setup.layoutButtons(buttons, this::startMatch);
             } else if (match.finished) {
                 if (showResults()) buttons.add(Hud.PLAY_AGAIN, this::showSetup);
@@ -344,7 +318,7 @@ class BattleScreen extends ScreenAdapter {
     private void startMatch() {
         List<Card> bag = setup.startingCards();
         if (bag == null) return;
-        match = new Match(random, setup.side(), bag, codex);
+        match = new Match(random, setup.side(), bag);
         selectedBuilding = null;
         audio.newMatch();
         match.events = audio;
@@ -392,43 +366,6 @@ class BattleScreen extends ScreenAdapter {
     private void openControls(Controls.Panel panel) {
         controls.open(panel);
         setControls(true);
-    }
-
-    private void openCodex() {
-        buttons.cancel();
-        codexOpen = true;
-        audio.beginInterlude(true);
-    }
-
-    private void closeCodex() {
-        buttons.cancel();
-        codexOpen = false;
-        audio.endInterlude();
-    }
-
-    private void beginDiscovery() {
-        buttons.cancel();
-        overlay.hand.clear();
-        returnCamera.set(camera.position.x, camera.position.y);
-        returnZoom = camera.zoom;
-        panning = false;
-        pending = 0;
-        audio.beginInterlude(false);
-        discovery = new DiscoveryScene(match.discovery(), camera);
-    }
-
-    private void dismissDiscovery() {
-        match.dismissDiscovery();
-        if (match.discovery() != null) {
-            discovery = new DiscoveryScene(match.discovery(), camera);
-            return;
-        }
-        discovery = null;
-        camera.position.set(returnCamera.x, returnCamera.y, 0);
-        camera.zoom = returnZoom;
-        camera.update();
-        skipDelta = true;
-        audio.endInterlude();
     }
 
     private void confirmOpening() {
@@ -523,38 +460,21 @@ class BattleScreen extends ScreenAdapter {
             updateButtonHover();
             setup.draw(mouse.x, mouse.y, buttons);
             controls.drawButtons(buttons);
-            codexView.drawButton(CodexView.SETUP, buttons);
             drawModal();
             art.batch.end();
             return;
         }
 
-        boolean advancing = !controlsOpen && !codexOpen && discovery == null && !appPaused;
+        boolean advancing = !controlsOpen && !appPaused;
         if (advancing) {
             updateMatch(skipDelta ? 0 : delta);
             if (match.finished) {
                 audio.score.finish();
-                if (discovery == null && showResults()) audio.score.results(match.winner, match.player);
+                if (showResults()) audio.score.results(match.winner, match.player);
             } else if (match.started) {
                 audio.score.battle(match.ticks);
             }
             skipDelta = false;
-        }
-        if (discovery != null) {
-            if (!appPaused) {
-                discovery.advance(skipDelta ? 0 : delta, camera, audio);
-                skipDelta = false;
-            }
-            beginWorld();
-            field.draw(match, null, camera.zoom, null, 0, match.ticks);
-            discovery.drawWorld(art, camera);
-            art.batch.end();
-            beginHud();
-            hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
-            updateButtonHover();
-            discovery.drawEntry(art, buttons.highlight(DISMISS_DISCOVERY));
-            art.batch.end();
-            return;
         }
         float uiOpacity = MathUtils.clamp((introTime - CAMERA_MOVE) / HUD_FADE, 0, 1);
         beginWorld();
@@ -598,8 +518,7 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void drawModal() {
-        if (codexOpen) codexView.draw(codex, buttons);
-        else if (controlsOpen) controls.draw(codexView, buttons);
+        if (controlsOpen) controls.draw(buttons);
     }
 
     private void updateMatch(float delta) {
@@ -613,14 +532,9 @@ class BattleScreen extends ScreenAdapter {
         }
         if (!match.started) return;
         pending += delta * Rules.HZ;
-        while (pending >= 1 && !match.finished && match.discovery() == null) {
+        while (pending >= 1 && !match.finished) {
             match.step();
-            audio.afterTick(match);
             pending--;
-        }
-        if (match.discovery() != null) {
-            beginDiscovery();
-            return;
         }
         if (deliveryTime < DELIVERY && !match.finished && match.player.alive()) {
             deliveryTime = Math.min(DELIVERY, deliveryTime + delta);

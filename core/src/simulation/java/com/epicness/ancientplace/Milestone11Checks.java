@@ -75,11 +75,11 @@ final class Milestone11Checks {
         Creature stickman = player.home.stream().filter(unit -> unit.type == STICKMAN).findFirst().orElseThrow();
         check(lift(player, SWORD) && player.resolve(stickman.x, stickman.y, true).target == stickman, "live tool preview");
         float oldX = stickman.x, oldY = stickman.y;
-        for (Creature unit : player.home) if (unit != stickman) unit.equipment = PICKAXE;
+        for (Creature unit : player.home) if (unit != stickman) unit.equipment = SWORD;
         stickman.x += 2 * EQUIP_REACH;
         check(!player.place(oldX, oldY) && player.hand[0] == SWORD && player.gold == gold, "moved target rejects stale highlight");
         check(player.take(0) && player.resolve(stickman.x, stickman.y, true).target == stickman, "preview finds new position");
-        stickman.equipment = PICKAXE;
+        stickman.equipment = SWORD;
         check(!player.place(stickman.x, stickman.y) && player.hand[0] == SWORD && player.gold == gold,
             "equipped target rejects release");
     }

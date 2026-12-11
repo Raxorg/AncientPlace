@@ -32,7 +32,6 @@ class Creature {
     Card equipment;
     final boolean goofy;
     boolean engaged, facingLeft;
-    int frustration;
 
     boolean canFight() {
         return type != Card.STICKMAN || equipment == Card.SWORD;
@@ -42,6 +41,7 @@ class Creature {
 
     int attackDamage(Creature enemy) {
         int base = enemy == null ? type.damage + type.wallBonus : type.beats(enemy.type) ? COUNTER_DAMAGE : type.damage;
+        if (equipment == Card.SWORD) base += type == Card.STICKMAN ? STICKMAN_SWORD_DAMAGE : SWORD_DAMAGE;
         return base * (mushroom ? 2 : 1);
     }
 
