@@ -283,6 +283,12 @@ final class Milestone8Checks {
     private static void pursuit() {
         Match fight = match(SOUTH, false);
         Road prior = Road.between(SOUTH, NORTH), crossing = Road.between(WEST, EAST);
+        Match early = match(SOUTH, false);
+        Creature scout = march(early, SOUTH, Card.BIRD, prior, prior.length / 2);
+        Creature incoming = march(early, WEST, Card.FISH, crossing, crossing.length / 2 + 160);
+        early.combat.step(early);
+        check(scout.target == incoming && scout.x > 0 && incoming.hp == Card.FISH.health,
+            "a marcher starts pursuing at 160 units, ahead of the old detection limit");
         Creature bird = march(fight, SOUTH, Card.BIRD, prior, prior.length / 2 - 65);
         Creature fish = march(fight, WEST, Card.FISH, crossing, crossing.length / 2 + 70);
         int hp = fish.hp;
@@ -394,7 +400,8 @@ final class Milestone8Checks {
                         check(layout.distanceSquaredTo(road.x(d), road.y(d)) > ROAD_HALF * ROAD_HALF, "market clears every road and gate");
                     }
                     if (side.destination(1) == road.to) check(road.distanceSquaredTo(0, 0) < .01f, "both middles cross at open center");
-                    for (Road other : match.player.lanes) check(Math.abs(road.length - other.length) <= .5f, "equal travel after removing bypasses");
+                    check(Math.abs(road.length - Math.hypot(road.endX - road.startX, road.endY - road.startY)) < .01f,
+                        "each road takes the direct line between gates");
                 }
                 for (Site site : match.at(side).sites) check(layout.distanceSquaredTo(site.x, site.y) > 39 * 39, "market clears plots");
             }

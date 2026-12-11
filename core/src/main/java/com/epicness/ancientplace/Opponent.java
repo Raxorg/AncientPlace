@@ -8,14 +8,9 @@ import static com.epicness.ancientplace.Rules.*;
 
 /** Direct orders and purchases use the same preferences as plays from the hand. */
 final class Opponent {
+    private static final int GATE_THREAT_RADIUS = 112;
     enum Style {
-        RAIDER("Raider"), BUILDER("Builder"), OPPORTUNIST("Opportunist");
-
-        final String label;
-
-        Style(String label) {
-            this.label = label;
-        }
+        RAIDER, BUILDER, OPPORTUNIST
     }
 
     private enum Goal { PRESSURE, EXPOSED, CHEST }
@@ -285,7 +280,8 @@ final class Opponent {
         if (local) {
             float gateX = rival.side.gateX(faction.side), gateY = rival.side.gateY(faction.side);
             for (Creature unit : match.combat.marching) {
-                if (unit.owner == rival && unit.hp > 0 && unit.distanceSquared(gateX, gateY) <= DETECTION * DETECTION) count++;
+                if (unit.owner == rival && unit.hp > 0
+                    && unit.distanceSquared(gateX, gateY) <= GATE_THREAT_RADIUS * GATE_THREAT_RADIUS) count++;
             }
         }
         return count;

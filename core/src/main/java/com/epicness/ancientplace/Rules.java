@@ -22,7 +22,7 @@ final class Rules {
     static final int CHEST_CYCLES = 3;
     static final int RADIUS = 92, CAPTURE = 12 * HZ, DECAY = 1, PAYOUT = 2;
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
-    static final int DISPATCH = 12, DETECTION = 112, REACH = 32;
+    static final int DISPATCH = 12, DETECTION = 224, REACH = 32;
     static final int FOOTPRINT = 13, CREATURE_SIZE = 26, GRID_CELL = 64;
     static final int HOP_TICKS = 14, HOP_CYCLE = 24, RECOIL_TICKS = 5;
     static final int TONGUE_TICKS = 6, TONGUE_EXTEND = 2;

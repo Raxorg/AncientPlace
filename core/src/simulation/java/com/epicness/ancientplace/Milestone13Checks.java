@@ -191,15 +191,11 @@ final class Milestone13Checks {
         for (Side side : Side.ALL) {
             Road road = Road.between(side, side.destination(1));
             Road reverse = Road.between(road.to, road.from);
-            check(road.distanceSquaredTo(0, 0) < .001f && Math.abs(road.length - Road.between(side, side.destination(0)).length) <= .5f,
-                "middle curves share the center and stay within the equal-length tolerance");
-            for (int i = 1; i + 1 < road.xs.length; i++) {
-                float a = road.distances[i], b = reverse.length - a;
+            check(road.distanceSquaredTo(0, 0) < .001f, "straight middle roads share the center");
+            for (int i = 1; i < 4; i++) {
+                float a = road.length * i / 4, b = reverse.length - a;
                 check(Math.hypot(road.x(a) - reverse.x(b), road.y(a) - reverse.y(b)) < .01,
                     "the reversed approach traces the same road");
-                float ax = road.xs[i] - road.xs[i - 1], ay = road.ys[i] - road.ys[i - 1];
-                float bx = road.xs[i + 1] - road.xs[i], by = road.ys[i + 1] - road.ys[i];
-                check(Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) < .16, "middle route tangent changes gradually");
             }
             MarketLayout layout = new MarketLayout(side);
             for (int slot = 0; slot < OFFERS; slot++) {

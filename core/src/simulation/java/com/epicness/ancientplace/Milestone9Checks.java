@@ -113,6 +113,24 @@ final class Milestone9Checks {
             check(rider.onRoad(), "an ally passing within lane width remains on its road");
         }
         check(rider.distance > golem.distance + FOOTPRINT, "fast rider passes a slower ally where the road is wide");
+
+        Match merge = fixture();
+        Road northbound = Road.between(SOUTH, NORTH);
+        Road southbound = Road.between(NORTH, SOUTH);
+        for (int i = 0; i < 4; i++) {
+            marcher(merge, WEST, northbound, Card.BIRD, northbound.length / 2 - i * 28, 0);
+        }
+        Creature returning = marcher(merge, WEST, southbound, Card.BIRD, southbound.length / 2 - 48, 75);
+        returning.offRoad = true;
+        returning.rejoinRoad = southbound;
+        returning.rejoinDistance = returning.distance;
+        for (int i = 0; i < 180; i++) {
+            merge.step();
+            separated(merge);
+        }
+        check(returning.onRoad() && returning.y < -140
+                && merge.combat.marching.stream().filter(unit -> unit != returning).allMatch(unit -> unit.y > 140),
+            "a returning ally merges and clears a column marching the opposite way");
     }
 
     private static void siegeQueue() {

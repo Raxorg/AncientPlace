@@ -97,20 +97,19 @@ public final class Milestone7Checks {
                 max = Math.max(max, road.length);
                 check(Math.abs(road.x(0) - from.gateX(to)) < .01f && Math.abs(road.y(0) - from.gateY(to)) < .01f,
                     "road starts at its marked gate");
-                for (int i = 0; i < road.xs.length; i++) {
-                    int j = road.xs.length - i - 1;
-                    check(road.xs[i] == reverse.xs[j] && road.ys[i] == reverse.ys[j], "vertices reverse exactly");
-                }
+                check(road.startX == reverse.endX && road.startY == reverse.endY, "gates reverse exactly");
                 for (Road site : Chest.SITES) {
                     Chest chest = new Chest(site);
                     boolean same = chest.onRoad(from, to);
-                    check(Math.abs(chest.x) == BASE_DISTANCE && Math.abs(chest.y) == BASE_DISTANCE, "outer grid corner");
+                    check(Math.abs(Math.abs(chest.x) - BASE_DISTANCE / 2f) < .01f
+                        && Math.abs(Math.abs(chest.y) - BASE_DISTANCE / 2f) < .01f, "perimeter midpoint");
                     check(same || road.distanceSquaredTo(chest.x, chest.y) > (RADIUS + ROAD_HALF) * (RADIUS + ROAD_HALF),
                         "unrelated roads clear even the edge of the contest circle");
                 }
             }
         }
-        check(max - min <= .5f, "all lane lengths match");
+        check(Math.abs(max - 2 * (BASE_DISTANCE - BASE_RADIUS)) <= .01f
+            && Math.abs(min - (Math.sqrt(2) * BASE_DISTANCE - 2 * BASE_RADIUS)) <= .01f, "direct gate-to-gate distances");
 
         Match waves = match();
         waves.ticks = 3 * CYCLE - 2;

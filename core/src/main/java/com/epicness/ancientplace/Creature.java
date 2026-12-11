@@ -121,11 +121,10 @@ class Creature {
     }
 
     void rejoin(Spacing spacing) {
-        float joinX = rejoinRoad.x(rejoinDistance), joinY = rejoinRoad.y(rejoinDistance);
-        boolean arrived = walkTo(joinX, joinY, spacing, null);
+        walkTo(rejoinRoad.x(rejoinDistance), rejoinRoad.y(rejoinDistance), spacing, null);
         float along = rejoinRoad.project(x, y);
-        if (!arrived && (spacing.free(this, joinX, joinY) || Math.abs(along - rejoinDistance) > 2 * FOOTPRINT
-            || rejoinRoad.distanceSquaredTo(x, y) > (LANE_WIDTH - FOOTPRINT) * (LANE_WIDTH - FOOTPRINT))) return;
+        int innerLane = LANE_WIDTH - FOOTPRINT;
+        if (distanceSquared(rejoinRoad.x(along), rejoinRoad.y(along)) > innerLane * innerLane) return;
         road = rejoinRoad;
         distance = along;
         rejoinRoad = null;
@@ -260,32 +259,26 @@ class Creature {
             }
             if (distance < 0) return;
         }
-        float aim = road.steeringDistance(distance);
+        float aim = Math.min(road.length, distance + LANE_WIDTH);
         if (passing != null && (passing.hp <= 0 || distance > road.project(passing.x, passing.y) + FOOTPRINT
             || distanceSquared(passing.x, passing.y) > 3 * LANE_WIDTH * LANE_WIDTH || road.length - distance < 2 * LANE_WIDTH)) {
             passing = null;
         }
         int slot = aim == road.length ? spacing.gateSlot(this, road, true) : 0;
         if (passing != null) {
-            float next = Math.min(road.length, aim + 1);
-            float dx = road.x(next) - road.x(aim), dy = road.y(next) - road.y(aim);
-            walkTo(road.x(aim) + passOffset * dy, road.y(aim) - passOffset * dx, spacing, road);
+            walkTo(road.x(aim) + passOffset * road.forwardY, road.y(aim) - passOffset * road.forwardX, spacing, road);
         } else if (slot != 0 && slot != Integer.MIN_VALUE) {
             walkTo(road.gateX(true, slot), road.gateY(true, slot), spacing, road);
-        } else if (walkTo(road.x(aim), road.y(aim), spacing, road) && aim < road.length && budget > 0) {
-            // Spend the remainder on the far side of a vertex.
-            float next = road.steeringDistance(aim);
-            walkTo(road.x(next), road.y(next), spacing, road);
-        }
+        } else walkTo(road.x(aim), road.y(aim), spacing, road);
         distance = road.project(x, y);
     }
 
-    void yieldTo(Creature blocker, float dx, float dy) {
+    void yieldTo(Creature blocker) {
         if (passing != null || road.length - distance < 2 * LANE_WIDTH) return;
         passing = blocker;
         // Keep the chosen passing side until clear, so steering back to the center cannot pin a faster follower.
         int clearance = LANE_WIDTH - 6;
-        passOffset = (blocker.x - x) * dy - (blocker.y - y) * dx > 0 ? -clearance : clearance;
+        passOffset = (blocker.x - x) * road.forwardY - (blocker.y - y) * road.forwardX > 0 ? -clearance : clearance;
     }
 
     void setSpawn(float px, float py) {

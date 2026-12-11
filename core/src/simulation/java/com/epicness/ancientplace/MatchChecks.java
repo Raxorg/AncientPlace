@@ -82,7 +82,10 @@ public class MatchChecks {
         Creature behind = new Creature(f, Card.FISH, 40, SOUTH.y - 100);
         check(behind.x == 40 && behind.y == SOUTH.y - 100 && SOUTH.creaturePlacementArea(behind.x, behind.y),
             "backyard spawn keeps the accepted coordinates");
-        check(!f.canTake(Card.FISH) && f.bag.size() == BAG_SIZE, "overflow blocks future hand plays");
+        while (f.population() < f.capacity()) {
+            m.combat.enter(m.combat.spawn(f, Card.STICKMAN, SOUTH.x, SOUTH.y), null);
+        }
+        check(!f.canTake(Card.FISH) && f.bag.size() == BAG_SIZE, "full housing blocks future hand plays");
     }
 
     private static void economy() {

@@ -506,7 +506,8 @@ class BattleScreen extends ScreenAdapter {
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
         Road hover = canOrder && onBattlefield && player.held == null ? field.pick(player, mouse.x, mouse.y) : null;
         boolean equipping = canOrder && player.held != null && player.held.targeted();
-        field.draw(match, hover, camera.zoom, preview, uiOpacity, visualTick());
+        boolean placementArea = placement != null && player.held.creature() && player.resolve(player.side.x, player.side.y, true).legal();
+        field.draw(match, hover, camera.zoom, preview, placementArea, uiOpacity, visualTick());
         if (equipping) field.drawEquipTargets(match, placement.target);
         if (placement != null && player.held == Card.CAMP && onBattlefield) {
             field.drawCampfire(placement.x, placement.y, placement.legal() ? GOLD : Art.color(Side.NORTH), true);
@@ -573,7 +574,7 @@ class BattleScreen extends ScreenAdapter {
             125 * MathUtils.sin(welcomeTime * .14f), 0);
         camera.zoom = OVERVIEW * .88f;
         beginWorld();
-        field.draw(backdrop, null, camera.zoom, null, 0, 0);
+        field.draw(backdrop, null, camera.zoom, null, false, 0, 0);
         art.batch.end();
         beginHud();
         art.shapes.filledRectangle(0, 0, 1280, 720, WELCOME_SHADE);

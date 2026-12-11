@@ -75,7 +75,8 @@ class Hud {
         art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
         art.panel(321, 674, 206, 48, housing);
-        art.label("POPULATION   " + player.population() + " / " + player.capacity(), 321, 674, housing, 1.1f);
+        art.cardIcon(Card.HOUSE, 291, 674, 26, housing);
+        art.label(player.population() + " / " + player.capacity(), 335, 674, housing, 1.1f);
         if (player.alive() && player.waitingRecruits() > 0) {
             art.label("Recruits waiting   " + player.waitingRecruits(), 321, 633, GOLD, 1);
         }
@@ -136,6 +137,7 @@ class Hud {
         if (!placement.legal()) {
             Color invalid = color(Side.NORTH);
             card(player.held, MathUtils.clamp(mouseX, 52, 1228), MathUtils.clamp(mouseY, 61, 659), invalid, player.placingPurchase());
+            if (placement.status == Placement.Status.AREA && player.held.creature()) return;
             String reason;
             switch (placement.status) {
                 case GOLD: reason = "Not enough gold"; break;
@@ -143,8 +145,7 @@ class Hud {
                 case SITE: reason = "No free building site"; break;
                 case TARGET: reason = "No eligible target in range"; break;
                 case AREA:
-                    reason = player.held.creature() ? "Drop in your base or backyard"
-                        : player.held.building() ? "Drop inside your front walls" : "Aim at the battlefield";
+                    reason = player.held.building() ? "Drop inside your front walls" : "Aim at the battlefield";
                     break;
                 default:
                     reason = "Aim at the battlefield";

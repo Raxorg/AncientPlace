@@ -61,10 +61,10 @@ enum Side {
     }
 
     float gateX(Side to) {
-        return x + Rules.BASE_RADIUS * (float)Math.cos(angle(sector(to)));
+        return x + Rules.BASE_RADIUS * (float)Math.cos(Math.atan2(to.y - y, to.x - x));
     }
 
     float gateY(Side to) {
-        return y + Rules.BASE_RADIUS * (float)Math.sin(angle(sector(to)));
+        return y + Rules.BASE_RADIUS * (float)Math.sin(Math.atan2(to.y - y, to.x - x));
     }
 }

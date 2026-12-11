@@ -107,12 +107,19 @@ final class Spacing {
         float length = (float)Math.sqrt(dx * dx + dy * dy);
         if (length == 0) return;
         float fraction = fraction(unit, dx, dy, lane, length);
-        if (lane != null && contact != null) unit.yieldTo(contact, dx, dy);
+        Creature blocker = contact;
+        if (lane != null && blocker != null) unit.yieldTo(blocker);
         relocate(unit, unit.x + dx * fraction, unit.y + dy * fraction);
         float budget = 1 - fraction;
         if (budget <= 0) return;
-        // Try forward-right, then a full right sidestep, then the corresponding left moves.
-        // A fixed drive side keeps opposing traffic from making mirrored avoidance decisions.
+        if (blocker != null) {
+            // Follow the edge of the blocking footprint even on a diagonal approach.
+            float ox = blocker.x - unit.x, oy = blocker.y - unit.y;
+            float tangent = budget * length / Math.max(.01f, (float)Math.sqrt(ox * ox + oy * oy));
+            int side = oy * dx - ox * dy >= 0 ? 1 : -1;
+            if (slide(unit, side * oy * tangent, -side * ox * tangent, lane, length * budget)
+                || slide(unit, -side * oy * tangent, side * ox * tangent, lane, length * budget)) return;
+        }
         for (int side : PASS_SIDES) {
             float rightX = side * dy * budget, rightY = -side * dx * budget;
             if (slide(unit, (dx * budget + rightX) * DIAGONAL, (dy * budget + rightY) * DIAGONAL, lane, length * budget)
@@ -130,10 +137,18 @@ final class Spacing {
     private float fraction(Creature unit, float dx, float dy, Road lane, float length) {
         contact = null;
         float x = unit.x, y = unit.y;
-        if (lane != null && lane.distanceSquaredTo(x + dx, y + dy) > LANE_WIDTH * LANE_WIDTH) return 0;
         int minX = axis(Math.min(x, x + dx) - SEPARATION), maxX = axis(Math.max(x, x + dx) + SEPARATION);
         int minY = axis(Math.min(y, y + dy) - SEPARATION), maxY = axis(Math.max(y, y + dy) + SEPARATION);
         float best = 1, lengthSquared = length * length;
+        if (lane != null && lane.distanceSquaredTo(x + dx, y + dy) > LANE_WIDTH * LANE_WIDTH) {
+            float low = 0, high = 1;
+            for (int i = 0; i < 8; i++) {
+                float mid = (low + high) / 2;
+                if (lane.distanceSquaredTo(x + dx * mid, y + dy * mid) <= LANE_WIDTH * LANE_WIDTH) low = mid;
+                else high = mid;
+            }
+            best = low;
+        }
         for (int row = minY; row <= maxY; row++) {
             for (int col = minX; col <= maxX; col++) {
                 for (Creature other : cells.get(row * GRID_WIDTH + col)) {

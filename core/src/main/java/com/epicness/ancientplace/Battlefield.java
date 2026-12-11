@@ -17,6 +17,7 @@ class Battlefield {
     private static final float AI_DELIVERY = .9f;
     private static final Color TONGUE = Color.valueOf("ff9b9f");
     private static final Color MUSHROOM = Color.valueOf("d798ff");
+    private static final Color DEPLOY_GROUND = Color.valueOf("373220"), DEPLOY_YARD = Color.valueOf("423a25");
     private float scale;
 
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
@@ -93,7 +94,7 @@ class Battlefield {
         }
     }
 
-    void draw(Match match, Road hovered, float zoom, Site preview, float uiOpacity, float visualTick) {
+    void draw(Match match, Road hovered, float zoom, Site preview, boolean placementArea, float uiOpacity, float visualTick) {
         scale = Math.max(1, zoom);
         terrain.setSeed(39);
         for (int i = 0; i < 670; i++) {
@@ -120,11 +121,11 @@ class Battlefield {
             Road lane = player.lanes[preview.sector];
             road(lane, SELECTED, Rules.ROAD_HALF - 3);
             arrows(lane, GOLD);
-        } else if (active != null) arrows(active, art.factionColor(player.side));
+        } else if (active != null && !active.equals(hovered)) arrows(active, art.factionColor(player.side));
         for (Chest chest : match.chests) drawChest(chest);
         drawShop(match, uiOpacity);
         for (Faction faction : match.factions) {
-            base(faction, faction == player ? preview : null, match.ticks);
+            base(faction, faction == player ? preview : null, placementArea && faction == player, match.ticks);
         }
         for (Wheat wheat : match.combat.wheat) {
             art.cardIcon(Card.WHEAT, wheat.x, wheat.y, Wheat.SIZE, art.factionColor(wheat.owner.side));
@@ -250,11 +251,12 @@ class Battlefield {
     }
 
     private void arrows(Road road, Color tint) {
+        Color arrow = transparent.set(tint.r, tint.g, tint.b, tint.a * .5f);
         for (float d = 45; d < road.length; d += 110) {
             float x = road.x(d - 16), y = road.y(d - 16);
             float dx = road.x(d) - x, dy = road.y(d) - y;
-            shapes.line(x + dy, y - dx, road.x(d), road.y(d), tint, 6);
-            shapes.line(x - dy, y + dx, road.x(d), road.y(d), tint, 6);
+            shapes.line(x + dy, y - dx, road.x(d), road.y(d), arrow, 6);
+            shapes.line(x - dy, y + dx, road.x(d), road.y(d), arrow, 6);
         }
     }
 
@@ -311,11 +313,9 @@ class Battlefield {
     }
 
     private void road(Road road, Color tint, float radius) {
-        shapes.filledCircle(road.xs[0], road.ys[0], radius, tint);
-        for (int i = 1; i < road.xs.length; i++) {
-            shapes.line(road.xs[i - 1], road.ys[i - 1], road.xs[i], road.ys[i], tint, radius * 2);
-            shapes.filledCircle(road.xs[i], road.ys[i], radius, tint);
-        }
+        shapes.filledCircle(road.startX, road.startY, radius, tint);
+        shapes.line(road.startX, road.startY, road.endX, road.endY, tint, radius * 2);
+        shapes.filledCircle(road.endX, road.endY, radius, tint);
         if (tint == PATH) {
             for (float d = 0; d < road.length; d += 12) {
                 shapes.filledRectangle(road.x(d) + terrain.nextInt(35) - 18,
@@ -324,7 +324,7 @@ class Battlefield {
         }
     }
 
-    private void base(Faction faction, Site preview, int ticks) {
+    private void base(Faction faction, Site preview, boolean placementArea, int ticks) {
         Side side = faction.side;
         Color tint = faction.alive() ? art.factionColor(side) : STONE;
         float start = (float)side.angle(-.5f), span = MathUtils.PI / 3;
@@ -332,7 +332,8 @@ class Battlefield {
         float dx = BASE_RADIUS * side.forwardY, dy = -BASE_RADIUS * side.forwardX;
         float backX = side.x - side.forwardX * BASE_RADIUS, backY = side.y - side.forwardY * BASE_RADIUS;
         shapes.filledRectangle(Math.min(side.x, backX) - Math.abs(dx), Math.min(side.y, backY) - Math.abs(dy),
-            Math.abs(side.x - backX) + 2 * Math.abs(dx), Math.abs(side.y - backY) + 2 * Math.abs(dy), YARD);
+            Math.abs(side.x - backX) + 2 * Math.abs(dx), Math.abs(side.y - backY) + 2 * Math.abs(dy),
+            placementArea ? DEPLOY_YARD : YARD);
         shapes.line(side.x - dx, side.y - dy, backX - dx, backY - dy, BORDER, stroke);
         shapes.line(backX - dx, backY - dy, backX + dx, backY + dy, BORDER, stroke);
         shapes.line(backX + dx, backY + dy, side.x + dx, side.y + dy, BORDER, stroke);
@@ -340,18 +341,19 @@ class Battlefield {
         for (int i = 0; i < 3; i++) {
             float angle = start + i * span;
             boolean highlight = preview != null && preview.sector == i;
-            shapes.setColor(highlight ? SELECTED : i == 1 ? PATH : INK);
+            shapes.setColor(placementArea ? DEPLOY_GROUND : highlight ? SELECTED : i == 1 ? PATH : INK);
             shapes.sector(side.x, side.y, BASE_RADIUS, angle, span);
             if (i > 0) {
                 shapes.line(side.x, side.y, side.x + BASE_RADIUS * MathUtils.cos(angle),
                     side.y + BASE_RADIUS * MathUtils.sin(angle), tint, scale);
             }
             shapes.setColor(highlight ? GOLD : tint);
-            float gap = Rules.ROAD_HALF / (float)BASE_RADIUS;
-            shapes.arc(side.x, side.y, BASE_RADIUS, angle, span / 2 - gap, stroke);
-            shapes.arc(side.x, side.y, BASE_RADIUS, angle + span / 2 + gap, span / 2 - gap, stroke);
+            float gate = (float)side.angle(1) + (i - 1) * MathUtils.PI / 4;
+            float gap = MathUtils.asin(Rules.ROAD_HALF / (float)BASE_RADIUS);
+            shapes.arc(side.x, side.y, BASE_RADIUS, angle, gate - gap - angle, stroke);
+            shapes.arc(side.x, side.y, BASE_RADIUS, gate + gap, angle + span - gate - gap, stroke);
             for (int sign = -1; sign <= 1; sign += 2) {
-                float post = angle + span / 2 + gap * sign;
+                float post = gate + gap * sign;
                 shapes.filledRectangle(side.x + BASE_RADIUS * MathUtils.cos(post) - 7,
                     side.y + BASE_RADIUS * MathUtils.sin(post) - 7, 14, 14, highlight ? GOLD : tint);
             }
@@ -381,7 +383,6 @@ class Battlefield {
         float y = side.y + (side == Side.SOUTH ? -1 : 1) * (side.y == 0 ? BASE_RADIUS + 14 * scale : 70 * MAP_SCALE + 12 * scale);
         String title = side.name() + "   " + faction.hp + " HP";
         art.label(title, side.x, y, tint, scale);
-        if (faction.opponent != null) art.label(faction.opponent.style.label, side.x, y + (side == Side.SOUTH ? -18 : 18) * scale, tint, .8f * scale);
     }
 
     private void productionBar(float x, float y, float width, float fraction, Color tint) {
