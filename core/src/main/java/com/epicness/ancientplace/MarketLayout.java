@@ -2,8 +2,8 @@ package com.epicness.ancientplace;
 
 /** World coordinates of the shared market, anchored behind the human's castle. */
 final class MarketLayout {
-    static final int WIDTH = 544, HEIGHT = 376, OFFER_WIDTH = 104, OFFER_HEIGHT = 120;
-    private static final int OFFER_SPACING = 114, OFFER_ROW = -105, RIGHT = 740, REAR = 340;
+    static final int WIDTH = 640, HEIGHT = 444, OFFER_WIDTH = 108, OFFER_HEIGHT = 120;
+    private static final int OFFER_SPACING = 126, OFFER_ROW = -109, RIGHT = 740, REAR = 390;
     final int x, y;
 
     MarketLayout(Side human) {
@@ -21,7 +21,7 @@ final class MarketLayout {
 
     int offerAt(float px, float py) {
         for (int i = 0; i < Rules.OFFERS; i++) {
-            if (Math.abs(px - offerX(i)) <= OFFER_WIDTH / 2f && Math.abs(py - offerY(i)) <= OFFER_HEIGHT / 2f) return i;
+            if (CardFrame.contains(px - offerX(i), py - offerY(i), OFFER_WIDTH, OFFER_HEIGHT)) return i;
         }
         return -1;
     }

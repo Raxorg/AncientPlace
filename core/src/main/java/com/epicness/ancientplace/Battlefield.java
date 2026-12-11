@@ -16,7 +16,7 @@ import static com.epicness.ancientplace.Rules.MAP_SCALE;
 class Battlefield {
     private static final float AI_DELIVERY = .9f;
     private static final Color TONGUE = Color.valueOf("ff9b9f");
-    private static final Color MARKET = Color.valueOf("ffab5b");
+    private static final Color MUSHROOM = Color.valueOf("d798ff");
     private float scale;
 
     private static final Color PATH = Color.valueOf("191b22"), BORDER = Color.valueOf("30313a"),
@@ -24,6 +24,8 @@ class Battlefield {
         MIDDLE_EDGE = Color.valueOf("202229"), MIDDLE_SHOULDER = Color.valueOf("1c1e25"), YARD = Color.valueOf("171a1d");
     private final Art art;
     private final ShapeDrawer shapes;
+    private final MarketStall stall;
+    private final Color transparent = new Color();
     private final Random terrain = new Random();
     private final List<PurchaseFlight> flights = new ArrayList<>();
     private final Road[] roads = {Road.between(Side.SOUTH, Side.NORTH), Road.between(Side.SOUTH, Side.WEST),
@@ -33,6 +35,7 @@ class Battlefield {
     Battlefield(Art art) {
         this.art = art;
         shapes = art.shapes;
+        stall = new MarketStall(art);
     }
 
     Road pick(Faction player, float x, float y) {
@@ -66,7 +69,7 @@ class Battlefield {
             float y = MathUtils.lerp(flight.y, flight.buyer.y, move);
             Color tint = art.factionColor(flight.buyer);
             art.opacity = 1 - progress;
-            art.panel(x, y, MarketLayout.OFFER_WIDTH, MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
+            art.cardFrame(x, y, MarketLayout.OFFER_WIDTH, MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(flight.card, x, y + 7, 48, tint);
             art.heading(flight.card.title(), x, y - 28, tint, 1);
         }
@@ -215,7 +218,7 @@ class Battlefield {
 
     private void drawShop(Match match, float uiOpacity) {
         MarketLayout market = match.shop.layout;
-        art.marketStall(market, MARKET);
+        stall.draw(market);
         if (uiOpacity <= 0) return;
         art.opacity = uiOpacity;
         float flip = Math.abs(MathUtils.cos(MathUtils.PI * Math.min(1, match.sinceRefresh() / .32f)));
@@ -226,14 +229,13 @@ class Battlefield {
             Faction buyer = match.shop.buyers[i];
             Card card = match.shop.stock[i];
             Color tint = buyer != null ? art.factionColor(buyer.side)
-                : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? MARKET : MUTED;
-            art.panel(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
+                : match.started && !match.finished && match.shop.state(player, i) == Shop.OfferState.AVAILABLE ? MarketStall.BRASS : MUTED;
+            art.cardFrame(x, y, Math.max(5, MarketLayout.OFFER_WIDTH * flip), MarketLayout.OFFER_HEIGHT, tint, 1.6f * scale);
             art.cardIcon(card, x, y + 8, 48, tint, flip);
             if (flip > .75f) {
                 if (buyer != null) art.label("SOLD", x, y + 40, tint, 1.12f);
                 else art.price(card.cost, x, y + 40, tint, 1.12f);
                 art.heading(card.title(), x, y - 25, tint, .95f);
-                art.label(card.role, x, y - 44, tint, .74f);
             }
         }
         art.opacity = 1;

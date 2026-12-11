@@ -14,7 +14,10 @@ import static com.epicness.ancientplace.Rules.*;
 class Hud {
     static final int HAND_Y = HandLayout.BASE_Y, CARD_W = HandLayout.WIDTH, CARD_H = HandLayout.HEIGHT;
     static final int BUTTON_X = 163, START_Y = 102, HINT_Y = 45;
-    static final int PURCHASE_X = 936;
+    static final int PURCHASE_X = 936, PURCHASE_Y = 78;
+    private static final int TIMER_X = 1210, TIMER_Y = 652;
+    private static final Color MATCH_TRACK = Color.valueOf("39244e"), MATCH_RING = Color.valueOf("ae6cee"),
+        FINAL_MARKER = Color.valueOf("f5deff"), GLOW_OUTER = Color.valueOf("bf6bff3c"), GLOW_INNER = Color.valueOf("cb8eff7a");
     static final Button KEEP = new Button(BUTTON_X, START_Y, 266, 44);
     static final Button HOLD = new Button(BUTTON_X, START_Y, 266, 44);
     static final Button DEMOLISH = new Button(1112, 103, 212, 42);
@@ -39,7 +42,7 @@ class Hud {
     }
 
     static boolean purchaseSlot(float x, float y) {
-        return Math.abs(x - PURCHASE_X) <= CARD_W / 2 && Math.abs(y - HAND_Y) <= CARD_H / 2;
+        return CardFrame.contains(x - PURCHASE_X, y - PURCHASE_Y, CARD_W, CARD_H);
     }
 
     boolean blocksPlacement(float x, float y) {
@@ -109,10 +112,11 @@ class Hud {
         int x = cardX(slot), y = hand.drawY(slot);
         cardTransform.set(unrotated).translate(x, y, 0).rotate(Vector3.Z, HandLayout.angle(slot)).translate(-x, -y, 0);
         art.batch.setTransformMatrix(cardTransform);
-        card(card, x, y, match.player.canTake(card) ? factionColor : MUTED, false);
+        Color tint = match.player.canTake(card) ? factionColor : MUTED;
+        Color edge = !match.started && match.selected[slot] ? GOLD : hand.hovered() == slot && tint != MUTED ? PAPER : tint;
+        card(card, x, y, tint, edge, false);
         if (!match.started && match.selected[slot]) {
-            art.shapes.rectangle(x - CARD_W / 2, y - CARD_H / 2, CARD_W, CARD_H, art.tint(GOLD), 4);
-            art.shapes.filledRectangle(x - CARD_W / 2, y - 13, CARD_W, 26, art.tint(GOLD));
+            art.shapes.filledRectangle(x - CARD_W / 2 + 2, y - 13, CARD_W - 4, 26, art.tint(GOLD));
             art.label("REPLACE", x, y, INK, 1);
         }
         art.batch.setTransformMatrix(unrotated);
@@ -139,7 +143,7 @@ class Hud {
             art.label(reason, 1096, 185, PAPER, 1.1f);
         } else if (preview != null) {
             String info = player.held.producer() ? player.held.title() + "  >  " + player.lanes[preview.sector].to + "  /  Permanent"
-                : player.held.title() + "  /  " + player.held.role;
+                : player.held.title();
             art.panel(1132, 99, 270, 62, GOLD);
             art.label(info, 1132, fallback ? 111 : 99, GOLD, 1.1f);
             if (fallback) art.label("Sector full  /  Nearest free site", 1132, 86, PAPER, 1);
@@ -151,10 +155,10 @@ class Hud {
 
     private void drawPurchase(Faction player, boolean transferring) {
         art.heading("PURCHASE SLOT", PURCHASE_X, 156, GOLD, 1);
-        art.panel(PURCHASE_X, HAND_Y, CARD_W, CARD_H, MUTED);
+        art.cardFrame(PURCHASE_X, PURCHASE_Y, CARD_W, CARD_H, MUTED, 2);
         if (player.purchased == null || player.placingPurchase || transferring) return;
         Color tint = player.canTakePurchase() ? art.factionColor(player.side) : MUTED;
-        card(player.purchased, PURCHASE_X, HAND_Y, tint, true);
+        card(player.purchased, PURCHASE_X, PURCHASE_Y, tint, true);
     }
 
     private void result(Match match) {
@@ -187,10 +191,13 @@ class Hud {
     }
 
     private void card(Card card, float x, float y, Color tint, boolean prepaid) {
-        art.panel(x, y, CARD_W, CARD_H, tint);
-        art.cardIcon(card, x, y + 8, 50, tint);
-        art.heading(card.title(), x, y - 30, tint, card == Card.MUSHROOM_HUT ? .81f : 1);
-        art.label(card.role, x, y - 46, tint, .72f);
+        card(card, x, y, tint, tint, prepaid);
+    }
+
+    private void card(Card card, float x, float y, Color tint, Color edge, boolean prepaid) {
+        art.cardFrame(x, y, CARD_W, CARD_H, edge, 2);
+        art.cardIcon(card, x, y + 3, 50, tint);
+        art.heading(card.title(), x, y - 30, tint, 1);
         Color price = tint == MUTED ? MUTED : GOLD;
         if (prepaid) art.label("FREE", x, y + 45, price, 1);
         else art.price(card.cost, x, y + 45, price, 1);

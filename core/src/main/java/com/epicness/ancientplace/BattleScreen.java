@@ -156,7 +156,7 @@ class BattleScreen extends ScreenAdapter {
             if (match != null && opening()) return true;
             if (match == null) {
                 if (!left) return false;
-                if (!setup.beginHue(mouse.x, mouse.y)) setup.tapCard(mouse.x, mouse.y);
+                setup.beginHue(mouse.x, mouse.y);
                 return true;
             }
             if (left) {
@@ -580,7 +580,7 @@ class BattleScreen extends ScreenAdapter {
         if (deliveryTime < DELIVERY) {
             float t = Interpolation.smooth.apply(deliveryTime / DELIVERY);
             delivery = deliveryPosition.set(MathUtils.lerp(deliveryOrigin.x, Hud.PURCHASE_X, t),
-                MathUtils.lerp(deliveryOrigin.y, Hud.HAND_Y, t));
+                MathUtils.lerp(deliveryOrigin.y, Hud.PURCHASE_Y, t));
         }
         art.opacity = uiOpacity;
         overlay.draw(match, mouse.x, mouse.y, placement, fallback, delivery, selectedBuilding, showResults());

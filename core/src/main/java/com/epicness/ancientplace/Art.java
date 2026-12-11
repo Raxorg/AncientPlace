@@ -43,7 +43,6 @@ class Art implements Disposable {
     private final Cursor cursor = loadCursor();
     final Sprite castle = sprite(atlas, "fortress", -1);
     final Sprite chest = sprite(atlas, "chest", -1);
-    private final Texture stall = new Texture(Gdx.files.internal("market-stall.png"));
     final Sprite outcrop = sprite(atlas, "crystalOutcrop", -1);
     final Sprite sparkle = sprite(atlas, "discoverySparkle", -1);
     final Sprite book = sprite(atlas, "codexBook", -1);
@@ -135,6 +134,11 @@ class Art implements Disposable {
         return centerY;
     }
 
+    float cardAspect(Card card) {
+        Sprite sprite = cards[card.ordinal()];
+        return sprite.getHeight() / sprite.getWidth();
+    }
+
     void equippedTool(Card tool, float x, float y, float size, float facing, float swing, Color color) {
         fittedIcon(cards[tool.ordinal()], x + facing * size * .36f, y, size * .56f, color, facing, swing);
     }
@@ -146,15 +150,7 @@ class Art implements Disposable {
         pixel = new Texture(map);
         map.dispose();
         shapes = new ShapeDrawer(batch, new TextureRegion(pixel));
-        stall.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (Card card : Card.values()) cards[card.ordinal()] = sprite(atlas, card.region, card.regionIndex);
-    }
-
-    void marketStall(MarketLayout layout, Color tint) {
-        batch.setColor(tint);
-        batch.draw(stall, layout.x - MarketLayout.WIDTH / 2f, layout.y - MarketLayout.HEIGHT / 2f,
-            MarketLayout.WIDTH, MarketLayout.HEIGHT);
-        batch.setColor(Color.WHITE);
     }
 
     private static BitmapFont font(String name) {
@@ -294,6 +290,34 @@ class Art implements Disposable {
         shapes.rectangle(x - w / 2, y - h / 2, w, h, tint(edge), stroke);
     }
 
+    void cardFrame(float x, float y, float width, float height, Color edge, float stroke) {
+        float left = x - width / 2, right = x + width / 2, bottom = y - height / 2, top = y + height / 2;
+        float step = CardFrame.step(width, height);
+        Color fill = tint(INK);
+        shapes.filledRectangle(left, bottom + 2 * step, width, height - 4 * step, fill);
+        shapes.filledRectangle(left + step, bottom + step, width - 2 * step, step, fill);
+        shapes.filledRectangle(left + step, top - 2 * step, width - 2 * step, step, fill);
+        shapes.filledRectangle(left + 2 * step, bottom, width - 4 * step, step, fill);
+        shapes.filledRectangle(left + 2 * step, top - step, width - 4 * step, step, fill);
+        Color border = tint(edge);
+        float line = Math.min(stroke, step);
+        shapes.line(left + 2 * step, bottom, right - 2 * step, bottom, border, line);
+        shapes.line(left + 2 * step, top, right - 2 * step, top, border, line);
+        shapes.line(left, bottom + 2 * step, left, top - 2 * step, border, line);
+        shapes.line(right, bottom + 2 * step, right, top - 2 * step, border, line);
+        cardCorner(left, bottom, step, step, border, line);
+        cardCorner(right, bottom, -step, step, border, line);
+        cardCorner(left, top, step, -step, border, line);
+        cardCorner(right, top, -step, -step, border, line);
+    }
+
+    private void cardCorner(float x, float y, float dx, float dy, Color color, float stroke) {
+        shapes.line(x, y + 2 * dy, x + dx, y + 2 * dy, color, stroke);
+        shapes.line(x + dx, y + 2 * dy, x + dx, y + dy, color, stroke);
+        shapes.line(x + dx, y + dy, x + 2 * dx, y + dy, color, stroke);
+        shapes.line(x + 2 * dx, y + dy, x + 2 * dx, y, color, stroke);
+    }
+
     void gear(float x, float y, float radius, float fraction) {
         Color tint = tint(GOLD);
         shapes.setColor(tint);
@@ -309,7 +333,6 @@ class Art implements Disposable {
     public void dispose() {
         if (cursor != null) cursor.dispose();
         atlas.dispose();
-        stall.dispose();
         pixel.dispose();
         regular.dispose();
         bold.dispose();

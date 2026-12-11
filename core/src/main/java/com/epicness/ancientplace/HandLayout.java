@@ -3,7 +3,7 @@ package com.epicness.ancientplace;
 import static com.epicness.ancientplace.Rules.HAND;
 
 final class HandLayout {
-    static final int BASE_Y = 78, WIDTH = 104, HEIGHT = 122;
+    static final int BASE_Y = 62, WIDTH = 104, HEIGHT = 122;
     private static final int STEP = 97, LIFT = 17;
     private static final int[] DRAW_ORDER = {0, 3, 1, 2};
     private int hovered = -1;
@@ -16,8 +16,8 @@ final class HandLayout {
     static boolean contains(int slot, float x, float y, boolean lifted) {
         double rotation = Math.toRadians(angle(slot));
         float dx = x - centerX(slot), dy = y - centerY(slot) - (lifted ? LIFT : 0);
-        return Math.abs(dx * Math.cos(rotation) + dy * Math.sin(rotation)) <= WIDTH / 2f
-            && Math.abs(-dx * Math.sin(rotation) + dy * Math.cos(rotation)) <= HEIGHT / 2f;
+        return CardFrame.contains((float)(dx * Math.cos(rotation) + dy * Math.sin(rotation)),
+            (float)(-dx * Math.sin(rotation) + dy * Math.cos(rotation)), WIDTH, HEIGHT);
     }
 
     static int baseSlot(float x, float y, Card[] hand) {
