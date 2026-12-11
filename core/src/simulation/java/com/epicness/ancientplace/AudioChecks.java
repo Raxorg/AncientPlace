@@ -229,6 +229,16 @@ final class AudioChecks {
         check(BattleScreen.releaseCue(Card.CAMP, Placement.Status.VALID, true) == GameAudio.Cue.IGNITE, "camp cue");
         check(BattleScreen.releaseCue(Card.FROG, Placement.Status.OUTSIDE, false) == null, "discarded hand");
         check(BattleScreen.releaseCue(Card.HOUSE, Placement.Status.SITE, true) == GameAudio.Cue.BLOCKED, "invalid site");
+        Match farm = new Match(new Random(41), Side.EAST, Faction.preset(), false);
+        farm.events = audio;
+        Creature eater = farm.combat.spawn(farm.player, Card.BIRD, Side.EAST.x, Side.EAST.y);
+        farm.combat.enter(eater, null);
+        eater.hp--;
+        audio.listenAt(eater.x, eater.y, 1);
+        check(CardFixture.lift(farm.player, Card.WHEAT) && farm.player.place(eater.x, eater.y), "drop Wheat on a wounded ally");
+        expect("heal");
+        check(CardFixture.lift(farm.player, Card.WHEAT) && farm.player.place(eater.x, eater.y) && played.isEmpty(),
+            "Wheat without effective healing makes no heal cue");
         Random rng = new Random(5);
         int last = -1;
         for (int i = 0; i < 100; i++) {

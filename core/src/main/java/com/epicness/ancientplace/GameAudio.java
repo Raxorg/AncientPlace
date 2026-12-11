@@ -293,6 +293,11 @@ final class GameAudio implements Match.Events, Disposable {
         positional(Cue.EMBERS, fire.x, fire.y, Cue.EMBERS.gain);
     }
 
+    @Override
+    public void wheatHealed(Creature unit) {
+        positional(Cue.HEAL, unit.x, unit.y, Cue.HEAL.gain);
+    }
+
     void newMatch() {
         nextLaunch = 0;
         for (int i = 0; i < nextWall.length; i++) {

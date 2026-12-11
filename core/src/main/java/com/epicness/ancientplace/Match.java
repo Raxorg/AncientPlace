@@ -22,18 +22,19 @@ class Match {
         default void creatureKilled(Creature unit) {}
         default void campHealed(Campfire fire, int tick) {}
         default void campExpired(Campfire fire) {}
+        default void wheatHealed(Creature unit) {}
     }
 
     private static final Events NO_EVENTS = new Events() {};
 
     final Faction[] factions = new Faction[Side.ALL.length];
     final Random random;
-    final Combat combat = new Combat();
+    Events events = NO_EVENTS;
+    final Combat combat = new Combat(unit -> events.wheatHealed(unit));
     final Shop shop;
     final List<Chest> chests = new ArrayList<>();
     final Opponent[] opponents;
     final Faction player;
-    Events events = NO_EVENTS;
     Runnable onComplete = () -> {};
     int ticks;
     final boolean[] selected = new boolean[HAND];

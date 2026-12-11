@@ -2,6 +2,7 @@ package com.epicness.ancientplace;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static com.epicness.ancientplace.Rules.*;
 
@@ -15,7 +16,12 @@ class Combat {
     private final List<Creature> fighters = new ArrayList<>();
     private final List<Creature> impacts = new ArrayList<>();
     private final Spacing spacing = new Spacing();
+    private final Consumer<Creature> wheatHealed;
     private int dragonSpawns, spawnOrder, tick;
+
+    Combat(Consumer<Creature> wheatHealed) {
+        this.wheatHealed = wheatHealed;
+    }
 
     Creature spawn(Faction owner, Card card, float x, float y) {
         Creature unit = new Creature(owner, card, x, y, card == Card.DRAGON && ++dragonSpawns % 3 == 0);
@@ -288,6 +294,7 @@ class Combat {
         if (unit.hp < unit.type.health) {
             unit.hp = Math.min(unit.hp + WHEAT_HEAL, unit.type.health);
             effects.add(BattleEffects.Kind.HEAL, unit.x, unit.y, unit.owner.side);
+            wheatHealed.accept(unit);
         }
         return true;
     }
