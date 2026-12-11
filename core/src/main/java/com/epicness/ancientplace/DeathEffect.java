@@ -4,10 +4,12 @@ package com.epicness.ancientplace;
 final class DeathEffect {
     final float x, y;
     final int tick;
+    final Side side;
 
     DeathEffect(Creature unit, int tick) {
         x = unit.x;
         y = unit.y;
+        side = unit.owner.side;
         this.tick = tick;
     }
 }

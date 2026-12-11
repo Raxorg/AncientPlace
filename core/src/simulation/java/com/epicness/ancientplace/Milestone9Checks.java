@@ -123,8 +123,7 @@ final class Milestone9Checks {
             front[i] = marcher(match, SOUTH, lane, Card.GOLEM, lane.length, (i - 1) * 27);
             front[i].cooldown = 300;
         }
-        Creature rear = marcher(match, SOUTH, lane, Card.CANNON, lane.length - 43, 0);
-        rear.siegeSwings = SIEGE_SWINGS - 1;
+        Creature rear = marcher(match, SOUTH, lane, Card.DRAGON, lane.length - 43, 0);
         for (int i = 0; i < 50; i++) {
             match.step();
             separated(match);
@@ -135,7 +134,7 @@ final class Milestone9Checks {
             match.step();
             separated(match);
         }
-        check(rear.atWall(NORTH) && match.at(NORTH).hp == WALL - Card.CANNON.siege, "released siege queue reaches the gate and hits once");
+        check(rear.atWall(NORTH) && match.at(NORTH).hp == WALL - Card.DRAGON.damage, "released siege queue reaches the gate and hits once");
     }
 
     private static void chestWidth() {
@@ -211,19 +210,18 @@ final class Milestone9Checks {
         match.events = events;
         float x = north.x, y = north.y, along = north.distance;
         match.step();
-        check(events.hits == 1 && events.shots == 1 && events.deaths.isEmpty(), "frog hits immediately and cannon fires once");
-        for (int i = 0; i < 4 && events.hits == 1; i++) match.step();
-        check(events.hits == 2 && events.shots == 1 && events.deaths.isEmpty(), "cannon emits one impact on arrival");
+        check(events.hits == 0 && events.shots == 1 && events.deaths.isEmpty(), "windup and launch precede both impacts");
+        for (int i = 0; i < 4 && events.hits < 2; i++) match.step();
+        check(events.hits == 2 && events.shots == 1 && events.deaths.isEmpty(), "one impact each at tongue extension and shot arrival");
         check(north.x == x && north.y == y && north.distance == along && north.recoilY() != 0, "recoil is presentation only");
 
         Match melee = fixture();
         Creature south = marcher(melee, SOUTH, northbound, Card.BIRD, northbound.length / 2 - 14, 0);
-        north = marcher(melee, NORTH, southbound, Card.FROG, southbound.length / 2 - 14, 0);
+        north = marcher(melee, NORTH, southbound, Card.BIRD, southbound.length / 2 - 14, 0);
         north.hp = south.hp = 1;
         Feedback lethal = new Feedback();
         melee.events = lethal;
-        melee.step();
-        melee.step();
+        for (int i = 0; i <= LUNGE_WINDUP; i++) melee.step();
         check(lethal.hits == 2 && lethal.shots == 0 && lethal.deaths.size() == 2
             && lethal.deaths.contains(north) && lethal.deaths.contains(south), "simultaneous lethal hits emit one death per creature");
         check(melee.player.kills == 1 && melee.at(NORTH).kills == 1, "both same-tick attacks keep their kill credit");

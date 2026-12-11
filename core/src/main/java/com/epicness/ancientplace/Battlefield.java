@@ -154,17 +154,15 @@ class Battlefield {
             if (age >= 1) continue;
             art.opacity = 1 - Interpolation.smooth.apply(Math.max(0, (age - .5f) * 2));
             float sway = 9 * MathUtils.sin(MathUtils.PI2 * age);
-            art.fittedIcon(art.skull, death.x + sway, death.y + 48 * age, 22, PAPER);
+            art.fittedIcon(art.skull, death.x + sway, death.y + 48 * age, 22, art.factionColor(death.side));
         }
         art.opacity = 1;
     }
 
     void drawCampfire(float x, float y, Color tint, boolean preview) {
-        shapes.setColor(tint);
+        shapes.setColor(transparent.set(tint.r, tint.g, tint.b, .5f));
         shapes.circle(x, y, Rules.CAMP_HEAL, (preview ? 1.8f : 1.1f) * scale);
-        shapes.filledCircle(x, y, Rules.CAMP_SOLID, INK);
-        shapes.circle(x, y, Rules.CAMP_SOLID, 1.5f * scale);
-        art.cardIcon(Card.CAMP, x, y, Rules.CAMP_SOLID * 1.55f, tint);
+        art.cardIcon(Card.CAMP, x, y, 25, tint);
     }
 
     void drawEquipTargets(Match match, Creature selected) {
@@ -177,7 +175,8 @@ class Battlefield {
     void drawCreaturePreview(Faction player, Placement placement) {
         shapes.setColor(GOLD);
         shapes.circle(placement.x, placement.y, Rules.FOOTPRINT + 3, 2 * scale);
-        art.cardIcon(player.held, placement.x, placement.y, Rules.CREATURE_SIZE, PAPER);
+        drawBody(player.held, placement.x, placement.y, 0, player.held.battlefieldSize(), false,
+            player.side.forwardX < 0 ? -1 : 1, PAPER, null);
     }
 
     void drawSelectedBuilding(Site site) {
@@ -254,18 +253,14 @@ class Battlefield {
         float bounce = unit.lift(ticks);
         Color tint = art.factionColor(unit.owner.side);
         float x = unit.drawX(), groundY = unit.drawY();
-        float y = groundY + bounce;
-        float size = Rules.CREATURE_SIZE;
-        if (unit.type == Card.DRAGON || unit.type == Card.GOLEM) size *= Rules.LARGE_CREATURE_SCALE;
+        float size = unit.battlefieldSize();
         Color body = highlighted ? Color.WHITE : unit.recoiling() ? PAPER : tint;
         float facing = unit.facingLeft ? -1 : 1;
-        if (unit.type == Card.DRAGON) y = art.dragon(x, groundY, bounce, size, unit.goofy, facing, body);
-        else if (unit.type == Card.FISH) art.fish(x, y, size, body, facing, unit.travel, unit.fishMotion);
-        else art.cardIcon(unit.type, x, y, size, body, spriteFacing(unit.type, unit.facingLeft));
+        float y = drawBody(unit.type, x, groundY, bounce, size, unit.goofy, facing, body, unit);
         float tongue = unit.tongueProgress();
         if (tongue > 0) {
-            float mouthY = y - 2;
-            float mouthX = x + Math.signum(unit.tongueX - x) * 3;
+            float mouthY = y - 2 * size / Rules.CREATURE_SIZE;
+            float mouthX = x + Math.signum(unit.tongueX - x) * 3 * size / Rules.CREATURE_SIZE;
             shapes.line(mouthX, mouthY, MathUtils.lerp(mouthX, unit.tongueX, tongue),
                 MathUtils.lerp(mouthY, unit.tongueY, tongue), TONGUE, 1.6f);
         }
@@ -273,12 +268,31 @@ class Battlefield {
             float swing = unit.owner.mine.worker == unit && unit.owner.mine.active() ? facing * MathUtils.sin(ticks * .23f) * 57 : 0;
             art.equippedTool(unit.equipment, x, y, size, facing, swing, tint);
         }
+        float barY = y + size * art.cardAspect(unit.type) / 2 + 6;
+        if (unit.mushroom) {
+            shapes.setColor(MUSHROOM);
+            shapes.circle(unit.x, unit.y, Rules.FOOTPRINT + 4, 1.7f * scale);
+            art.cardIcon(Card.MUSHROOM, x, barY + 12, Math.max(13, 10 * scale), MUSHROOM);
+        }
         if (unit.hp < unit.type.health) {
             float height = Math.min(3, scale);
-            float barY = unit.y + size / 2 + 4 + (unit.type == Card.DRAGON ? size * .46f : 0);
-            shapes.filledRectangle(unit.x - size / 2, barY, size, height, INK);
-            shapes.filledRectangle(unit.x - size / 2, barY, size * unit.hp / unit.type.health, height, tint);
+            float barWidth = Math.min(64, size);
+            shapes.filledRectangle(x - barWidth / 2, barY, barWidth, height, INK);
+            shapes.filledRectangle(x - barWidth / 2, barY, barWidth * unit.hp / unit.type.health, height, tint);
         }
+    }
+
+    private float drawBody(Card card, float x, float groundY, float bounce, float size, boolean goofy, float facing, Color color,
+                           Creature unit) {
+        if (card == Card.DRAGON) return art.dragon(x, groundY, bounce, size, goofy, facing, color);
+        float y = groundY + bounce;
+        if (card != Card.AIRSHIP) {
+            float oldSize = Rules.CREATURE_SIZE * (card == Card.GOLEM ? Rules.LARGE_CREATURE_SCALE : 1);
+            y += (size - oldSize) * art.cardAspect(card) / 2;
+        }
+        if (card == Card.FISH && unit != null) art.fish(x, y, size, color, facing, unit.travel, unit.fishMotion);
+        else art.cardIcon(card, x, y, size, color, spriteFacing(card, facing < 0));
+        return y;
     }
 
     static float spriteFacing(Card type, boolean left) {

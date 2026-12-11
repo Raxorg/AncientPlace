@@ -2,45 +2,45 @@ package com.epicness.ancientplace;
 
 /** Playtest stats use gold, HP, world units per second and 30 ticks per second. */
 enum Card {
-    // Creatures list cost, HP, speed, creature damage, attack interval and wall damage.
-    BIRD("bird", "Counters fish", 1, 24, 61, 3, 26, 2),
-    FISH("fish", "Counters frogs", 1, 24, 46, 3, 30, 3),
-    FROG("frog", "Counters birds", 1, 24, 51, 3, 28, 1),
-    HOUSE("houseAlternate", "+3 housing", 2, Kind.HOUSING, Rules.HOUSE_CAP, null),
+    // Creatures list cost, HP, speed, regular damage, attack interval and bonus wall damage.
+    BIRD("bird", "Counters fish", 1, 24, 61, 3, 26, 0),
+    FISH("fish", "Counters frogs", 1, 24, 46, 3, 30, 0),
+    FROG("frog", "Counters birds", 1, 24, 51, 3, 28, 0),
+    HOUSE("houseAlternate", "+" + Rules.HOUSE_CAP + " housing", 2, Kind.HOUSING, Rules.HOUSE_CAP, null),
     TREE("tree", "Recruits birds", 3, Kind.PRODUCTION, Rules.TREE_PERIOD, null),
-    STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 1),
+    STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 0),
     SWORD("sword", "Arms a stickman", 1, Kind.TOOL, 0, null),
-    HORSE("horse", "Fast cavalry", 3, 18, 94, 3, 25, 2),
-    CANNON("cannon", "Ranged siege", 4, 14, 28, 2, 40, 9),
-    GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 2),
-    DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 7),
+    HORSE("horse", "Fast cavalry", 3, 18, 94, 3, 25, 0),
+    CANNON("cannon", "Ranged siege", 4, 14, 28, 2, 40, 7),
+    GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 0),
+    DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 0),
     TOWER("tower", "Sector defense", 3, Kind.DEFENSE, Rules.TOWER_DAMAGE, null),
     WINDMILL("windmill", "+1 gold per cycle", 2, Kind.ECONOMY, Rules.WINDMILL_INCOME, null),
     PICKAXE("pickaxe", "Assigns a miner", Rules.PICKAXE_COST, Kind.TOOL, 0, null),
     LODGE("house", "+5 housing", 3, Kind.HOUSING, 5, Side.NORTH),
     SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
     GRANARY("wheat", "+2 gold per cycle", 4, Kind.ECONOMY, 2, Side.EAST),
-    AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, 28, 66, 2, 36, 7),
+    AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, 28, 66, 2, 36, 5),
     CAMP("campfire", "Healing campfire", 3, Kind.CAMPFIRE, 0, Side.SOUTH),
-    STAG("deer", "Fast, fragile scout", 2, Side.SOUTH, 14, 104, 2, 25, 1),
-    MUSHROOM_HUT("shroom", "+1 housing", 1, Kind.HOUSING, 1, Side.WEST),
-    SPIDER("spider", "Light melee", 2, Side.WEST, 16, 76, 3, 20, 1);
+    STAG("deer", "Fast, fragile scout", 2, Side.SOUTH, 14, 104, 2, 25, 0),
+    MUSHROOM("shroom", "Triples size and doubles damage", 1, Kind.BUFF, 0, Side.WEST),
+    SPIDER("spider", "Light melee", 2, Side.WEST, 16, 76, 3, 20, 0);
 
-    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY, CAMPFIRE }
+    private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY, CAMPFIRE, BUFF }
 
     final String region, role;
     private final Kind kind;
     private final int bonus;
     final Side faction;
     final boolean requiresCompletion;
-    final int regionIndex, cost, health, speed, damage, interval, siege;
+    final int regionIndex, cost, health, speed, damage, interval, wallBonus;
 
-    Card(String region, String role, int cost, int health, int speed, int damage, int interval, int siege) {
-        this(region, role, cost, Kind.CREATURE, 0, null, -1, false, health, speed, damage, interval, siege);
+    Card(String region, String role, int cost, int health, int speed, int damage, int interval, int wallBonus) {
+        this(region, role, cost, Kind.CREATURE, 0, null, -1, false, health, speed, damage, interval, wallBonus);
     }
 
-    Card(String region, String role, int cost, Side faction, int health, int speed, int damage, int interval, int siege) {
-        this(region, role, cost, Kind.CREATURE, 0, faction, -1, true, health, speed, damage, interval, siege);
+    Card(String region, String role, int cost, Side faction, int health, int speed, int damage, int interval, int wallBonus) {
+        this(region, role, cost, Kind.CREATURE, 0, faction, -1, true, health, speed, damage, interval, wallBonus);
     }
 
     Card(String region, String role, int cost, Kind kind, int bonus, Side faction) {
@@ -52,7 +52,7 @@ enum Card {
     }
 
     Card(String region, String role, int cost, Kind kind, int bonus, Side faction, int regionIndex, boolean requiresCompletion,
-         int health, int speed, int damage, int interval, int siege) {
+         int health, int speed, int damage, int interval, int wallBonus) {
         this.region = region;
         this.role = role;
         this.cost = cost;
@@ -65,11 +65,11 @@ enum Card {
         this.speed = speed;
         this.damage = damage;
         this.interval = interval;
-        this.siege = siege;
+        this.wallBonus = wallBonus;
     }
 
     boolean building() {
-        return kind != Kind.CREATURE && kind != Kind.TOOL && kind != Kind.CAMPFIRE;
+        return kind == Kind.HOUSING || kind == Kind.PRODUCTION || kind == Kind.DEFENSE || kind == Kind.ECONOMY;
     }
 
     boolean creature() { return kind == Kind.CREATURE; }
@@ -90,17 +90,25 @@ enum Card {
         return kind == Kind.TOOL;
     }
 
+    boolean targeted() { return tool() || kind == Kind.BUFF; }
+
+    float battlefieldSize() {
+        if (this == GOLEM || this == DRAGON) return Rules.CREATURE_SIZE * Rules.LARGE_CREATURE_SCALE * 2;
+        return Rules.CREATURE_SIZE * (this == AIRSHIP ? 3 : 1);
+    }
+
     boolean matches(Side side) {
         return faction == null || faction == side;
     }
 
     String title() {
-        return this == MUSHROOM_HUT ? "Mushroom Hut" : name();
+        return name();
     }
 
     int housingBonus() { return kind == Kind.HOUSING ? bonus : 0; }
     int incomeBonus() { return kind == Kind.ECONOMY ? bonus : 0; }
     int defenseDamage() { return kind == Kind.DEFENSE ? bonus : 0; }
+    int defenseRadius() { return this == SENTINEL ? Rules.SENTINEL_RADIUS : Rules.TOWER_RADIUS; }
     boolean producer() { return kind == Kind.PRODUCTION; }
     int productionPeriod() { return producer() ? bonus : 0; }
 

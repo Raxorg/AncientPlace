@@ -133,10 +133,12 @@ class Hud {
                 case HOUSING: reason = "Housing is full"; break;
                 case SITE: reason = "No free building site"; break;
                 case TARGET: reason = "No eligible target in range"; break;
-                case BLOCKED: reason = "Campfire needs clear ground"; break;
+                case AREA:
+                    reason = player.held.creature() ? "Drop in your base or backyard"
+                        : player.held.building() ? "Drop inside your front walls" : "Aim at the battlefield";
+                    break;
                 default:
-                    reason = player.held.tool() || player.held == Card.CAMP
-                        ? "Aim at the battlefield" : "Drop inside your base walls";
+                    reason = "Aim at the battlefield";
                     break;
             }
             art.panel(1096, 185, 314, 38, invalid);
@@ -149,7 +151,7 @@ class Hud {
             if (fallback) art.label("Sector full  /  Nearest free site", 1132, 86, PAPER, 1);
         } else if (placement.target != null) {
             art.panel(1132, 99, 270, 62, GOLD);
-            art.label("RELEASE TO EQUIP", 1132, 99, GOLD, 1);
+            art.label(player.held == Card.MUSHROOM ? "RELEASE TO APPLY" : "RELEASE TO EQUIP", 1132, 99, GOLD, 1);
         }
     }
 

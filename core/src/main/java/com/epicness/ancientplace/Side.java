@@ -49,22 +49,11 @@ enum Side {
         return inDefenceArea(px, py) && dx * dx + dy * dy >= inner * inner ? sector(px, py) : -1;
     }
 
-    boolean blocksCampfire(float px, float py) {
-        if (Campfire.overlaps(px, py, x, y, 55 * MAP_SCALE)) return true;
+    boolean creaturePlacementArea(float px, float py) {
         float dx = px - x, dy = py - y;
         float in = dx * forwardX + dy * forwardY;
         float across = dx * forwardY - dy * forwardX;
-        if (in >= 0 && Math.abs(Math.sqrt(dx * dx + dy * dy) - BASE_RADIUS) < CAMP_SOLID + 2) return true;
-        if (Campfire.overlaps(px, py, x + BASE_RADIUS * forwardY, y - BASE_RADIUS * forwardX, 2)
-            || Campfire.overlaps(px, py, x - BASE_RADIUS * forwardY, y + BASE_RADIUS * forwardX, 2)) return true;
-        if (in < CAMP_SOLID && in > -BASE_RADIUS - CAMP_SOLID
-            && Math.abs(Math.abs(across) - BASE_RADIUS) < CAMP_SOLID + 2) return true;
-        if (Math.abs(in + BASE_RADIUS) < CAMP_SOLID + 2 && Math.abs(across) < BASE_RADIUS + CAMP_SOLID) return true;
-        for (int sector = 0; sector < 3; sector++) {
-            Side to = destination(sector);
-            if (Campfire.overlaps(px, py, gateX(to), gateY(to), ROAD_HALF + FOOTPRINT)) return true;
-        }
-        return false;
+        return in >= 0 ? placementArea(px, py) : in >= -BASE_RADIUS && Math.abs(across) <= BASE_RADIUS;
     }
 
     double angle(float sector) {

@@ -352,7 +352,7 @@ final class Milestone8Checks {
         Creature near = wallEnemy(match, 1, .62, BASE_RADIUS + 36);
         Creature far = wallEnemy(match, 1, 1.25, BASE_RADIUS + 60);
         check(SOUTH.wallSector(wrong.x, wrong.y) == 0 && SOUTH.wallSector(near.x, near.y) == 1, "fixtures straddle a sector line");
-        check(wrong.distanceSquared(tower.x, tower.y) > DEFENSE_RADIUS * DEFENSE_RADIUS,
+        check(wrong.distanceSquared(tower.x, tower.y) > TOWER_RADIUS * TOWER_RADIUS,
             "wrong sector is outside the building radius");
         near.hp = TOWER_DAMAGE;
         match.combat.step(match);

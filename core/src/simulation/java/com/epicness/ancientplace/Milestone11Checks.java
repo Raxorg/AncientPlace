@@ -180,27 +180,18 @@ final class Milestone11Checks {
         enemy.hp = BIRD.health;
         enemy.x = frog.x;
         enemy.y = frog.y + REACH;
-        frog.target = enemy;
         float x = frog.x, y = frog.y, distance = frog.distance;
-        check(frog.hit(match.events) && frog.tongueProgress() > 0 && frog.tongueX == enemy.x && frog.tongueY == enemy.y,
-            "resolved hit emits tongue direction");
+        frog.windup(enemy, null, enemy.x, enemy.y);
+        check(enemy.hp == BIRD.health && frog.tongueProgress() == 0 && frog.tongueX == enemy.x && frog.tongueY == enemy.y,
+            "windup starts before the tongue hits");
+        frog.beginTick();
+        check(frog.tongueProgress() == .5f && !frog.strikeReady(), "tongue extends over two ticks");
+        frog.beginTick();
+        check(frog.tongueProgress() == 1 && frog.strikeReady(), "tongue reaches full extension before impact");
+        frog.resolveStrike(match.events);
         check(enemy.hp == BIRD.health - COUNTER_DAMAGE && frog.cooldown == FROG.interval
             && frog.x == x && frog.y == y && frog.distance == distance, "tongue is independent of attack rules and progress");
-        frog.beginTick();
-        check(frog.tongueProgress() == 1, "tongue extends quickly");
-        for (int i = 1; i < TONGUE_TICKS; i++) frog.beginTick();
+        for (int i = TONGUE_EXTEND; i < TONGUE_TICKS; i++) frog.beginTick();
         check(frog.tongueProgress() == 0, "tongue retracts fully");
-        enemy.hp = 0;
-        check(!frog.hit(match.events) && frog.tongueProgress() == 0, "no visual for an unresolved hit");
-        Road lane = match.player.lanes[1];
-        frog.enter(lane);
-        frog.distance = lane.length;
-        frog.x = lane.x(lane.length);
-        frog.y = lane.y(lane.length);
-        frog.cooldown = 0;
-        frog.siegeSwings = SIEGE_SWINGS - 1;
-        Faction wall = match.at(NORTH);
-        check(frog.advance(wall, new Spacing()) && wall.incoming == FROG.siege && frog.tongueProgress() > 0,
-            "actual siege damage also shows the tongue at the existing gate cadence");
     }
 }

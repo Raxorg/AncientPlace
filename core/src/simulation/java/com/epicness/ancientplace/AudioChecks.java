@@ -164,6 +164,37 @@ final class AudioChecks {
         played.clear();
     }
 
+    private static void wallEffects(GameAudio audio) {
+        played.clear();
+        audio.newMatch();
+        Match match = new Match(new Random(91), false);
+        match.events = audio;
+        match.started = true;
+        Faction enemy = match.at(Side.NORTH);
+        Road road = match.player.lanes[1];
+        float along = road.length - 70;
+        Creature cannon = new Creature(match.player, Card.CANNON, road.x(along), road.y(along));
+        cannon.enter(road);
+        cannon.distance = along;
+        match.combat.marching.add(cannon);
+        audio.listenAt(0, enemy.side.y - 210, 1);
+        match.step();
+        expect("cannon");
+        check(enemy.hp == WALL, "firing a ranged siege cue does not hit the wall");
+        while (enemy.hp == WALL) {
+            check(match.ticks < 12, "wall shot arrives");
+            match.step();
+            if (enemy.hp == WALL) check(played.isEmpty(), "no wall cue during flight");
+        }
+        expect("wall");
+        enemy.incoming = 1;
+        match.step();
+        check(played.isEmpty(), "nearby impacts coalesce on the same wall");
+        enemy.incoming = WALL;
+        match.step();
+        expect("collapse");
+    }
+
     private static void effects(GameAudio audio) {
         Match m = new Match(new Random(91), false);
         m.events = audio;
@@ -172,8 +203,10 @@ final class AudioChecks {
         Creature target = new Creature(m.at(Side.NORTH), Card.DRAGON, 0, 0);
         unit.setSpawn(0, 0);
         target.setSpawn(0, 0);
-        unit.target = target;
-        unit.hit(audio);
+        unit.windup(target, null, target.x, target.y);
+        check(played.isEmpty(), "no sound at melee windup");
+        for (int i = 0; i < LUNGE_WINDUP; i++) unit.beginTick();
+        unit.resolveStrike(audio);
         expect("heavy");
         audio.update(1);
         new Projectile(m.player, target, 1, 300, 0, 0).advance(audio);
@@ -242,6 +275,7 @@ final class AudioChecks {
         GameAudio audio = mixer();
         try {
             effects(audio);
+            wallEffects(audio);
         } finally {
             audio.dispose();
             Gdx.app = null;

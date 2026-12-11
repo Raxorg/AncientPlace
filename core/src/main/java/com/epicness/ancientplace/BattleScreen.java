@@ -285,7 +285,7 @@ class BattleScreen extends ScreenAdapter {
         if (card == Card.PICKAXE) return PICKAXE;
         if (card == Card.CAMP) return IGNITE;
         if (card.building()) return BUILD;
-        return card.tool() ? EQUIP : PLACE;
+        return card.targeted() ? EQUIP : PLACE;
     }
 
     private void layoutButtons() {
@@ -560,7 +560,7 @@ class BattleScreen extends ScreenAdapter {
         Site preview = placement == null ? null : placement.site;
         boolean fallback = preview != null && preview.sector != player.side.sector(mouse.x, mouse.y);
         Road hover = canOrder && onBattlefield && player.held == null ? field.pick(player, mouse.x, mouse.y) : null;
-        boolean equipping = canOrder && player.held != null && player.held.tool();
+        boolean equipping = canOrder && player.held != null && player.held.targeted();
         field.draw(match, hover, camera.zoom, preview, uiOpacity, visualTick());
         if (equipping) field.drawEquipTargets(match, placement.target);
         if (placement != null && player.held == Card.CAMP && onBattlefield) {

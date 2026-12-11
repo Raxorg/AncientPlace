@@ -1,7 +1,6 @@
 package com.epicness.ancientplace;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import static com.epicness.ancientplace.Rules.*;
@@ -15,16 +14,9 @@ final class Spacing {
     private static final float CLEARANCE = .02f;
     private static final float DIAGONAL = .70710677f;
     private final List<List<Creature>> cells = new ArrayList<>(GRID_WIDTH * GRID_WIDTH);
-    private final List<Campfire> campfires;
     private Creature contact;
-    private Campfire campContact;
 
     Spacing() {
-        this(Collections.emptyList());
-    }
-
-    Spacing(List<Campfire> campfires) {
-        this.campfires = campfires;
         for (int i = 0; i < GRID_WIDTH * GRID_WIDTH; i++) cells.add(new ArrayList<>());
     }
 
@@ -63,9 +55,6 @@ final class Spacing {
     }
 
     boolean free(Creature unit, float x, float y) {
-        for (Campfire campfire : campfires) {
-            if (campfire.within(x, y, CAMP_SOLID + FOOTPRINT)) return false;
-        }
         int minX = axis(x - SEPARATION), maxX = axis(x + SEPARATION);
         int minY = axis(y - SEPARATION), maxY = axis(y + SEPARATION);
         for (int row = minY; row <= maxY; row++) {
@@ -80,17 +69,15 @@ final class Spacing {
 
     boolean spawn(Creature unit) {
         float originX = unit.x, originY = unit.y;
-        if (free(unit, originX, originY)) return true;
         Side base = unit.owner.side;
+        if (base.creaturePlacementArea(originX, originY) && free(unit, originX, originY)) return true;
         for (int ring = 1; ring <= 3; ring++) {
             float radius = ring * (SEPARATION + 1);
             for (int point = 0; point < ring * 8; point++) {
                 double angle = point * (Math.PI / (ring * 4));
                 float x = originX + radius * (float)Math.cos(angle);
                 float y = originY + radius * (float)Math.sin(angle);
-                float dx = x - base.x, dy = y - base.y;
-                if (dx * base.forwardX + dy * base.forwardY < 0 || dx * dx + dy * dy > BASE_RADIUS * BASE_RADIUS
-                    || !free(unit, x, y)) continue;
+                if (!base.creaturePlacementArea(x, y) || !free(unit, x, y)) continue;
                 unit.setSpawn(x, y);
                 return true;
             }
@@ -103,8 +90,7 @@ final class Spacing {
     boolean depart(Creature unit, Road road) {
         int slot = gateSlot(unit, road, false);
         if (slot == Integer.MIN_VALUE) return false;
-        relocate(unit, road.gateX(false, slot), road.gateY(false, slot));
-        unit.enter(road);
+        unit.marchToGate(road);
         return true;
     }
 
@@ -122,7 +108,6 @@ final class Spacing {
         if (length == 0) return;
         float fraction = fraction(unit, dx, dy, lane, length);
         if (lane != null && contact != null) unit.yieldTo(contact, dx, dy);
-        if (lane != null && campContact != null) unit.yieldTo(campContact);
         relocate(unit, unit.x + dx * fraction, unit.y + dy * fraction);
         float budget = 1 - fraction;
         if (budget <= 0) return;
@@ -144,7 +129,6 @@ final class Spacing {
 
     private float fraction(Creature unit, float dx, float dy, Road lane, float length) {
         contact = null;
-        campContact = null;
         float x = unit.x, y = unit.y;
         if (lane != null && lane.distanceSquaredTo(x + dx, y + dy) > LANE_WIDTH * LANE_WIDTH) return 0;
         int minX = axis(Math.min(x, x + dx) - SEPARATION), maxX = axis(Math.max(x, x + dx) + SEPARATION);
@@ -160,14 +144,6 @@ final class Spacing {
                         this.contact = other;
                     }
                 }
-            }
-        }
-        for (Campfire campfire : campfires) {
-            float contact = sweep(x - campfire.x, y - campfire.y, dx, dy, lengthSquared, CAMP_SOLID + FOOTPRINT);
-            if (contact < best) {
-                best = Math.max(0, contact - CLEARANCE / length);
-                this.contact = null;
-                campContact = campfire;
             }
         }
         return best;

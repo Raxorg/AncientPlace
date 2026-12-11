@@ -6,9 +6,9 @@ class Creature {
     final Faction owner;
     final Card type;
     float x, y;
-    int hp, cooldown, siegeSwings;
+    int hp, cooldown;
     int spawnOrder, campHealTicks, campHealTick = -1;
-    boolean removed;
+    boolean removed, mushroom;
     int nextMovementCue;
     Road road;
     float distance;
@@ -17,12 +17,12 @@ class Creature {
     private float budget, hopPhase;
     private int hopTick, recoil;
     private float recoilX, recoilY;
-    private int lunge;
     private float lungeX, lungeY;
-    private int tongueTicks;
+    private int strikeAge = -1;
+    Creature strikeTarget;
+    Faction strikeWall;
     float tongueX, tongueY;
     private Creature passing;
-    private Campfire passingCamp;
     private int passOffset;
     boolean offRoad;
     Road rejoinRoad;
@@ -38,8 +38,15 @@ class Creature {
         return type != Card.STICKMAN || equipment == Card.SWORD;
     }
 
+    float battlefieldSize() { return type.battlefieldSize() * (mushroom ? 3 : 1); }
+
+    int attackDamage(Creature enemy) {
+        int base = enemy == null ? type.damage + type.wallBonus : type.beats(enemy.type) ? COUNTER_DAMAGE : type.damage;
+        return base * (mushroom ? 2 : 1);
+    }
+
     float lift(int ticks) {
-        if (engaged) return 0;
+        if (engaged || windingUp()) return 0;
         if (type == Card.FISH) return (float)Math.abs(Math.sin(travel * .16f)) * 3 * fishMotion;
         if (moved == 0) return 0;
         if (type == Card.DRAGON) {
@@ -60,7 +67,6 @@ class Creature {
         offRoad = false;
         rejoinRoad = null;
         passing = null;
-        passingCamp = null;
         distance = 0;
     }
 
@@ -74,22 +80,26 @@ class Creature {
             && distanceSquared(road.x(distance), road.y(distance)) <= LANE_WIDTH * LANE_WIDTH;
     }
 
+    boolean canAttackWall(Side side) {
+        if (type.projectileSpeed() == 0) return atWall(side);
+        int range = type.attackRange();
+        return road != null && road.to == side && onRoad()
+            && distanceSquared(road.x(road.length), road.y(road.length)) <= range * range;
+    }
+
     void marchToGate(Road next) {
         road = next;
         offRoad = false;
         rejoinRoad = null;
         passing = null;
-        passingCamp = null;
-        siegeSwings = 0;
-        distance = -(float)Math.sqrt(distanceSquared(next.x(0), next.y(0)));
+        distance = -Math.max(.01f, (float)Math.sqrt(distanceSquared(next.x(0), next.y(0))));
     }
 
     void beginTick() {
         moved = 0;
         budget = -1;
         if (recoil > 0) recoil--;
-        if (lunge > 0) lunge--;
-        if (tongueTicks > 0) tongueTicks--;
+        if (strikeAge >= 0 && ++strikeAge >= (type == Card.FROG ? TONGUE_TICKS : LUNGE_TICKS)) strikeAge = -1;
     }
 
     void finishTick() {
@@ -100,7 +110,7 @@ class Creature {
 
     void pursue(Spacing spacing) {
         walkTo(targetX, targetY, spacing, null);
-        if (road == null) return;
+        if (road == null || distance < 0) return;
         float along = road.project(x, y);
         offRoad |= distanceSquared(road.x(along), road.y(along)) > LANE_WIDTH * LANE_WIDTH;
         if (!offRoad && (distance >= 0 || along > 0)) distance = along;
@@ -116,13 +126,11 @@ class Creature {
         float along = rejoinRoad.project(x, y);
         if (!arrived && (spacing.free(this, joinX, joinY) || Math.abs(along - rejoinDistance) > 2 * FOOTPRINT
             || rejoinRoad.distanceSquaredTo(x, y) > (LANE_WIDTH - FOOTPRINT) * (LANE_WIDTH - FOOTPRINT))) return;
-        if (road.from != rejoinRoad.from || road.to != rejoinRoad.to) siegeSwings = 0;
         road = rejoinRoad;
         distance = along;
         rejoinRoad = null;
         offRoad = false;
         passing = null;
-        passingCamp = null;
     }
 
     boolean walkTo(float px, float py, Spacing spacing, Road lane) {
@@ -148,26 +156,43 @@ class Creature {
         return distanceSquared(px, py) < .0001f;
     }
 
-    boolean hit(Match.Events events) {
+    void windup(Creature target, Faction wall, float impactX, float impactY) {
         cooldown = type.interval;
-        Match.Hit hit = type == Card.DRAGON || type == Card.GOLEM ? Match.Hit.HEAVY : Match.Hit.MELEE;
-        boolean landed = target.takeDamage(owner, type.beats(target.type) ? COUNTER_DAMAGE : type.damage, x, y, events, hit);
-        if (landed) showStrike(target.x, target.y);
-        return landed;
+        strikeTarget = target;
+        strikeWall = wall;
+        strikeAge = 0;
+        aimStrike(impactX, impactY);
     }
 
-    private void showStrike(float impactX, float impactY) {
+    boolean windingUp() { return strikeTarget != null || strikeWall != null; }
+
+    boolean strikeReady() { return windingUp() && strikeAge == (type == Card.FROG ? TONGUE_EXTEND : LUNGE_WINDUP); }
+
+    void cancelStrike() {
+        strikeTarget = null;
+        strikeWall = null;
+    }
+
+    void resolveStrike(Match.Events events) {
+        if (strikeWall != null) {
+            strikeWall.incoming += attackDamage(null);
+        } else {
+            Match.Hit hit = type == Card.DRAGON || type == Card.GOLEM ? Match.Hit.HEAVY : Match.Hit.MELEE;
+            strikeTarget.takeDamage(owner, attackDamage(strikeTarget), x, y, events, hit);
+        }
+        cancelStrike();
+    }
+
+    void aimStrike(float impactX, float impactY) {
         face(impactX);
         if (type == Card.FROG) {
-            tongueTicks = TONGUE_TICKS;
             tongueX = impactX;
             tongueY = impactY;
-        } else if (type.projectileSpeed() == 0) {
+        } else {
             float distance = (float)Math.sqrt(distanceSquared(impactX, impactY));
             float scale = Math.min(8, distance / 3) / Math.max(.01f, distance);
             lungeX = (impactX - x) * scale;
             lungeY = (impactY - y) * scale;
-            lunge = LUNGE_TICKS;
         }
     }
 
@@ -176,18 +201,19 @@ class Creature {
     }
 
     private float lungeAmount() {
-        float wave = (float)Math.sin(Math.PI * (LUNGE_TICKS - lunge) / LUNGE_TICKS);
-        return lunge == 0 ? 0 : wave * wave;
+        if (strikeAge < 0 || type == Card.FROG) return 0;
+        float progress = strikeAge <= LUNGE_WINDUP ? strikeAge / (float)LUNGE_WINDUP
+            : (LUNGE_TICKS - strikeAge) / (float)(LUNGE_TICKS - LUNGE_WINDUP);
+        return progress * progress * (3 - 2 * progress);
     }
 
     float drawX() { return x + recoilX() + lungeX * lungeAmount(); }
     float drawY() { return y + recoilY() + lungeY * lungeAmount(); }
 
     float tongueProgress() {
-        if (tongueTicks == 0) return 0;
-        int age = TONGUE_TICKS - tongueTicks + 1;
-        return age <= TONGUE_EXTEND ? age / (float)TONGUE_EXTEND
-            : (TONGUE_TICKS + 1 - age) / (float)(TONGUE_TICKS + 1 - TONGUE_EXTEND);
+        if (strikeAge < 0 || type != Card.FROG) return 0;
+        return strikeAge <= TONGUE_EXTEND ? strikeAge / (float)TONGUE_EXTEND
+            : (TONGUE_TICKS - strikeAge) / (float)(TONGUE_TICKS - TONGUE_EXTEND);
     }
 
     boolean takeDamage(Faction attacker, int damage, float fromX, float fromY, Match.Events events) {
@@ -214,19 +240,7 @@ class Creature {
     float recoilY() { return recoilY * recoil / RECOIL_TICKS; }
     boolean recoiling() { return recoil >= RECOIL_TICKS - 1; }
 
-    boolean advance(Faction enemy, Spacing spacing) {
-        if (atWall(enemy.side) && enemy.alive()) {
-            if (cooldown == 0) {
-                cooldown = type.interval;
-                if (++siegeSwings == SIEGE_SWINGS) {
-                    enemy.incoming += type.siege;
-                    siegeSwings = 0;
-                    showStrike(x - enemy.side.forwardX * FOOTPRINT, y - enemy.side.forwardY * FOOTPRINT);
-                    return true;
-                }
-            }
-            return false;
-        }
+    void advance(Spacing spacing) {
         if (distance < 0) {
             float gateX = road.x(0), gateY = road.y(0);
             int slot = distance > -LANE_WIDTH ? spacing.gateSlot(this, road, false) : 0;
@@ -234,23 +248,20 @@ class Creature {
                 gateX = road.gateX(false, slot);
                 gateY = road.gateY(false, slot);
             }
-            if (walkTo(gateX, gateY, spacing, null) || road.project(x, y) > 0
-                && road.distanceSquaredTo(x, y) <= LANE_WIDTH * LANE_WIDTH) {
+            if (walkTo(gateX, gateY, spacing, null)) {
                 distance = road.project(x, y);
             } else {
                 distance = -(float)Math.sqrt(distanceSquared(road.x(0), road.y(0)));
             }
-            if (distance < 0) return false;
+            if (distance < 0) return;
         }
         float aim = road.steeringDistance(distance);
         if (passing != null && (passing.hp <= 0 || distance > road.project(passing.x, passing.y) + FOOTPRINT
             || distanceSquared(passing.x, passing.y) > 3 * LANE_WIDTH * LANE_WIDTH || road.length - distance < 2 * LANE_WIDTH)) {
             passing = null;
         }
-        if (passingCamp != null && (passingCamp.remaining == 0
-            || distance > road.project(passingCamp.x, passingCamp.y) + CAMP_SOLID + FOOTPRINT)) passingCamp = null;
         int slot = aim == road.length ? spacing.gateSlot(this, road, true) : 0;
-        if (passing != null || passingCamp != null) {
+        if (passing != null) {
             float next = Math.min(road.length, aim + 1);
             float dx = road.x(next) - road.x(aim), dy = road.y(next) - road.y(aim);
             walkTo(road.x(aim) + passOffset * dy, road.y(aim) - passOffset * dx, spacing, road);
@@ -262,26 +273,14 @@ class Creature {
             walkTo(road.x(next), road.y(next), spacing, road);
         }
         distance = road.project(x, y);
-        return false;
     }
 
     void yieldTo(Creature blocker, float dx, float dy) {
-        if (passing != null || passingCamp != null || road.length - distance < 2 * LANE_WIDTH) return;
+        if (passing != null || road.length - distance < 2 * LANE_WIDTH) return;
         passing = blocker;
         // Keep the chosen passing side until clear, so steering back to the center cannot pin a faster follower.
         int clearance = LANE_WIDTH - 6;
         passOffset = (blocker.x - x) * dy - (blocker.y - y) * dx > 0 ? -clearance : clearance;
-    }
-
-    void yieldTo(Campfire campfire) {
-        if (passingCamp != null) return;
-        passing = null;
-        passingCamp = campfire;
-        float along = road.project(campfire.x, campfire.y);
-        float next = Math.min(road.length, along + 1);
-        float dx = road.x(next) - road.x(along), dy = road.y(next) - road.y(along);
-        float across = (campfire.x - road.x(along)) * dy - (campfire.y - road.y(along)) * dx;
-        passOffset = across > 0 ? 6 - LANE_WIDTH : LANE_WIDTH - 6;
     }
 
     void setSpawn(float px, float py) {
@@ -300,11 +299,6 @@ class Creature {
         hp = type.health;
         Side base = owner.side;
         facingLeft = base.forwardX < 0;
-        float dx = x - base.x, dy = y - base.y;
-        float behind = Math.min(0, dx * base.forwardX + dy * base.forwardY);
-        dx -= behind * base.forwardX;
-        dy -= behind * base.forwardY;
-        float scale = BASE_RADIUS / Math.max(BASE_RADIUS, (float)Math.sqrt(dx * dx + dy * dy));
-        setSpawn(base.x + dx * scale, base.y + dy * scale);
+        setSpawn(x, y);
     }
 }

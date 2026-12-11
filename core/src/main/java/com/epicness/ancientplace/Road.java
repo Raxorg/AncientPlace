@@ -2,8 +2,8 @@ package com.epicness.ancientplace;
 
 /** Gate-to-gate polyline shared by movement, rendering and road selection. */
 class Road {
-    private static final float CORNER_APPROACH = 80, STRAIGHT_CENTER = 260;
-    private static final int ROUND_STEPS = 6;
+    private static final float CORNER_APPROACH = 80, STRAIGHT_CENTER = 215;
+    private static final int CURVE_SAMPLES = 128;
     private static final float[][] MIDDLE = middle();
     private static final Road[][] ROUTES = routes();
     final Side from, to;
@@ -13,7 +13,7 @@ class Road {
     Road(Side from, Side to) {
         this.from = from;
         this.to = to;
-        if (from.destination(1) == to) {
+        if (middleRoute()) {
             boolean vertical = from.x == 0;
             int direction = vertical ? from.forwardY : from.forwardX;
             float[] across = new float[MIDDLE[0].length], along = new float[across.length];
@@ -49,38 +49,31 @@ class Road {
         float tangent = Side.SOUTH.gateX(Side.EAST);
         float inset = Side.SOUTH.gateY(Side.EAST) - Side.SOUTH.y;
         float target = Rules.BASE_DISTANCE - tangent - CORNER_APPROACH + length(CORNER_APPROACH, inset);
-        float[][] points = new float[2][2 * (1 + 2 * (ROUND_STEPS + 1))];
+        float gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
+        float[][] points = new float[2][2 * CURVE_SAMPLES + 1];
         float low = 0, high = Rules.BASE_RADIUS;
         for (int iteration = 0; iteration < 24; iteration++) {
-            float offset = (low + high) / 2;
-            float gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
-            float bend = (gate + STRAIGHT_CENTER) / 2;
-            points[1][0] = -gate;
-            round(points, 1, 0, -gate, offset, -bend, 0, -STRAIGHT_CENTER);
-            round(points, ROUND_STEPS + 2, offset, -bend, 0, -STRAIGHT_CENTER, 0, STRAIGHT_CENTER);
-            int half = points[0].length / 2;
-            float measured = -points[1][half - 1];
-            for (int i = 1; i < half; i++) {
-                measured += length(points[0][i] - points[0][i - 1], points[1][i] - points[1][i - 1]);
+            float amplitude = (low + high) / 2;
+            float measured = 0, lastAcross = 0, lastAlong = 0;
+            // Cubed sine keeps slope and curvature at zero where the bend joins the gate and crossing.
+            for (int i = 1; i <= CURVE_SAMPLES; i++) {
+                float along = gate * i / CURVE_SAMPLES;
+                float u = Math.max(0, (along - STRAIGHT_CENTER) / (gate - STRAIGHT_CENTER));
+                float wave = (float)Math.sin(Math.PI * u);
+                float across = i == CURVE_SAMPLES ? 0 : amplitude * wave * wave * wave;
+                int front = CURVE_SAMPLES - i, back = CURVE_SAMPLES + i;
+                points[0][front] = across;
+                points[1][front] = -along;
+                points[0][back] = -across;
+                points[1][back] = along;
+                measured += length(across - lastAcross, along - lastAlong);
+                lastAcross = across;
+                lastAlong = along;
             }
-            if (measured < target) low = offset;
-            else high = offset;
-            for (int i = 0; i < half; i++) {
-                points[0][points[0].length - 1 - i] = -points[0][i];
-                points[1][points[1].length - 1 - i] = -points[1][i];
-            }
+            if (measured < target) low = amplitude;
+            else high = amplitude;
         }
         return points;
-    }
-
-    private static void round(float[][] points, int index, float ax, float ay, float bx, float by, float cx, float cy) {
-        float start = 58 / length(ax - bx, ay - by), end = 58 / length(cx - bx, cy - by);
-        for (int i = 0; i <= ROUND_STEPS; i++) {
-            float t = i / (float)ROUND_STEPS;
-            float lead = (1 - t) * (1 - t) * start, tail = t * t * end;
-            points[0][index + i] = bx + lead * (ax - bx) + tail * (cx - bx);
-            points[1][index + i] = by + lead * (ay - by) + tail * (cy - by);
-        }
     }
 
     private static float length(float dx, float dy) {
@@ -118,12 +111,15 @@ class Road {
     }
 
     private float sample(float[] points, float distance) {
-        for (int i = 1; i < distances.length; i++) {
-            if (distance > distances[i]) continue;
-            float fraction = (distance - distances[i - 1]) / (distances[i] - distances[i - 1]);
-            return points[i - 1] + fraction * (points[i] - points[i - 1]);
+        if (distance >= length) return points[points.length - 1];
+        int lo = 0, hi = distances.length - 1;
+        while (hi - lo > 1) {
+            int mid = (lo + hi) / 2;
+            if (distance <= distances[mid]) hi = mid;
+            else lo = mid;
         }
-        return points[points.length - 1];
+        float fraction = (distance - distances[lo]) / (distances[hi] - distances[lo]);
+        return points[lo] + fraction * (points[hi] - points[lo]);
     }
 
     boolean contains(float x, float y) {
@@ -131,12 +127,15 @@ class Road {
     }
 
     float steeringDistance(float along) {
+        if (middleRoute()) return Math.min(length, along + Rules.LANE_WIDTH);
         // Look ahead on the current segment, so a marcher at lane width rounds each bend into the next segment.
         for (int i = 1; i < distances.length; i++) {
             if (along < distances[i] - .05f) return Math.min(distances[i], along + Rules.LANE_WIDTH);
         }
         return length;
     }
+
+    private boolean middleRoute() { return from.destination(1) == to; }
 
     float distanceSquaredTo(float x, float y) {
         float along = project(x, y);
@@ -147,7 +146,18 @@ class Road {
     float project(float x, float y) {
         float nearest = Float.MAX_VALUE;
         float along = 0;
-        for (int i = 1; i < xs.length; i++) {
+        int first = 1, last = xs.length - 1;
+        if (middleRoute()) {
+            // A nearby sample gives an upper bound, so distant segments along the main axis can be skipped.
+            float gate = Rules.BASE_DISTANCE - Rules.BASE_RADIUS;
+            float position = (x * from.forwardX + y * from.forwardY + gate) * CURVE_SAMPLES / gate;
+            int sample = Math.max(0, Math.min(last, Math.round(position)));
+            float dx = x - xs[sample], dy = y - ys[sample];
+            float window = length(dx, dy) * CURVE_SAMPLES / gate;
+            first = Math.max(1, (int)Math.floor(position - window));
+            last = Math.min(last, (int)Math.ceil(position + window) + 1);
+        }
+        for (int i = first; i <= last; i++) {
             float dx = xs[i] - xs[i - 1], dy = ys[i] - ys[i - 1];
             float px = x - xs[i - 1], py = y - ys[i - 1];
             float t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy)));

@@ -98,7 +98,7 @@ class Faction {
 
     boolean canPlace(Card card) {
         if (!alive() || held != null || card == null || !card.matches(side)) return false;
-        if (card.tool()) return preferredToolTarget(card) != null;
+        if (card.targeted()) return preferredToolTarget(card) != null;
         if (card == Card.CAMP) return true;
         return card.building() ? built < sites.length : population() < capacity();
     }
@@ -140,28 +140,21 @@ class Faction {
         Placement.Status status = Placement.Status.VALID;
         Site site = null;
         Creature target = null;
-        if (!battlefield || !alive() || held == null || !held.matches(side)
-            || (held != Card.CAMP && !held.tool() && !side.placementArea(x, y))) {
+        if (!battlefield || !alive() || held == null || !held.matches(side)) {
             status = Placement.Status.OUTSIDE;
+        } else if (held.creature() && !side.creaturePlacementArea(x, y) || held.building() && !side.placementArea(x, y)
+            || held == Card.CAMP && !(Math.abs(x) <= BATTLEFIELD_EDGE && Math.abs(y) <= BATTLEFIELD_EDGE)) {
+            status = Placement.Status.AREA;
         } else if (!placingPurchase && gold < held.cost) {
             status = Placement.Status.GOLD;
-        } else if (held.tool()) {
+        } else if (held.targeted()) {
             target = toolTarget(held, x, y);
             if (target == null) status = Placement.Status.TARGET;
-        } else if (held == Card.CAMP) {
-            if (!combat.campfireClear(x, y)) status = Placement.Status.BLOCKED;
         } else if (held.building()) {
             site = nearestOpenSite(x, y);
             if (site == null) status = Placement.Status.SITE;
-        } else if (population() >= capacity()) {
+        } else if (held.creature() && population() >= capacity()) {
             status = Placement.Status.HOUSING;
-        } else {
-            // Preserve a small inset at the wall so the creature's footprint fits its drop.
-            float dx = x - side.x, dy = y - side.y;
-            float radius = BASE_RADIUS - FOOTPRINT;
-            float scale = radius / Math.max(radius, (float)Math.sqrt(dx * dx + dy * dy));
-            x = side.x + dx * scale;
-            y = side.y + dy * scale;
         }
         return new Placement(status, x, y, site, target);
     }
@@ -174,7 +167,8 @@ class Faction {
         }
         if (!placingPurchase) gold -= held.cost;
         if (placement.target != null) {
-            placement.target.equipment = held;
+            if (held == Card.MUSHROOM) placement.target.mushroom = true;
+            else placement.target.equipment = held;
             if (held == Card.PICKAXE && placement.target.type == Card.STICKMAN) mine.assign(placement.target);
         } else if (placement.site != null) {
             build(placement.site);
@@ -207,7 +201,9 @@ class Faction {
     }
 
     boolean canEquip(Card tool, Creature unit) {
-        if (!alive() || unit.owner != this || unit.hp <= 0 || unit.equipment != null) return false;
+        if (!alive() || unit.owner != this || unit.hp <= 0 || unit.removed) return false;
+        if (tool == Card.MUSHROOM) return !unit.mushroom;
+        if (unit.equipment != null) return false;
         if (tool == Card.SWORD) return unit.type == Card.STICKMAN && unit.road == null;
         if (tool != Card.PICKAXE) return false;
         if (unit.type == Card.STICKMAN) return unit.road == null && mine.available();
@@ -218,7 +214,7 @@ class Faction {
         for (Creature unit : home) {
             if (unit.type == Card.STICKMAN && canEquip(tool, unit)) return unit;
         }
-        if (tool == Card.PICKAXE) {
+        if (tool != Card.SWORD) {
             for (Creature unit : home) if (canEquip(tool, unit)) return unit;
             for (Creature unit : combat.marching) if (canEquip(tool, unit)) return unit;
         }
@@ -227,7 +223,7 @@ class Faction {
 
     Creature toolTarget(Card tool, float x, float y) {
         Creature target = nearestToolTarget(tool, home, x, y, null);
-        return tool == Card.PICKAXE ? nearestToolTarget(tool, combat.marching, x, y, target) : target;
+        return tool == Card.SWORD ? target : nearestToolTarget(tool, combat.marching, x, y, target);
     }
 
     private Creature nearestToolTarget(Card tool, List<Creature> units, float x, float y, Creature target) {

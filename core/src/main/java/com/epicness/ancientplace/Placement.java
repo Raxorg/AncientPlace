@@ -2,7 +2,7 @@ package com.epicness.ancientplace;
 
 /** The live result of resolving a held card against a release point. */
 final class Placement {
-    enum Status { VALID, OUTSIDE, GOLD, HOUSING, SITE, TARGET, BLOCKED }
+    enum Status { VALID, OUTSIDE, AREA, GOLD, HOUSING, SITE, TARGET }
 
     final Status status;
     final float x, y;

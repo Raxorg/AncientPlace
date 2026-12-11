@@ -80,7 +80,8 @@ public class MatchChecks {
         Card refill = f.hand[0];
         check(!f.place(999, 999) && f.gold == START_GOLD + INCOME && f.hand[0] == refill, "reject outside drop and preserve refill");
         Creature behind = new Creature(f, Card.FISH, 40, SOUTH.y - 100);
-        check(behind.x == 40 && behind.y == SOUTH.y, "clamp to straight edge");
+        check(behind.x == 40 && behind.y == SOUTH.y - 100 && SOUTH.creaturePlacementArea(behind.x, behind.y),
+            "backyard spawn keeps the accepted coordinates");
         check(!f.canTake(Card.FISH) && f.bag.size() == BAG_SIZE, "overflow blocks future hand plays");
     }
 
@@ -126,7 +127,7 @@ public class MatchChecks {
         for (int i = 0; i < TREE_PERIOD; i++) f.produce();
         check(f.waitingRecruits() == 2 && lift(f, Card.HOUSE), "one waiting bird per tree");
         f.place(SOUTH.x, SOUTH.y);
-        check(f.population() == START_CAP + HOUSE_CAP && f.capacity() == START_CAP + HOUSE_CAP && f.waitingRecruits() == 0,
+        check(f.population() == START_CAP + 3 && f.capacity() == START_CAP + HOUSE_CAP && f.waitingRecruits() == 0,
             "house releases immediately");
         while (f.built < f.sites.length) {
             check(lift(f, Card.HOUSE) && f.place(SOUTH.x, SOUTH.y), "available site");

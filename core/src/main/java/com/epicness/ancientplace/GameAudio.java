@@ -112,7 +112,6 @@ final class GameAudio implements Match.Events, Disposable {
     private float listenerX, listenerY, hearingRange = 650;
     private boolean unlocked = !browser, paused, interlude;
     private final int[] nextWall = new int[Side.ALL.length];
-    private final boolean[] cannonSiege = new boolean[Side.ALL.length];
     private int nextLaunch, nextMine;
     private boolean chestWave;
     private Creature complaint, incident;
@@ -271,24 +270,15 @@ final class GameAudio implements Match.Events, Disposable {
     }
 
     @Override
-    public void siegeCannon(Creature unit) {
-        // Wait for simultaneous wall damage to resolve before choosing the sound.
-        cannonSiege[unit.road.to.ordinal()] = true;
-    }
-
-    @Override
     public void wallDamaged(Faction faction, boolean player, int tick) {
         Side side = faction.side;
         int i = side.ordinal();
-        boolean cannon = cannonSiege[i];
-        cannonSiege[i] = false;
         if (!faction.alive()) {
             if (player) play(Cue.COLLAPSE);
             else positional(Cue.COLLAPSE, side.x, side.y, Cue.COLLAPSE.gain);
         } else if (tick >= nextWall[i]) {
             nextWall[i] = tick + 10;
-            Cue cue = cannon ? Cue.CANNON : Cue.WALL;
-            positional(cue, side.x, side.y, cue.gain);
+            positional(Cue.WALL, side.x, side.y, Cue.WALL.gain);
         }
     }
 
@@ -328,7 +318,6 @@ final class GameAudio implements Match.Events, Disposable {
         nextLaunch = nextMine = 0;
         for (int i = 0; i < nextWall.length; i++) {
             nextWall[i] = 0;
-            cannonSiege[i] = false;
         }
         complaint = incident = null;
     }

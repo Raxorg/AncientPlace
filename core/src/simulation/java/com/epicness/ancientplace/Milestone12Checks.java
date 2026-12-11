@@ -17,7 +17,7 @@ final class Milestone12Checks {
         meleeAndFacing();
         discoveryPausesWorld();
         campPlacementAndHealing();
-        campObstacle();
+        campPassage();
         handAndButtons();
         System.out.println("Milestone 12 checks passed: ranged tracking and arrival, defense eligibility and pulse, melee and facing, skulls, Camp, and input");
     }
@@ -101,16 +101,18 @@ final class Milestone12Checks {
         for (Card kind : new Card[]{CANNON, AIRSHIP}) {
             Match match = match();
             Road road = Road.between(SOUTH, NORTH);
-            Creature attacker = march(match, SOUTH, kind, road, road.length - kind.attackRange() + 1);
-            tick(match, 5);
-            check(!attacker.atWall(NORTH) && attacker.siegeSwings == 0 && match.at(NORTH).hp == WALL,
-                kind + " cannot siege from creature firing range");
-            attacker.setSpawn(road.x(road.length), road.y(road.length));
-            attacker.distance = road.length;
-            tick(match, (SIEGE_SWINGS - 1) * kind.interval);
-            check(match.at(NORTH).hp == WALL && attacker.siegeSwings == SIEGE_SWINGS - 1, "gate siege retains its swing cadence");
+            float along = road.length - kind.attackRange() + 8;
+            Creature attacker = march(match, SOUTH, kind, road, along);
             match.step();
-            check(match.at(NORTH).hp == WALL - kind.siege && match.combat.projectiles.isEmpty(), "fourth gate swing applies normal wall damage");
+            check(!attacker.atWall(NORTH) && attacker.moved == 0 && match.at(NORTH).hp == WALL
+                && match.combat.projectiles.size() == 1, "ranged siege launches before damage");
+            int flight = (int)Math.ceil(Math.sqrt(attacker.distanceSquared(road.x(road.length), road.y(road.length)))
+                * HZ / kind.projectileSpeed());
+            tick(match, flight - 1);
+            check(match.at(NORTH).hp == WALL, "wall takes no damage during flight");
+            match.step();
+            check(match.at(NORTH).hp == WALL - kind.damage - kind.wallBonus && match.combat.projectiles.isEmpty(),
+                "ranged wall damage applies once on arrival");
         }
     }
 
@@ -143,7 +145,7 @@ final class Milestone12Checks {
             Creature radial = idle(match, EAST, site.x + 80, site.y);
             Creature tied = idle(match, WEST, site.x - 80, site.y);
             check(NORTH.wallSector(sector.x, sector.y) == site.sector
-                && sector.distanceSquared(site.x, site.y) > DEFENSE_RADIUS * DEFENSE_RADIUS
+                && sector.distanceSquared(site.x, site.y) > defense.defenseRadius() * defense.defenseRadius()
                 && NORTH.wallSector(radial.x, radial.y) == -1, "sector and radius eligibility are independent");
             match.step();
             check(site.cooldown == TOWER_INTERVAL && site.pulse(match.ticks) > 1 && match.combat.projectiles.size() == 1
@@ -171,8 +173,9 @@ final class Milestone12Checks {
         Creature target = march(match, NORTH, STICKMAN, reverse, reverse.length / 2 - 15);
         float savedX = swordsman.x, savedY = swordsman.y, progress = swordsman.distance;
         match.step();
-        check(target.hp == STICKMAN.health - STICKMAN.damage && swordsman.cooldown == STICKMAN.interval, "melee still hits immediately");
-        tick(match, 3);
+        check(target.hp == STICKMAN.health && swordsman.cooldown == STICKMAN.interval, "melee cooldown starts with windup");
+        tick(match, LUNGE_WINDUP);
+        check(target.hp == STICKMAN.health - STICKMAN.damage, "melee hits at the peak");
         check(swordsman.drawY() > savedY && swordsman.x == savedX && swordsman.y == savedY
             && swordsman.distance == progress, "equipped attacker lunges only in presentation");
         tick(match, LUNGE_TICKS);
@@ -183,8 +186,8 @@ final class Milestone12Checks {
         Creature a = march(ending, SOUTH, BIRD, road, road.length / 2 - 15);
         Creature b = march(ending, NORTH, BIRD, reverse, reverse.length / 2 - 15);
         a.hp = b.hp = BIRD.damage;
-        ending.ticks = LIMIT - 1;
-        ending.step();
+        ending.ticks = LIMIT - 1 - LUNGE_WINDUP;
+        tick(ending, LUNGE_WINDUP + 1);
         check(ending.finished && ending.combat.marching.isEmpty() && ending.combat.deaths.size() == 2
             && ending.combat.deaths.get(0).y != ending.combat.deaths.get(1).y
             && a.owner.kills == 1 && b.owner.kills == 1, "simultaneous final kills each leave an independent skull");
@@ -216,18 +219,16 @@ final class Milestone12Checks {
         check(CAMP.cost == 3 && !CAMP.building() && !CAMP.producer() && !CAMP.creature(), "Camp is a separate placement");
         check(lift(player, CAMP) && player.resolve(0, 0, true).legal() && player.resolve(SOUTH.x, SOUTH.y + 105, true).legal(),
             "Camp previews on clear ground inside or outside the base");
-        Creature blocker = idle(match, NORTH, 0, 0);
-        check(player.release(0, 0, true).status == Placement.Status.BLOCKED && player.gold == gold && player.hand[0] == CAMP,
-            "a creature entering the preview invalidates release without payment");
-        blocker.setSpawn(300, 300);
+        idle(match, NORTH, 0, 0);
+        check(player.release(0, 0, false).status == Placement.Status.OUTSIDE && player.gold == gold && player.hand[0] == CAMP,
+            "HUD or viewport release returns the Camp unchanged");
         check(player.take(0) && player.place(0, 0) && player.gold == gold - CAMP.cost && player.built == 0,
-            "valid release spends gold and leaves plots free");
-        check(lift(player, CAMP) && player.resolve(28, 0, true).status == Placement.Status.BLOCKED
-            && player.resolve(SOUTH.x, SOUTH.y, true).status == Placement.Status.BLOCKED
-            && player.resolve(SOUTH.gateX(NORTH), SOUTH.gateY(NORTH) + 36, true).status == Placement.Status.BLOCKED
-            && player.resolve(player.sites[0].x, player.sites[0].y, true).status == Placement.Status.BLOCKED
-            && player.resolve(match.shop.layout.x, match.shop.layout.y, true).status == Placement.Status.BLOCKED,
-            "occupied fire, castle spawn, gate, plot, and market are blocked");
+            "a creature at the drop point does not invalidate Camp");
+        check(lift(player, CAMP) && player.resolve(0, 0, true).legal()
+            && player.resolve(SOUTH.x, SOUTH.y, true).legal()
+            && player.resolve(SOUTH.gateX(NORTH), SOUTH.gateY(NORTH) + 36, true).legal()
+            && player.resolve(player.sites[0].x, player.sites[0].y, true).legal(),
+            "fires can overlap each other, gates, plots and spawn points");
         check(player.place(60, 0) && match.combat.campfires.size() == 2 && player.waitingRecruits() == 0,
             "healing circles can overlap");
         int wounded = ally.hp;
@@ -270,7 +271,7 @@ final class Milestone12Checks {
             "flight and Camp resume on match ticks");
     }
 
-    private static void campObstacle() {
+    private static void campPassage() {
         Match match = match();
         Road road = Road.between(SOUTH, NORTH);
         float center = road.length / 2;
@@ -281,12 +282,9 @@ final class Milestone12Checks {
             match.step();
             minimum = Math.min(minimum, horse.distanceSquared(road.x(center), road.y(center)));
         }
-        check(minimum >= (CAMP_SOLID + FOOTPRINT - .01f) * (CAMP_SOLID + FOOTPRINT - .01f)
-            && horse.distance > center + 36, "swept movement avoids the solid footprint and passes on the road");
-        Spacing spacing = new Spacing(match.combat.campfires);
-        check(!spacing.free(horse, road.x(center), road.y(center)), "active campfire blocks entry");
+        check(minimum < 4 && horse.distance > center + 36, "the horse walks through the campfire center");
         tick(match, CAMP_DURATION - 85);
-        check(spacing.free(horse, road.x(center), road.y(center)), "expiration releases the obstacle");
+        check(match.combat.campfires.isEmpty(), "campfire disappears when it expires");
     }
 
     private static void handAndButtons() {

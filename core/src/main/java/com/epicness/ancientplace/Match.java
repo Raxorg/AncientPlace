@@ -18,7 +18,6 @@ class Match {
         default void creatureMoved(Creature unit, int tick) {}
         default void cannonShot(Creature unit) {}
         default void launched(Card source, float x, float y, int tick) {}
-        default void siegeCannon(Creature unit) { cannonShot(unit); }
         default void wallDamaged(Faction faction, boolean player, int tick) {}
         default void creatureHit(Creature unit) {}
         default void creatureHit(Creature unit, Hit hit) { creatureHit(unit); }
@@ -73,7 +72,6 @@ class Match {
             Faction faction = new Faction(side, combat, side == selectedSide ? bag : Faction.preset());
             factions[side.ordinal()] = faction;
         }
-        combat.setBattlefield(factions, shop.layout);
         Opponent.Style[] styles = Opponent.Style.values();
         if (withAI) {
             for (int i = styles.length - 1; i > 0; i--) {

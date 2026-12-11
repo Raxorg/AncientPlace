@@ -14,16 +14,6 @@ final class Campfire {
         this.y = y;
     }
 
-    boolean within(float px, float py, float radius) {
-        float dx = x - px, dy = y - py;
-        return dx * dx + dy * dy < radius * radius;
-    }
-
-    static boolean overlaps(float x, float y, float centerX, float centerY, float radius) {
-        float dx = x - centerX, dy = y - centerY, clearance = radius + CAMP_SOLID;
-        return dx * dx + dy * dy < clearance * clearance;
-    }
-
     boolean heal(Creature unit, int tick) {
         if (unit.owner != owner || unit.hp <= 0 || unit.hp >= unit.type.health || tick == unit.campHealTick) return false;
         if (unit.distanceSquared(x, y) > CAMP_HEAL * CAMP_HEAL) return false;

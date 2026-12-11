@@ -27,7 +27,7 @@ final class Milestone10Checks {
 
     private static void startingBags() {
         StartingBag bag = new StartingBag();
-        Card[] first = {CAMP, MUSHROOM_HUT, LODGE, GRANARY};
+        Card[] first = {CAMP, MUSHROOM, LODGE, GRANARY};
         Card[] unlock = {STAG, SPIDER, SENTINEL, AIRSHIP};
         for (Side side : ALL) {
             bag.choose(side);
@@ -136,9 +136,9 @@ final class Milestone10Checks {
             }
             Site tree = build(owner, TREE, 1);
             tree.remaining = 0;
-            Card variant = owner.side == NORTH ? LODGE : MUSHROOM_HUT;
+            Card variant = owner.side == NORTH ? LODGE : HOUSE;
             build(owner, variant, 2);
-            check(owner.capacity() == START_CAP + (variant == LODGE ? 5 : 1)
+            check(owner.capacity() == START_CAP + (variant == LODGE ? 5 : HOUSE_CAP)
                 && owner.population() == START_CAP + 1 && tree.remaining == TREE_PERIOD,
                 variant + " immediately releases a waiting recruit");
         }
@@ -183,8 +183,8 @@ final class Milestone10Checks {
             "Tree's bird retains its own sector");
 
         checkTroop(EAST, AIRSHIP, 5, 28, 66, 2, 36, 7);
-        checkTroop(SOUTH, STAG, 2, 14, 104, 2, 25, 1);
-        checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 1);
+        checkTroop(SOUTH, STAG, 2, 14, 104, 2, 25, 2);
+        checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 3);
         for (Card card : SHOP_POOL) check(card.faction == null, "no exclusives in the market");
         for (Card card : RECRUITS) check(card == BIRD || card == FISH || card == FROG, "no exclusives in castle recruits");
     }
@@ -194,19 +194,20 @@ final class Milestone10Checks {
         Faction owner = match.player;
         int balance = owner.gold;
         check(card.cost == cost && card.health == hp && card.speed == speed && card.damage == damage
-            && card.interval == cooldown && card.siege == wall, card + " ships its specified stats");
+            && card.interval == cooldown && card.damage + card.wallBonus == wall, card + " ships its specified stats");
         check(lift(owner, card) && owner.place(side.x, side.y) && owner.population() == 1 && owner.gold == balance - cost,
             card + " uses normal placement and housing");
         owner.route = owner.lanes[1];
         match.step();
         Creature unit = match.combat.marching.get(0);
-        check(unit.onRoad() && unit.hp == hp && unit.distance > 0, card + " deploys and marches normally");
+        check(!unit.onRoad() && unit.hp == hp && unit.distance < 0 && unit.moved > 0, card + " walks toward the gate after dispatch");
         unit.distance = unit.road.length;
         unit.x = unit.road.x(unit.distance);
         unit.y = unit.road.y(unit.distance);
-        unit.siegeSwings = SIEGE_SWINGS - 1;
         match.step();
-        check(match.at(unit.road.to).hp == WALL - wall, card + " uses normal siege cadence");
+        check(match.at(unit.road.to).hp == WALL, card + " starts a siege attack before damage");
+        for (int i = 0; i < LUNGE_WINDUP; i++) match.step();
+        check(match.at(unit.road.to).hp == WALL - wall, card + " applies its wall attack on impact");
     }
 
     private static void greenSupport() {
@@ -238,8 +239,8 @@ final class Milestone10Checks {
                 check(green.income() == INCOME + WINDMILL_INCOME, "Raider saves after its first income upgrade");
             }
         }
-        Match humanGreen = new Match(new Random(3), WEST, Collections.nCopies(BAG_SIZE, MUSHROOM_HUT));
-        check(Collections.frequency(humanGreen.player.bag, MUSHROOM_HUT) == BAG_SIZE, "human Green keeps normal custom cards");
+        Match humanGreen = new Match(new Random(3), WEST, Collections.nCopies(BAG_SIZE, MUSHROOM));
+        check(Collections.frequency(humanGreen.player.bag, MUSHROOM) == BAG_SIZE, "human Green keeps normal custom cards");
     }
 
     private static final class Saves implements HueProfile.Storage {
