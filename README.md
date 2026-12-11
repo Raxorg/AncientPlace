@@ -1,53 +1,53 @@
 # Ancient War
 
-Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.5 game design document](GDD/index.html) covers Milestone 12 and inventories all 48 atlas regions, including the in-game `skull` and `settingsGear`. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
+Ancient War is a real-time card battler for GDX Jam 39. The [Version 1.6 game design document](GDD/index.html) covers Milestone 13 and inventories all 48 atlas regions. The [Listening Room](GDD/listening-room/index.html) lets you audition the music and cues separately.
 
 ## Play the vertical slice
 
 Run `./gradlew lwjgl3:run` or `.\gradlew.bat lwjgl3:run` on Windows. The desktop game opens borderless on the primary display. Use `lwjgl3:run --args="--monitor=1"` to pick another display by its zero-based monitor index.
 
-1. Press a key, click or tap on the welcome screen. Pick North, East, South or West. Setup shows 14 shared cards and that faction’s two exclusives. Fill all 25 slots with legal cards, including duplicates, or load the shared Balanced Preset. Start and Enter both check the bag. Switching factions keeps shared cards and reports how many slots opened. Hover or tap the locked card to see its unlock condition.
+1. Press a key, click or tap on the welcome screen. Pick North, East, South or West. Setup shows 14 shared cards and that faction’s two exclusives. Fill all 25 slots with legal cards, including duplicates, or load the shared Balanced Preset. Start and either Enter key check the bag. Switching factions keeps shared cards and reports how many slots opened. Hover over a card for its role or unlock condition.
 2. The camera moves from the opening wide view to your base and the match UI fades in. Click up to two cards to mark them for replacement. Click again to unmark. Confirm with the button or Enter. Replacements come from the 21 entries outside your opening hand. Both clocks wait for confirmation.
-3. Drag a card from the four-card fan. The hovered card rises above its neighbors. You pay on valid release using live gold, housing, sites, tool targets and campfire clearances. Drop creatures and plot buildings inside your front semicircle. Camp can go on clear battlefield ground beyond the base. A valid crowded creature drop reserves one housing slot and can queue for space. An invalid drop returns the card to its slot while that deal is active. After a reset it discards the old card and leaves the four newly dealt cards intact.
+3. Drag a card from the four-card fan. The hovered card rises above its neighbors. You pay on valid release using live gold, housing, sites and target eligibility. Drop creatures in your front semicircle or rectangular backyard. Plot buildings use the front semicircle. Camp can go on occupied battlefield ground. A valid crowded drop reserves one housing slot and can queue for space. An invalid release returns the card while that deal is active. After a reset it discards the old card and leaves the four newly dealt cards intact.
 4. Click one of the four offers under the shared market awning to pay and claim it. The card flies to your purchase slot, which stays occupied until a valid free placement or equip. An invalid drop returns it to that slot, even across resets. A successful play adds one copy to the bag at its normal cost for future draws.
-5. Click a road out of your base to dispatch creatures played from cards. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
-6. Watch the disc for a chest icon. When that cycle ends, empty outer corners refill together. The first wave arrives at 72 seconds. Troops at or past a corner on its route can capture it. Opposing marchers inside the dotted circle freeze progress, including marchers on other routes. A rival must drain the previous claim before taking over.
-7. Use the bottom-right cog to open **Settings** for saved audio controls, or **?** to open **Controls** for input help. Esc opens the pause panel or resumes play. Both panels and the Codex keep the match paused until you Resume. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Click Play Again or press Enter once results appear to return to setup.
+5. Click a road out of your base to dispatch creatures played from cards. They walk from their current positions to the selected gate. Hold keeps this group home to defend. Changing orders affects future departures only. Birds beat fish, fish beat frogs and frogs beat birds.
+6. Watch the gold disc for a chest icon. When that cycle ends, empty outer corners refill together. The first wave arrives at 72 seconds. Troops at or past a corner on its route can capture it. Opposing marchers inside the dotted circle freeze progress. A rival must drain the previous claim before taking over. The purple outer ring tracks ten minutes of active play clockwise, with a bright 12 o’clock marker from 9:00.
+7. Use the bottom-right cog for **Settings** and **?** for **Controls**. Esc opens the pause panel or resumes. Pan with WASD, arrows or right drag. Zoom with Q/E or the wheel. Space returns to the overview. Either Enter key also confirms the mulligan, resumes from pause, dismisses a ready discovery or activates **Play Again** when offered. If your faction falls and the rivals continue, choose **Play Again** or **Keep Spectating**.
 
 The shared Balanced Preset holds 3 birds, 3 fish, 3 frogs, 4 houses, 2 trees, 2 stickmen and 1 each of sword, pickaxe, horse, cannon, golem, dragon, tower and windmill.
 
-A completed win, defeat or draw unlocks the second card for each faction and the hue picker. Existing unlocks carry over. Click or drag on the hue bar to preview and release to save. **Reset** restores the default. The chosen hue saves across matches and restarts, with the faction’s default saturation and value.
+A completed win, defeat or draw unlocks the second card for each faction and the hue picker. Your defeat counts when your wall falls, even if you return to setup before the rivals finish. Existing unlocks carry over. Click or drag on the hue bar to preview and release to save. **Reset** restores the default.
 
 ## Faction cards
 
 | Faction | Available immediately | Complete a match |
 | --- | --- | --- |
-| North / Red | **Lodge** · 3 gold, +5 housing | **Sentinel** · 4 gold, defensive projectile for 4 damage and a 1-second cooldown |
+| North / Red | **Lodge** · 3 gold, +5 housing | **Sentinel** · 4 gold, 240-unit local radius plus wall-sector coverage, 4 damage and a 1-second cooldown |
 | East / Yellow | **Granary** · 4 gold, +2 gold per reset | **Airship** · 5 gold, mobile ranged siege with 28 HP and 7 wall damage |
 | South / Blue | **Camp** · 3 gold, temporary healing campfire | **Stag** · 2 gold, fast scout with 14 HP |
-| West / Green | **Mushroom Hut** · 1 gold, +1 housing | **Spider** · 2 gold, light melee with 16 HP and 3 damage |
+| West / Green | **Mushroom** · 1 gold, triples a friendly creature’s displayed size and doubles its outgoing damage for life | **Spider** · 2 gold, light melee with 16 HP and 3 damage |
 
 Faction cards come from the human player’s starting bag. The shared market and automatic castle recruit pools stay the same. See the [card values](GDD/index.html#faction-cards) for full stats.
 
 ## Build and deploy
 
-The four bases sit at the edge midpoints of a 2×2 road grid. All six routes measure about 1,794 world units from gate to gate. The orange clockwork stall sits behind and to the right of the human castle, clear of roads and the backyard mine. Drag a Tree to preview its site and permanent road. A 2-gold House adds three housing slots in any sector and uses `houseAlternate` art. The Lodge uses `house`.
+The four bases sit at the edge midpoints of a 2×2 road grid. The middle routes curve smoothly into an open crossing. All six routes measure about 1,794 world units from gate to gate. The larger clockwork stall sits behind and to the right of the human castle. Its layered awning and armillary leave a clear row for four live offers. Cards use stepped corners based on GDD Reference 02. A 2-gold House adds four housing slots and uses `houseAlternate` art. The Lodge still adds five.
 
-Camp previews a 16-world-unit solid footprint and 96-world-unit healing radius. Its provisional lifetime is 12 seconds. A living ally in range gains 1 HP per second up to normal maximum HP. Overlapping fires heal at the same rate as one. Camp uses no plot and its footprint clears creatures, other fires, walls, buildings, plots, gates and spawn positions. Swept movement lets troops go around the footprint. Expiration removes the healing area and the obstacle.
+Camp previews a 144-world-unit healing radius at 50% opacity. It lasts 12 seconds and leaves ground movement and spawn positions clear. A living ally in range gains 1 HP per second up to normal maximum HP. Overlapping fires heal at the same rate as one.
 
 Select one of your buildings and click **Demolish** to free the plot. Demolition gives no refund and immediately removes the building’s housing or income. Existing creatures and recruits already in the entry queue remain. A recruit still waiting inside the building and any partial production are lost.
 
 On opening confirmation and at every reset, each surviving castle recruits four creatures for free. Each is independently a bird, fish or frog with equal odds. One goes left, two go down the middle and one goes right. Hold and direct road orders apply only to directly played creatures.
 
-Every creature draws individually with a 13-world-unit footprint radius. Dragons and golems use 39-world-unit battlefield art, up from 26. Swept collision and short sidesteps let faster troops pass when there is room. Recruits and direct deployments queue behind blocked entrances. Troops use their actual positions and projected route progress. Lateral movement within a lane still counts toward chest coverage once the troop passes the corner.
+Every creature has a 13-world-unit footprint radius. Golems and both Dragon variants double their Milestone 12 display size, while Airships triple theirs. All three now use a nominal 78-world-unit battlefield size. Swept collision and short sidesteps let faster troops pass. A queued creature enters once space opens, with its original payment and housing reservation.
 
-Road troops detect enemies at 112 world units, pursue at their normal average speed, and strike within 32 units in melee. After leaving the road in a fight, they walk to the nearest eligible point on any road, with ties favoring their old road. They can contest a chest while pursuing inside its circle. Siege requires reaching the destination gate and deals wall damage after four siege swings. Held defenders close locally and return to their posts. Troops reaching a fallen castle keep moving through the ruins toward a surviving rival.
+Road troops detect enemies at 112 world units and can start melee within 32 units. Damage resolves four ticks into a lunge, or two ticks into a frog tongue strike. The original target must still be valid at impact, and cooldown runs from windup start. A melee creature can attack the destination wall from its gate on each cooldown and deals its regular damage. Troops reaching a fallen castle continue through the ruins toward a surviving rival.
 
-Cannon and Airship are the only ranged creatures. They stop and fire within provisional ranges of 104 and 88 world units, respectively. Their shots travel at 300 and 360 world units per second. Tower and Sentinel shoot the nearest living enemy in their existing 72-unit wall-sector band or within a provisional 120-world-unit radius of the building. Earlier creature spawn breaks exact ties. Both defenses fire at 420 world units per second with a 1-second cooldown. These speeds are provisional.
+Cannon and Airship fire at creatures or the assigned destination gate from 104 and 88 world units, respectively. Their shots travel at 300 and 360 world units per second. They deal 2 damage to creatures. Landed wall shots deal 9 for Cannon (2 + 7) and 7 for Airship (2 + 5). Tower and Sentinel shoot the nearest eligible enemy in the existing 72-unit wall-sector band or their respective 120- and 240-unit local radii. Earlier creature spawn breaks exact ties. Both defenses fire at 420 world units per second on a 1-second cooldown. Ranges, speeds and wall bonuses are provisional.
 
 Ranged shots follow their target as faction-colored circles. Cooldown and the defensive scale pulse start at launch. Damage, recoil and any kill credit resolve once on arrival. A shot whose target dies in flight disappears at the target’s last position. Shots, healing and campfire lifetime follow match ticks, including pauses for discovery reveals.
 
-Melee attackers lunge visually while frogs keep their tongue strike. Frogs hop for 14 ticks and pause for 10, covering 40.8 world units in 0.80 seconds at an average of 51 units per second. Fish roll and flick their tails. Hits recoil the sprite and its equipment. Each battlefield death leaves a skull that rises and fades, including on the closing tick.
+Lunge, tongue and hit recoil affect only the drawing. Death skulls rise and fade in the creature’s displayed faction color, including the player’s custom hue. Mushroom uses the targeted-card preview within 36 units. It works on an equipped creature, doubles regular, counter and wall damage, and marks the larger sprite with a purple ring and mushroom icon. A creature can receive Mushroom once.
 
 ## Rival tactics
 
@@ -104,7 +104,7 @@ Confirming the opening hand starts Clockwork Kingdom and the match clock togethe
 
 Settings and Controls pause the match score. Lanterns Below plays while browsing the Codex. Closing it during a match returns to the paused panel. A discovery plays one short musical edit, then waits in silence until dismissal. The battle score fades out at match end. Victory, Defeat or Draw plays once when the scoreboard appears, after any final skull animation. Play Again can interrupt it.
 
-The market plays one global cue per reset, including the chest wave only if a new chest appears. Card lifts, returns, refusals, construction, tools and demolition have distinct feedback. Purchases sound at payment and slot arrival. Nearby workers strike crystal, camps signal effective healing and dragons can complain after the deal.
+The market plays one global cue per reset, including the chest wave only if a new chest appears. Card lifts, returns, refusals, construction, tools and demolition have distinct feedback. Purchases sound at payment and slot arrival. Nearby workers strike crystal, camps signal effective healing and dragons can complain after the deal. The battle score continues while spectating.
 
 Up to four positional voices share the battlefield. Movement and secondary details leave one place for prominent events. Only one impact or combat death plays at once. Launch sounds belong to the shooter, hits to resolved damage, and a falling castle replaces the final wall hit. The player’s own collapse stays audible across the map.
 
@@ -118,7 +118,7 @@ Each sector holds five buildings, for 15 per base. Chest capture takes 12 second
 
 Barlow Regular and Bold are bundled as bitmap fonts for all platforms. [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/barlow) · [SIL Open Font License](assets/fonts/OFL.txt)
 
-Run `./gradlew core:milestone12Checks` for headless combat, Camp, facing and input checks. The `core:test` task also runs the earlier milestone and atlas checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
+Run `./gradlew core:milestone13Checks` for headless placement, combat timing and match UI checks. The `core:test` task also runs the earlier milestones, atlas and Audio Pass 2 checks. Card stats live in [Card.java](core/src/main/java/com/epicness/ancientplace/Card.java) and shared rules in [Rules.java](core/src/main/java/com/epicness/ancientplace/Rules.java).
 
 ## Platforms
 
