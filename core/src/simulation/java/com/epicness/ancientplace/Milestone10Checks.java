@@ -220,9 +220,9 @@ final class Milestone10Checks {
         check(south.combat.marching.stream().anyMatch(unit -> unit.type == BIRD && unit.road == blue.lanes[0]),
             "Tree's bird retains its own sector");
 
-        checkTroop(EAST, AIRSHIP, 5, 28, 66, 4, 36, 9);
-        checkTroop(SOUTH, STAG, 2, 20, 124, 3, 25, 3);
-        checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 3);
+        checkTroop(EAST, AIRSHIP, 5, 30, 52.8f, 4, 36, 9);
+        checkTroop(SOUTH, STAG, 2, 22, 99.2f, 3, 25, 3);
+        checkTroop(WEST, SPIDER, 2, 18, 60.8f, 3, 20, 3);
         for (Card card : SHOP_POOL) check(card.faction == null, "no exclusives in the market");
         for (Card card : RECRUITS) check(card == BIRD || card == FISH || card == FROG, "no exclusives in castle recruits");
     }
@@ -273,7 +273,7 @@ final class Milestone10Checks {
                 && owner.gold == gold && owner.hand[0] == WHEAT, "a drop beyond the battlefield returns Wheat");
     }
 
-    private static void checkTroop(Side side, Card card, int cost, int hp, int speed, int damage, int cooldown, int wall) {
+    private static void checkTroop(Side side, Card card, int cost, int hp, float speed, int damage, int cooldown, int wall) {
         Match match = fixture(side);
         Faction owner = match.player;
         int balance = owner.gold;

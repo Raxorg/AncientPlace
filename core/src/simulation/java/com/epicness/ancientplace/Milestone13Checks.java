@@ -81,7 +81,7 @@ final class Milestone13Checks {
         check(player.waiting.isEmpty() && match.combat.marching.contains(queued) && queued.distance < 0
             && queued.distanceSquared(x, y) < 32 * 32 && player.population() == 2 && player.gold == 40 - HORSE.cost,
             "queued horse is admitted once and begins normal gate movement in its backyard");
-        for (int i = 0; i < 260 && !queued.onRoad(); i++) {
+        for (int i = 0; i < 325 && !queued.onRoad(); i++) {
             float beforeX = queued.x, beforeY = queued.y;
             match.step();
             check(queued.distanceSquared(beforeX, beforeY) <= 10, "no teleport along the full backyard approach");
@@ -146,7 +146,7 @@ final class Milestone13Checks {
         green.started = true;
         Faction player = green.player;
         Site site = player.sites[0];
-        check(lift(player, HOUSE) && player.place(site.x, site.y) && player.capacity() == 12
+        check(lift(player, HOUSE) && player.place(site.x, site.y) && player.capacity() == START_CAP + HOUSE_CAP
             && player.demolish(site) && player.capacity() == START_CAP, "House adds and removes four housing");
         Creature dragon = green.combat.spawn(player, DRAGON, WEST.x + 120, WEST.y);
         green.combat.enter(dragon, null);

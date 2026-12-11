@@ -3,26 +3,26 @@ package com.epicness.ancientplace;
 /** Playtest stats use gold, HP, world units per second and 30 ticks per second. */
 enum Card {
     // Creatures list cost, HP, speed, regular damage, attack interval and bonus wall damage.
-    BIRD("bird", "Counters fish", 1, 24, 61, 3, 26, 0),
-    FISH("fish", "Counters frogs", 1, 24, 46, 3, 30, 0),
-    FROG("frog", "Counters birds", 1, 24, 51, 3, 28, 0),
+    BIRD("bird", "Counters fish", 1, 26, 48.8f, 3, 26, 0),
+    FISH("fish", "Counters frogs", 1, 26, 36.8f, 3, 30, 0),
+    FROG("frog", "Counters birds", 1, 26, 40.8f, 3, 28, 0),
     HOUSE("houseAlternate", "+" + Rules.HOUSE_CAP + " housing", 2, Kind.HOUSING, Rules.HOUSE_CAP, null),
     TREE("tree", "Recruits birds", 3, Kind.PRODUCTION, Rules.TREE_PERIOD, null),
-    STICKMAN("stickman", "Idle until armed", 1, 18, 50, 3, 30, 0),
+    STICKMAN("stickman", "Idle until armed", 1, 20, 40, 3, 30, 0),
     SWORD("sword", "+3 Stickman damage, +1 for others", 1, Kind.TOOL, 0, null),
-    HORSE("horse", "Fast cavalry with 3 damage per hit", 3, 18, 94, 3, 25, 0),
-    CANNON("cannon", "Ranged siege", 4, 14, 28, 2, 40, 7),
-    GOLEM("golem", "Durable frontline", 4, 54, 30, 3, 34, 0),
-    DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 0),
+    HORSE("horse", "Fast cavalry with 3 damage per hit", 3, 20, 75.2f, 3, 25, 0),
+    CANNON("cannon", "Ranged siege", 4, 16, 22.4f, 2, 40, 7),
+    GOLEM("golem", "Durable frontline", 4, 56, 24, 3, 34, 0),
+    DRAGON("dragon", "Heavy attacker", 6, 42, 44, 7, 30, 0),
     TOWER("tower", "Sector defense", 3, Kind.DEFENSE, Rules.TOWER_DAMAGE, null),
     WINDMILL("windmill", "+1 gold per cycle", 2, Kind.ECONOMY, Rules.WINDMILL_INCOME, null),
     LODGE("house", "+5 housing", 2, Kind.HOUSING, 5, Side.NORTH),
     SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
     WHEAT("wheat", "First ally to touch it heals " + Rules.WHEAT_HEAL + " HP", 1, Kind.PICKUP, 0, Side.EAST),
-    AIRSHIP("zeppelin", "Mobile siege, 4 base damage", 5, Side.EAST, true, 28, 66, 4, 36, 5),
-    STAG("deer", "South's fast cavalry", 2, Side.SOUTH, false, 20, 124, 3, 25, 0),
+    AIRSHIP("zeppelin", "Mobile siege, 4 base damage", 5, Side.EAST, true, 30, 52.8f, 4, 36, 5),
+    STAG("deer", "South's fast cavalry", 2, Side.SOUTH, false, 22, 99.2f, 3, 25, 0),
     CAMP("campfire", "Nearby allies heal " + Rules.CAMP_HEAL_AMOUNT + " HP/sec for 12s", 3, Kind.CAMPFIRE, 0, Side.SOUTH, true),
-    SPIDER("spider", "Light melee", 2, Side.WEST, false, 16, 76, 3, 20, 0),
+    SPIDER("spider", "Light melee", 2, Side.WEST, false, 18, 60.8f, 3, 20, 0),
     MUSHROOM("shroom", "Triples size and doubles damage", 1, Kind.BUFF, 0, Side.WEST, true);
 
     private enum Kind { CREATURE, TOOL, HOUSING, PRODUCTION, DEFENSE, ECONOMY, CAMPFIRE, PICKUP, BUFF }
@@ -32,13 +32,14 @@ enum Card {
     private final int bonus;
     final Side faction;
     final boolean requiresCompletion;
-    final int regionIndex, cost, health, speed, damage, interval, wallBonus;
+    final int regionIndex, cost, health, damage, interval, wallBonus;
+    final float speed;
 
-    Card(String region, String role, int cost, int health, int speed, int damage, int interval, int wallBonus) {
+    Card(String region, String role, int cost, int health, float speed, int damage, int interval, int wallBonus) {
         this(region, role, cost, Kind.CREATURE, 0, null, -1, false, health, speed, damage, interval, wallBonus);
     }
 
-    Card(String region, String role, int cost, Side faction, boolean locked, int health, int speed, int damage, int interval,
+    Card(String region, String role, int cost, Side faction, boolean locked, int health, float speed, int damage, int interval,
          int wallBonus) {
         this(region, role, cost, Kind.CREATURE, 0, faction, -1, locked, health, speed, damage, interval, wallBonus);
     }
@@ -56,7 +57,7 @@ enum Card {
     }
 
     Card(String region, String role, int cost, Kind kind, int bonus, Side faction, int regionIndex, boolean requiresCompletion,
-         int health, int speed, int damage, int interval, int wallBonus) {
+         int health, float speed, int damage, int interval, int wallBonus) {
         this.region = region;
         this.role = role;
         this.cost = cost;

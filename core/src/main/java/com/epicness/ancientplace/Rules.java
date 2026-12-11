@@ -6,10 +6,10 @@ final class Rules {
     static final int CYCLE = 24 * HZ, LIMIT = 25 * CYCLE;
     static final int WALL = 100, START_GOLD = 5, INCOME = 4;
     static final Card[] RECRUITS = {Card.BIRD, Card.FISH, Card.FROG};
-    static final int[] CASTLE_LANES = {2, 1, 1, 0}; // Left, middle, middle, right.
+    static final int[] CASTLE_LANES = {2, 1, 0, 2, 1, 0, 1}; // Two per side, three down the middle.
     static final int BAG_SIZE = 25, HAND = 4, MAX_REPLACEMENTS = 2;
     static final int TREE_PERIOD = CYCLE * 13 / 10;
-    static final int START_CAP = 8, HOUSE_CAP = 4, OFFERS = 4;
+    static final int START_CAP = 12, HOUSE_CAP = 4, OFFERS = 4;
     static final Card[] SHOP_POOL = {Card.HOUSE, Card.TREE, Card.STICKMAN, Card.HORSE, Card.CANNON,
         Card.GOLEM, Card.DRAGON, Card.TOWER, Card.WINDMILL};
     static final int SHOP_MIN = 4 * HZ, SHOP_MAX = 7 * HZ;

@@ -39,21 +39,23 @@ public class MatchChecks {
         m.start();
         m.start();
         for (Faction f : m.factions) {
-            check(f.gold == START_GOLD && f.population() == 4 && f.route == null, "four free opening recruits");
-            for (int i = 0; i < 4; i++) {
-                Creature recruit = m.combat.marching.get(4 * f.side.ordinal() + i);
-                int lane = i == 0 ? 2 : i == 3 ? 0 : 1;
-                check(recruit.owner == f && recruit.road == f.lanes[lane] && recruit.hp == 24,
-                    "opening recruits use the left, middle, middle and right lanes");
+            check(f.gold == START_GOLD && f.capacity() == 12 && f.population() == 7 && f.route == null,
+                "starting housing and seven free opening recruits");
+            int[] counts = new int[3];
+            for (Creature recruit : m.combat.marching) {
+                if (recruit.owner != f) continue;
+                check(recruit.hp == 26, "basic recruits start at 26 HP");
+                counts[f.side.sector(recruit.road.to)]++;
             }
+            check(counts[0] == 2 && counts[1] == 3 && counts[2] == 2, "three middle recruits and two per side");
         }
         m.ticks = CYCLE - 1;
         m.step();
-        for (Faction f : m.factions) check(f.gold == START_GOLD + INCOME && f.population() == 8, "shared payday and recruits");
+        for (Faction f : m.factions) check(f.gold == START_GOLD + INCOME && f.population() == 14, "shared payday and recruits");
         m.ticks = LIMIT - 1;
         m.step();
         check(m.finished && m.winner == null && m.ticks == LIMIT, "ten minute tie");
-        check(m.at(SOUTH).gold == START_GOLD + INCOME && m.at(SOUTH).population() == 8, "no 26th payday or recruit");
+        check(m.at(SOUTH).gold == START_GOLD + INCOME && m.at(SOUTH).population() == 14, "no 26th payday or recruit");
     }
 
     private static void cards() {
@@ -102,16 +104,17 @@ public class MatchChecks {
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
         check(f.population() == START_CAP - 1 && lift(f, Card.FROG), "lift before production");
         m.step();
-        check(f.population() == START_CAP + 5, "both trees before castle overflow");
+        int excess = 1 + CASTLE_LANES.length;
+        check(f.population() == START_CAP + excess, "both trees before castle overflow");
         check(!f.place(SOUTH.x, SOUTH.y), "filled housing rejects an old drag");
         f.route = new Road(SOUTH, EAST);
         for (Site site : f.sites) if (site.type == Card.TREE) site.remaining = 1;
-        advance(m, 4 * HZ);
-        check(f.population() == START_CAP + 5 && f.home.isEmpty() && !f.canTake(Card.BIRD)
+        for (int tick = 0; tick < 8 * HZ && !f.home.isEmpty(); tick++) m.step();
+        check(f.population() == START_CAP + excess && f.home.isEmpty() && !f.canTake(Card.BIRD)
             && f.waitingRecruits() == 2, "marchers occupy slots and trees wait");
         int deaths = 0;
         for (Creature unit : m.combat.marching) {
-            if (unit.owner == f && deaths++ < 5) unit.hp = 0;
+            if (unit.owner == f && deaths++ < excess) unit.hp = 0;
         }
         m.step();
         check(f.population() == START_CAP && f.waitingRecruits() == 2, "full after deaths");
@@ -251,7 +254,7 @@ public class MatchChecks {
                         Creature opponent = march(m, b, NORTH, SOUTH, .46f);
                         opponent.x += i * (2 * FOOTPRINT + 1);
                     }
-                    advance(m, 7 * HZ);
+                    for (int tick = 0; tick < 12 * HZ && m.at(SOUTH).kills + m.at(NORTH).kills == 0; tick++) m.step();
                     check(m.at(count == 1 ? SOUTH : NORTH).kills == 1, "counter and pair " + a);
                 }
             }
@@ -282,7 +285,7 @@ public class MatchChecks {
         m.at(WEST).incoming = WALL;
         advance(m, 4 * HZ);
         check(late.road.from == NORTH && late.road.to == EAST && late.distance < 0, "only living rival");
-        advance(m, 9 * HZ);
+        advance(m, 12 * HZ);
         check(late.distance > 0 && late.owner.home.isEmpty(), "cross ruins without returning");
         m.ticks = CYCLE - 1;
         m.step();

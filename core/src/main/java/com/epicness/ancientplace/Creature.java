@@ -137,7 +137,7 @@ class Creature {
         float remaining = (float)Math.sqrt(dx * dx + dy * dy);
         if (remaining < .01f) return true;
         if (budget < 0) {
-            budget = (float)type.speed / HZ;
+            budget = type.speed / HZ;
             if (type == Card.FROG) {
                 hopPhase = (hopTick + 1f) / HOP_TICKS;
                 budget = hopTick < HOP_TICKS ? budget * HOP_CYCLE / HOP_TICKS : 0;

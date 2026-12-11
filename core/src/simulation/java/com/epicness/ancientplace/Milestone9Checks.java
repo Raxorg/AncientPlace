@@ -71,10 +71,11 @@ final class Milestone9Checks {
         check(player.waiting.size() == 2 + CASTLE_LANES.length &&
             player.population() == population + 1 + CASTLE_LANES.length, "all free recruits retain reservations");
         for (int i = 0; i < 3; i++) match.step();
-        check(player.waiting.size() == 6 && match.combat.marching.isEmpty(), "crowding keeps entries queued");
+        check(player.waiting.size() == 2 + CASTLE_LANES.length && match.combat.marching.isEmpty(), "crowding keeps entries queued");
         for (Creature blocker : player.home) blocker.hp = 0;
         match.step();
-        check(player.waiting.isEmpty() && player.home.size() == 2 && match.combat.marching.size() == 4, "all committed entries drain");
+        check(player.waiting.isEmpty() && player.home.size() == 2 && match.combat.marching.size() == CASTLE_LANES.length,
+            "all committed entries drain");
         for (int i = 0; i < CASTLE_LANES.length; i++) {
             check(match.combat.marching.get(i).road == player.lanes[CASTLE_LANES[i]], "queued recruits keep fixed lanes");
         }
@@ -82,7 +83,7 @@ final class Milestone9Checks {
             match.step();
             separated(match);
         }
-        check(player.population() == 6 && player.bag.size() == bagSize && player.gold == gold,
+        check(player.population() == 2 + CASTLE_LANES.length && player.bag.size() == bagSize && player.gold == gold,
             "draining never duplicates a recruitment, card, or payment");
     }
 
@@ -227,7 +228,7 @@ final class Milestone9Checks {
             match.step();
             check((frog.moved > 0) == (i < HOP_TICKS), "frog simulation hops then pauses");
         }
-        check(Math.abs(frog.distance - start - 40.8f) < .003f && Card.FROG.speed == 51,
+        check(Math.abs(frog.distance - start - 32.64f) < .003f && Card.FROG.speed == 40.8f,
             "a complete unobstructed hop-and-pause cycle preserves average travel");
     }
 
