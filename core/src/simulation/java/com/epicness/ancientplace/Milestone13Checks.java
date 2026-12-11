@@ -181,12 +181,13 @@ final class Milestone13Checks {
         Site near = defenses.player.sites[0], far = defenses.player.sites[1];
         near.type = TOWER;
         far.type = SENTINEL;
-        Creature enemy = new Creature(defenses.at(NORTH), STICKMAN, far.x, far.y - 194);
+        Creature enemy = new Creature(defenses.at(NORTH), STICKMAN, far.x, far.y - 320);
         enemy.owner.home.add(enemy);
         check(SOUTH.wallSector(enemy.x, enemy.y) == -1 && enemy.distanceSquared(near.x, near.y) > TOWER_RADIUS * TOWER_RADIUS,
             "defense fixture is local-only");
-        tick(defenses, 16);
-        check(enemy.hp == STICKMAN.health - SENTINEL.defenseDamage() && near.cooldown == 0, "only Sentinel reaches a local target beyond 120 units");
+        tick(defenses, 26);
+        check(enemy.hp == STICKMAN.health - SENTINEL.defenseDamage() && near.cooldown == 0,
+            "only Sentinel reaches a local target beyond the Tower's new radius");
     }
 
     private static void roadsAndStall() {

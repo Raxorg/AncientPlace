@@ -35,7 +35,7 @@ final class Rules {
     static final int EQUIP_REACH = 36;
     static final int STICKMAN_SWORD_DAMAGE = 3, SWORD_DAMAGE = 1;
     static final int WALL_MARGIN = 72, TOWER_DAMAGE = 3, TOWER_INTERVAL = HZ;
-    static final int TOWER_RADIUS = 120, SENTINEL_RADIUS = 240, DEFENSE_SHOT_SPEED = 420;
+    static final int TOWER_RADIUS = 240, SENTINEL_RADIUS = 480, DEFENSE_SHOT_SPEED = 420;
     static final int CANNON_RANGE = 104, AIRSHIP_RANGE = 88, CANNON_SHOT_SPEED = 300, AIRSHIP_SHOT_SPEED = 360;
     static final int CAMP_HEAL = 144, CAMP_DURATION = 12 * HZ, CAMP_HEAL_AMOUNT = 2;
     static final int WHEAT_HEAL = 20;

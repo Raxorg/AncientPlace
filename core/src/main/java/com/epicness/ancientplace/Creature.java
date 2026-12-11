@@ -29,6 +29,8 @@ class Creature {
     float rejoinDistance;
     Creature target;
     float targetX, targetY;
+    Creature chasedTarget;
+    float chaseX, chaseY;
     Card equipment;
     final boolean goofy;
     boolean engaged, facingLeft;
@@ -117,6 +119,9 @@ class Creature {
     }
 
     void pursue(Spacing spacing) {
+        chasedTarget = target;
+        chaseX = targetX - x;
+        chaseY = targetY - y;
         walkTo(targetX, targetY, spacing, null);
         if (road == null || distance < 0) return;
         float along = road.project(x, y);
@@ -129,10 +134,13 @@ class Creature {
     }
 
     void rejoin(Spacing spacing) {
-        walkTo(rejoinRoad.x(rejoinDistance), rejoinRoad.y(rejoinDistance), spacing, null);
         float along = rejoinRoad.project(x, y);
         int innerLane = LANE_WIDTH - type.footprint();
-        if (distanceSquared(rejoinRoad.x(along), rejoinRoad.y(along)) > innerLane * innerLane) return;
+        if (distanceSquared(rejoinRoad.x(along), rejoinRoad.y(along)) > innerLane * innerLane) {
+            walkTo(rejoinRoad.x(rejoinDistance), rejoinRoad.y(rejoinDistance), spacing, null);
+            along = rejoinRoad.project(x, y);
+            if (distanceSquared(rejoinRoad.x(along), rejoinRoad.y(along)) > innerLane * innerLane) return;
+        }
         road = rejoinRoad;
         distance = along;
         rejoinRoad = null;

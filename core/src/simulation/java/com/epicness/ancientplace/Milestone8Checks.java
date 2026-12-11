@@ -348,13 +348,31 @@ final class Milestone8Checks {
         guards.combat.step(guards);
         check(guard.target == invader && guard.road == null && guard.y > SOUTH.y && invader.hp == Card.BIRD.health,
             "held guard closes locally without dispatch or remote hit");
+        invader.hp = 0;
+        for (int i = 0; i < 350 && guard.road == null; i++) guards.combat.step(guards);
+        check(guard.road == prior && guards.combat.marching.contains(guard) && !guard.owner.home.contains(guard),
+            "a held defender that pursued a defeated enemy joins the nearest road once");
+
+        Match victory = match(SOUTH, false);
+        Road westbound = Road.between(EAST, WEST);
+        Creature pursuer = march(victory, SOUTH, Card.BIRD, prior, prior.length / 2 + 4);
+        pursuer.x = -20;
+        Creature runner = march(victory, EAST, Card.FISH, westbound, westbound.length / 2 + 66);
+        runner.hp = 1;
+        for (int i = 0; i < 80 && runner.hp > 0; i++) victory.combat.step(victory);
+        check(runner.hp <= 0 && pursuer.onRoad() && pursuer.road == prior,
+            "pursuer can finish the chase inside its old lane");
+        float defeatX = pursuer.x;
+        for (int i = 0; i < 3; i++) victory.combat.step(victory);
+        check(pursuer.road == westbound && pursuer.x < defeatX,
+            "on victory the pursuer continues west along the closest road in its chase direction");
     }
 
     private static void towers() {
         Match match = match(SOUTH, false);
         Site tower = match.player.sites[SITES_PER_SECTOR + 2];
         tower.type = Card.TOWER;
-        Creature wrong = wallEnemy(match, 0, .12, BASE_RADIUS - 55);
+        Creature wrong = wallEnemy(match, 0, .12, BASE_RADIUS + 35);
         Creature near = wallEnemy(match, 1, .62, BASE_RADIUS + 36);
         Creature far = wallEnemy(match, 1, 1.25, BASE_RADIUS + 60);
         check(SOUTH.wallSector(wrong.x, wrong.y) == 0 && SOUTH.wallSector(near.x, near.y) == 1, "fixtures straddle a sector line");

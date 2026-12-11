@@ -98,13 +98,23 @@ class Combat {
         for (Creature unit : fighters) {
             if (unit.cooldown > 0) unit.cooldown--;
             if (unit.hp <= 0 || unit.windingUp()) continue;
-            if (unit.target == null && unit.offRoad && unit.rejoinRoad == null) chooseRejoin(unit, match);
+            if (unit.target == null && unit.rejoinRoad == null) {
+                Creature chased = unit.chasedTarget;
+                if (unit.offRoad || chased != null && (unit.road != null || chased.hp <= 0)) chooseRejoin(unit, match);
+                unit.chasedTarget = null;
+            }
             if (unit.engaged) {
                 if (unit.cooldown == 0) attack(unit, unit.target, null, unit.target.x, unit.target.y, match.events);
             } else if (unit.target != null) {
                 unit.pursue(spacing);
             } else if (unit.rejoinRoad != null) {
+                boolean held = unit.road == null;
                 unit.rejoin(spacing);
+                if (held && unit.road != null) {
+                    unit.owner.home.remove(unit);
+                    marching.add(unit);
+                    if (unit.owner.opponent != null) unit.owner.opponent.departed(unit);
+                }
             } else if (unit.road != null && !unit.offRoad) {
                 Faction wall = match.at(unit.road.to);
                 if (wall.alive() && unit.canAttackWall(wall.side)) {
@@ -183,7 +193,9 @@ class Combat {
         boolean rivalAlive = false;
         for (Faction rival : match.factions) rivalAlive |= rival != unit.owner && rival.alive();
         if (!rivalAlive) return;
+        Road prior = unit.road;
         float best = Float.MAX_VALUE;
+        float bestFlow = -Float.MAX_VALUE;
         int bestRank = -1;
         for (Side from : Side.ALL) {
             for (Side to : Side.ALL) {
@@ -191,16 +203,21 @@ class Combat {
                 Road road = Road.between(from, to);
                 float along = road.project(unit.x, unit.y);
                 float distance = unit.distanceSquared(road.x(along), road.y(along));
-                int rank = from == unit.road.from && to == unit.road.to ? 3
-                    : match.at(to).alive() ? (to == unit.road.to ? 2 : 1) : 0;
-                if (distance < best - .01f || Math.abs(distance - best) <= .01f && rank > bestRank) {
+                // Keep the established direction on the same road. On a new road, continue in the direction of the pursuit.
+                boolean sameDirection = prior != null && from == prior.from && to == prior.to;
+                int rank = sameDirection ? 3 : match.at(to).alive() ? (prior != null && to == prior.to ? 2 : 1) : 0;
+                float flow = rank == 3 ? Float.MAX_VALUE : road.forwardX(along) * unit.chaseX + road.forwardY(along) * unit.chaseY;
+                if (distance < best - .01f || Math.abs(distance - best) <= .01f
+                    && (flow > bestFlow || flow == bestFlow && rank > bestRank)) {
                     best = distance;
+                    bestFlow = flow;
                     bestRank = rank;
                     unit.rejoinRoad = road;
                     unit.rejoinDistance = along;
                 }
             }
         }
+        unit.offRoad = unit.rejoinRoad != null;
     }
 
     private void dispatch(Faction faction) {

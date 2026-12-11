@@ -135,6 +135,7 @@ final class Milestone12Checks {
     }
 
     private static void defenses() {
+        check(TOWER.defenseRadius() == 240 && SENTINEL.defenseRadius() == 480, "doubled local defense radii");
         for (Card defense : new Card[]{TOWER, SENTINEL}) {
             Match match = match();
             Faction owner = match.at(NORTH);
@@ -144,7 +145,6 @@ final class Milestone12Checks {
             Creature radial = idle(match, EAST, site.x + 80, site.y);
             Creature tied = idle(match, WEST, site.x - 80, site.y);
             check(NORTH.wallSector(sector.x, sector.y) == site.sector
-                && sector.distanceSquared(site.x, site.y) > defense.defenseRadius() * defense.defenseRadius()
                 && NORTH.wallSector(radial.x, radial.y) == -1, "sector and radius eligibility are independent");
             match.step();
             check(site.cooldown == TOWER_INTERVAL && site.pulse(match.ticks) > 1 && match.combat.projectiles.size() == 1
@@ -161,6 +161,16 @@ final class Milestone12Checks {
             tied.takeDamage(owner, tied.hp, site.x, site.y, match.events);
             tick(match, TOWER_INTERVAL);
             check(sector.hp == STICKMAN.health - defense.defenseDamage(), "far wall-sector attack also resolves on arrival");
+
+            Match local = match();
+            Site localSite = local.at(NORTH).sites[SITES_PER_SECTOR];
+            localSite.type = defense;
+            Creature behind = idle(local, SOUTH, localSite.x, localSite.y + defense.defenseRadius() + 1);
+            local.step();
+            check(local.combat.projectiles.isEmpty(), "a target beyond the new radius cannot trigger a shot outside the wall sector");
+            behind.y = localSite.y + defense.defenseRadius() - 1;
+            local.step();
+            check(local.combat.projectiles.size() == 1, "a target just inside the new radius triggers a shot");
         }
     }
 
