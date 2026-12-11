@@ -5,24 +5,46 @@
 *{box-sizing:border-box}body{margin:0;color:#f3efdf;background:#0b1014;font:16px/1.5 system-ui,sans-serif}main{width:min(1120px,92%);margin:44px auto 110px}header,.row,.line,.actions,.group,.cue,.stem{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line,.cue{justify-content:space-between}header{padding-bottom:24px;border-bottom:1px solid #354046}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.1}h1{font-size:clamp(42px,7vw,76px);letter-spacing:-.05em}h2{font-size:32px;margin:34px 0 18px}h3{font-size:26px;margin:16px 0 10px}p{color:#b4c1c7;font-size:15px}small,.meta,time{font: bold 12px/1.6 Consolas,monospace;letter-spacing:.075em;color:var(--c,#f5c663);text-transform:uppercase}button,a,label{cursor:pointer}button,a{font:inherit;font-weight:600;font-size:14px;line-height:1.3;border:1px solid #3a494f;border-radius:6px;background:#1a242a;color:#f3efdf;padding:9px 13px;text-decoration:none}button:hover,a:hover,button.on,button[aria-pressed=true]{border-color:var(--c,#f5c663);color:var(--c,#f5c663)}button:focus-visible,a:focus-visible{outline:2px solid #fff}button.main{background:var(--c,#f5c663);color:#0a1115;border-color:transparent;min-width:86px}button.main:hover{filter:brightness(1.15)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}article,.panel{background:#11191f;border:1px solid #2b383e;border-radius:12px;padding:21px}article{display:flex;flex-direction:column;position:relative;overflow:hidden}article.selected{border-color:var(--c)}article p{flex:1;margin-bottom:20px}article svg{width:100%;height:100px;color:var(--c);margin:12px 0 0;background:radial-gradient(ellipse,color-mix(in srgb,var(--c) 8%,transparent),transparent 70%)}.panel{margin:15px 0}.group{gap:22px}label{font-size:14px;color:#d5dfe2;display:inline-flex;align-items:center;gap:6px}input{accent-color:var(--c,#f5c663);margin:0}input[type=checkbox]{width:16px;height:16px}input[type=range]{width:100px}.deck{position:relative;height:76px;margin:10px 0}.deck canvas,.deck input{width:100%;height:100%;position:absolute;inset:0}.deck input{opacity:0;cursor:pointer}.deck:focus-within{outline:1px dotted #ccc}.actions{gap:8px}.actions a{margin-left:auto}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.columns .panel{margin:0 0 15px}.cue{gap:6px;border-top:1px solid #28343b;padding:9px 0;font-size:15px}.cue .row{gap:5px}.cue button,.cue a{padding:6px 10px;font-size:13px}.cue a{border:0;color:#92a7b0;background:none}.cue button.on{background:#293332}.panel p{margin:8px 0 14px}.stem{padding-top:14px;gap:18px}.stem[hidden]{display:none}.stem a{padding:3px 6px;font-size:12px}.muted{color:#93a6af}.intro{max-width:370px}.key{font-family:Consolas,monospace;font-size:13px}#msg{color:#ff9591}.badge{color:#f6c975}footer{margin-top:27px;color:#9aadb7;font-size:14px}details{margin-top:15px}summary{cursor:pointer;color:#e1d8b9}
 @media(max-width:880px){.grid,.columns{grid-template-columns:1fr}main{margin-top:24px}article svg{height:78px}.intro{max-width:none}.group{gap:12px}.columns{gap:0}article,.panel{padding:16px}}
 @media(min-width:881px){#new{grid-template-columns:1fr 1fr}#new article{padding:18px 24px}#new article svg{height:92px}}
+nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:22px}nav a{background:none;font-size:13px}nav a:first-child{color:#f7c865}
+#desk{scroll-margin:12px}#field{--c:#9be1d6}#field button.active{background:#9be1d6;color:#102025}
+#field progress{width:100%;height:7px;accent-color:var(--c);margin-top:16px}
+#results article{padding:18px}#results h3{margin:5px 0 10px}#results p{margin-bottom:14px}
+.stem button{font-size:12px;padding:4px 7px}.cue button.on{background:#fee2a9;color:#151a1d}
+.line h2{margin:25px 0 16px}.mini{font:13px Consolas,monospace;color:#acc1c8}
+.take{margin:0}.take summary{font-size:14px;color:#b1c2c9}.take p{font-size:14px;margin-bottom:8px}
+#compare{margin-top:14px;border-top:1px solid #314249;padding-top:12px}#compare button{font-size:13px}
+#mix{margin-top:12px}.quick{flex:1}#stopTop{margin-left:auto}
+@media(max-width:600px){nav a{padding:8px}#stopTop{margin-left:0}.panel{padding:14px}.group{gap:12px}.cue{font-size:14px}.line{gap:8px}#compare button{padding:8px}}
 </style>
 <main>
-<header><div><small>Ancient War &nbsp; / &nbsp; Audio studies &nbsp; 02</small><h1>Listening room</h1></div>
-<a href="../index.html">← Game design</a>
-<p class="intro">Two new chiptunes for the clockwork market. Switch on match cues to hear how each tune makes room for the next hand.</p></header>
-<div class="line"><h2>8-bit studies</h2><div class="group"><label><input id="loop" type="checkbox" checked>Loop music</label><label><input id="events" type="checkbox">Match cues</label><label>Music <input type="range" id="vol" min="0" max="100" value="72"></label></div></div>
+<header><div><small>Ancient War &nbsp; / &nbsp; Audio pass 02</small><h1>Listening room</h1></div>
+<p class="intro">Follow the parade to the castle gates. Compare two new battle scores, hear the market over a crowd and choose how the match ends.</p></header>
+<nav><a href="../index.html">← Game design</a><a href="#field">Field mixes</a><a href="#endings">Results</a><a href="#library">All scores</a><a href="#effects">Sound effects</a><button id="stopTop">Stop all</button></nav>
+<div class="line"><h2>Battle scores</h2><div class="group"><label><input id="loop" type="checkbox" checked>Loop music</label><label><input id="events" type="checkbox">Match cues</label><label>Music <input type="range" id="vol" min="0" max="100" value="45"></label><label>Effects <input type="range" id="fx" min="0" max="100" value="75"></label></div></div>
 <div class="grid" id="new"></div>
 <section class="panel" id="desk">
-<div class="line"><strong id="now">Frog Tax</strong><time id="read"></time></div>
+<div class="line"><strong id="now">The Brass Battalion</strong><time id="read"></time></div>
 <div class="deck"><canvas id="wave"></canvas><input type="range" min="0" max="48" step=".01" value="0" id="seek" aria-label="Music position"></div>
 <div class="line"><div class="actions"><button id="toggle" class="main">▶ Play</button><button id="again">↺ Restart</button><button id="jump">Hear reset · 0:21</button></div><span class="key muted" id="marker"></span></div>
 <div class="stem" id="stems" hidden></div>
-<p id="hint">Match cues add opening confirmation and the coordinated market reset every 24 seconds. Gold lines mark resets.</p><div id="msg" role="alert"></div>
+<p id="hint">Gold lines mark the 24-second reset. Match cues add confirmation and a chest wave every third reset, assuming open chest sites.</p>
+<div id="compare" class="row"><span class="mini">Compare at same time</span></div><div id="msg" role="alert"></div>
 </section>
-<h2>Original scores</h2><div class="grid" id="cards"></div>
-<div class="line"><h2>Sound effects</h2><div class="group"><label><input id="repeat" type="checkbox">Repeat cue</label><label>Effects <input type="range" id="fx" min="0" max="100" value="83"></label><button id="silence">Stop all</button></div></div>
+<section id="field" class="panel">
+<div class="line"><small>Field mixes &nbsp; / &nbsp; 12 seconds</small><span id="counter" class="mini">4 positional voices maximum</span></div>
+<p>Each scene replays the selected score from 0:21. Listen for the deal three seconds in. A single combat detail can play at a time, with room reserved for major events.</p>
+<div class="row" id="mix"><button data-mix="0">Quiet road</button><button data-mix="1">Skirmish</button><button data-mix="2">Crowded gate</button><button id="stopMix">Stop</button></div>
+<progress id="meter" max="12" value="0" aria-label="Field mix position"></progress>
+<div class="mini" id="activity" aria-live="polite">Simulated encounters using the actual audio takes. No game session required.</div>
+</section>
+<h2 id="endings">Match results</h2><div class="grid" id="results"></div>
+<h2 id="library">Original scores</h2><div class="grid" id="cards"></div>
+<div class="line" id="effects"><h2>Sound effects</h2><div class="group"><label><input id="repeat" type="checkbox">Repeat cue</label><button id="silence">Stop all</button></div></div>
+<p>50 new takes. Open a family’s mix notes for suggested timing, priority and gain. Solo playback uses the effects slider without distance or priority reductions.</p>
+<div class="columns" style="margin-top:18px"><div id="freshLeft"></div><div id="freshRight"></div></div>
+<h2>Existing sounds</h2>
 <div class="columns"><div id="left"></div><div id="right"></div></div>
 <footer>Original synthesis · Stereo PCM · 44.1 kHz · The standalone market clunk plays directly from the game assets.
 <details><summary>Session notes</summary><p>Choose Hear reset to jump to three seconds before the market turns. On The Ancient Engine, try Vault &amp; melody on its own, then bring the other parts in as the match builds. Each arrow saves an individual WAV.</p></details></footer>
 </main>
-<script src="data/waves.js"></script><script src="room.js"></script></html>
+<script src="data/waves.js"></script><script src="catalog.js"></script><script src="room.js"></script><script src="field.js"></script></html>
