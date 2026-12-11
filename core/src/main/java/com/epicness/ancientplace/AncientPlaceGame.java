@@ -12,7 +12,7 @@ public class AncientPlaceGame extends Game {
     @Override
     public void create() {
         audio = new GameAudio();
-        audio.theme(GameAudio.Theme.WELCOME);
+        audio.score.welcome();
         Preferences discoveries = Gdx.app.getPreferences("ancient-war-codex");
         Codex codex = new Codex(new Codex.Storage() {
             @Override

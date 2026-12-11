@@ -333,7 +333,7 @@ class BattleScreen extends ScreenAdapter {
         introTime = -1;
         camera.position.set(0, OPEN_Y, 0);
         camera.zoom = OVERVIEW;
-        audio.theme(GameAudio.Theme.BATTLE);
+        audio.score.opening();
     }
 
     private void showSetup() {
@@ -344,12 +344,13 @@ class BattleScreen extends ScreenAdapter {
         overlay.hand.clear();
         buttons.cancel();
         audio.quietField();
-        audio.theme(GameAudio.Theme.SETUP);
+        audio.score.setup();
         audio.gesture();
     }
 
     private void setControls(boolean open) {
         controlsOpen = open;
+        if (match != null) audio.score.pauseMenu(open);
         panning = false;
         buttons.cancel();
         overlay.hand.clear();
@@ -369,7 +370,7 @@ class BattleScreen extends ScreenAdapter {
     private void openCodex() {
         buttons.cancel();
         codexOpen = true;
-        audio.browseCodex();
+        audio.beginInterlude(true);
     }
 
     private void closeCodex() {
@@ -385,7 +386,7 @@ class BattleScreen extends ScreenAdapter {
         returnZoom = camera.zoom;
         panning = false;
         pending = 0;
-        audio.beginInterlude();
+        audio.beginInterlude(false);
         discovery = new DiscoveryScene(match.discovery(), camera);
     }
 
@@ -406,6 +407,7 @@ class BattleScreen extends ScreenAdapter {
     private void confirmOpening() {
         if (!match.started) {
             match.start();
+            audio.score.battle(0);
             audio.play(CONFIRM);
         }
     }
@@ -503,6 +505,12 @@ class BattleScreen extends ScreenAdapter {
         boolean advancing = !controlsOpen && !codexOpen && discovery == null && !appPaused;
         if (advancing) {
             updateMatch(skipDelta ? 0 : delta);
+            if (match.finished) {
+                audio.score.finish();
+                if (discovery == null && showResults()) audio.score.results(match.winner, match.player);
+            } else if (match.started) {
+                audio.score.battle(match.ticks);
+            }
             skipDelta = false;
         }
         if (discovery != null) {

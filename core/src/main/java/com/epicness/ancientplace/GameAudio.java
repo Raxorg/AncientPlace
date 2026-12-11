@@ -14,16 +14,6 @@ import java.util.Random;
 
 /** Owns both audio channels and mixes simulation events from the camera's position. */
 final class GameAudio implements Match.Events, Disposable {
-    enum Theme {
-        WELCOME("the-ancient-engine"), SETUP("frog-tax"), BATTLE("clockwork-kingdom");
-
-        final String file;
-
-        Theme(String file) {
-            this.file = file;
-        }
-    }
-
     enum Channel {
         MUSIC("Music", "music", 45), EFFECTS("Effects", "effects", 75);
 
@@ -75,7 +65,6 @@ final class GameAudio implements Match.Events, Disposable {
         }
     }
 
-    private static final float FADE_SECONDS = .45f;
     private static final int FIELD_VOICES = 4;
     private final Preferences preferences = Gdx.app.getPreferences("ancient-war-audio");
     private final boolean browser = Gdx.app.getType() == ApplicationType.WebGL;
@@ -84,17 +73,25 @@ final class GameAudio implements Match.Events, Disposable {
     private final List<Voice> voices = new ArrayList<>();
     private final int[] volume = new int[Channel.values().length];
     private final boolean[] mute = new boolean[Channel.values().length];
-    private Music music, outgoing, codexMusic;
-    private Theme requested, current;
-    private float fade, outgoingLevel;
+    final Soundtrack score = new Soundtrack(GameAudio::openMusic, !browser, Gdx.app.getType() == ApplicationType.Desktop);
     private float listenerX, listenerY, hearingRange = 650;
     private boolean unlocked = !browser, paused, interlude;
+
+    private static Music openMusic(Soundtrack.Track track) {
+        try {
+            return Gdx.audio.newMusic(Gdx.files.internal("audio/music/" + track.file + ".wav"));
+        } catch (RuntimeException unavailable) {
+            Gdx.app.error("Audio", "Could not load " + track.file, unavailable);
+            return null;
+        }
+    }
 
     GameAudio() {
         for (Channel channel : Channel.values()) {
             volume[channel.ordinal()] = MathUtils.clamp(preferences.getInteger(channel.key + "-volume", channel.initialVolume), 0, 100);
             mute[channel.ordinal()] = preferences.getBoolean(channel.key + "-mute", false);
         }
+        score.volume(gain(Channel.MUSIC));
         for (Cue cue : Cue.values()) {
             Sound[] takes = banks[cue.ordinal()] = new Sound[cue.takes];
             for (int i = 0; i < takes.length; i++) {
@@ -129,10 +126,7 @@ final class GameAudio implements Match.Events, Disposable {
     }
 
     private void applyLevels() {
-        float musicGain = gain(Channel.MUSIC);
-        if (music != null) music.setVolume(musicGain * fade);
-        if (outgoing != null) outgoing.setVolume(musicGain * outgoingLevel * (1 - fade));
-        if (codexMusic != null) codexMusic.setVolume(musicGain);
+        score.volume(gain(Channel.MUSIC));
         for (Voice voice : voices) voice.sound.setVolume(voice.id, cueGain(voice.cue) * voice.gain);
     }
 
@@ -144,58 +138,18 @@ final class GameAudio implements Match.Events, Disposable {
     void gesture() {
         if (!browser || paused) return;
         unlocked = true;
-        if (interlude) {
-            if (codexMusic != null && !codexMusic.isPlaying()) codexMusic.play();
-            return;
-        }
-        if (requested != current) startTrack();
-        else if (music != null && !music.isPlaying()) music.play();
+        score.gesture();
     }
 
-    void theme(Theme theme) {
-        requested = theme;
-        if (unlocked && !paused && !interlude && requested != current) startTrack();
-    }
-
-    void beginInterlude() {
+    void beginInterlude(boolean browse) {
         interlude = true;
-        if (music != null) music.pause();
-        if (outgoing != null) {
-            outgoing.dispose();
-            outgoing = null;
-        }
+        score.interlude(browse);
         for (int i = voices.size() - 1; i >= 0; i--) stopVoice(i);
     }
 
-    void browseCodex() {
-        beginInterlude();
-        codexMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/music/lanterns-below.wav"));
-        codexMusic.setLooping(true);
-        codexMusic.setVolume(gain(Channel.MUSIC));
-        if (!paused && unlocked) codexMusic.play();
-    }
-
     void endInterlude() {
-        if (codexMusic != null) {
-            codexMusic.dispose();
-            codexMusic = null;
-        }
         interlude = false;
-        fade = 0;
-        applyLevels();
-        if (!paused && unlocked && music != null) music.play();
-    }
-
-    private void startTrack() {
-        if (outgoing != null) outgoing.dispose();
-        outgoing = music;
-        outgoingLevel = fade;
-        current = requested;
-        music = Gdx.audio.newMusic(Gdx.files.internal("audio/music/" + current.file + ".wav"));
-        music.setLooping(true);
-        fade = 0;
-        applyLevels();
-        music.play();
+        score.endInterlude();
     }
 
     void update(float delta) {
@@ -205,13 +159,7 @@ final class GameAudio implements Match.Events, Disposable {
             voice.remaining -= delta;
             if (voice.remaining <= 0) voices.remove(i);
         }
-        if (interlude || music == null || fade == 1) return;
-        fade = Math.min(1, fade + delta / FADE_SECONDS);
-        applyLevels();
-        if (fade == 1 && outgoing != null) {
-            outgoing.dispose();
-            outgoing = null;
-        }
+        score.update(delta);
     }
 
     void listenAt(float x, float y, float zoom) {
@@ -330,29 +278,18 @@ final class GameAudio implements Match.Events, Disposable {
 
     void pause() {
         paused = true;
-        if (music != null) music.pause();
-        if (outgoing != null) outgoing.pause();
-        if (codexMusic != null) codexMusic.pause();
+        score.suspend();
         for (int i = voices.size() - 1; i >= 0; i--) stopVoice(i);
     }
 
     void resume() {
         paused = false;
-        if (!unlocked) return;
-        if (interlude) {
-            if (codexMusic != null) codexMusic.play();
-        } else if (requested != current) startTrack();
-        else {
-            if (music != null) music.play();
-            if (outgoing != null) outgoing.play();
-        }
+        score.resume();
     }
 
     @Override
     public void dispose() {
-        if (music != null) music.dispose();
-        if (outgoing != null) outgoing.dispose();
-        if (codexMusic != null) codexMusic.dispose();
+        score.dispose();
         for (Sound[] bank : banks) {
             for (Sound sound : bank) sound.dispose();
         }
