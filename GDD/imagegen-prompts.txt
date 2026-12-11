@@ -24,3 +24,17 @@ Reference: GDD/images/ancientplace-atlas-gameplay.png (Reference 02, Ancient War
 
 Prompt:
 Create one game-ready 2D raster sprite on a transparent canvas. The white pixels form thin, hard-edged, opaque vector-like strokes, as if drawn with a technical pen. All other pixels are fully transparent. The subject is a simple straight-on medieval market booth with one wide slanted striped awning, a scalloped front lip, two thin posts on stepped feet, and a small clockwork armillary sphere mounted on the roof. Reference 02 shows the desired shape almost exactly: follow the center-left stall silhouette and the screen's crisp unglowing outline style. Leave the whole space between posts empty for four UI offers drawn separately. White contours only, no fill, no halo or bloom, no feathering, no light effects, no opacity gradient, no shadows, no lettering, no cards, no coins, no other game objects. Isolated object, centered, wide landscape canvas.
+
+Image: ancient-war-title.png
+Saved as: assets/ancient-war-title.png
+Reference: None
+
+Prompt:
+Use case: logo-brand. Asset type: transparent title lockup for the opening screen of an indie tactical creature strategy game. Render exactly "ANCIENT WAR" in a single wide line, centered, large and highly legible. Hand-forged uppercase engraved bronze lettering with bright warm ivory highlights, charcoal inset shadows, a few subtle blue-green patina accents, and a simple thin bronze ornament below. Slight ancient mechanical influence in the lettering. Strong silhouette and restrained detail, readable at reduced game UI size. Wide horizontal composition with minimal margins. Isolated against true transparent alpha. No background or scenery, no additional words, no watermark.
+
+Image: neon-rabbit-studios.png
+Saved as: assets/neon-rabbit-studios.png
+Reference: None
+
+Prompt:
+Use case: logo-brand. Asset type: full-screen indie developer splash image, widescreen 16:9 landscape. Center an elegant, instantly recognizable rabbit head icon built from luminous cyan and magenta neon tubing, tall ears and a small angular electric accent, on an almost-black navy field. Add the exact studio name "Neon Rabbit Studios" beneath the icon in crisp illuminated contemporary lettering, preserving those words and spelling. Place the entire lockup comfortably within the central 65 percent of the frame. Controlled glow, subtle grain, generous negative space, restrained indie game studio identity. No other words, no frame, no watermark.

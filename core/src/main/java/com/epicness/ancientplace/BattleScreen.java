@@ -1,5 +1,6 @@
 package com.epicness.ancientplace;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
@@ -30,6 +31,7 @@ class BattleScreen extends ScreenAdapter {
     private static final Color WELCOME_SHADE = new Color(0, 0, 0, .42f);
     private static final Button ENABLE_AUDIO = new Button(640, 246, 180, 40);
     private final Art art = new Art();
+    private final Opening startup = new Opening();
     private final Buttons buttons = new Buttons();
     private final GameAudio audio;
     private final Controls controls;
@@ -49,7 +51,7 @@ class BattleScreen extends ScreenAdapter {
     private final Vector2 mouse = new Vector2();
     private final Vector2 deliveryOrigin = new Vector2();
     private final Vector2 deliveryPosition = new Vector2();
-    private boolean panning, welcome = true;
+    private boolean panning;
     private final PurchaseDelivery purchaseDelivery = new PurchaseDelivery();
     private Shop.Purchase dragPurchase;
     private boolean controlsOpen, appPaused, skipDelta;
@@ -69,8 +71,18 @@ class BattleScreen extends ScreenAdapter {
             boolean confirm = isConfirmKey(keycode);
             if (confirm) consumedKeys.add(keycode);
             if (setup.hue.active()) return true;
-            if (welcome) {
-                showSetup();
+            if (startup.page != Opening.Page.DONE) {
+                consumedKeys.add(keycode);
+                if (startup.page == Opening.Page.SPLASH) startup.page = Opening.Page.NOTE;
+                else if (startup.page == Opening.Page.NOTE) {
+                    if (keycode == ESCAPE) exitGame();
+                    else if (keycode == LEFT) startup.noteFocus = Opening.SUPPORT;
+                    else if (keycode == RIGHT) startup.noteFocus = Opening.EXIT;
+                    else if (keycode == TAB) startup.noteFocus = startup.noteFocus == Opening.SUPPORT ? Opening.EXIT : Opening.SUPPORT;
+                    else if (confirm && startup.noteFocus == Opening.SUPPORT) acceptNote();
+                    else if (confirm && startup.noteFocus == Opening.EXIT) exitGame();
+                }
+                else if (startup.page == Opening.Page.WELCOME) showSetup();
                 return true;
             }
             audio.gesture();
@@ -122,12 +134,13 @@ class BattleScreen extends ScreenAdapter {
                 hud.unproject(mouse.set(x, y));
                 layoutButtons();
                 if (buttons.press(mouse.x, mouse.y)) {
-                    if (!welcome) audio.gesture();
+                    if (startup.page == Opening.Page.DONE) audio.gesture();
                     return true;
                 }
             }
-            if (welcome) {
-                showSetup();
+            if (startup.page != Opening.Page.DONE) {
+                if (startup.page == Opening.Page.SPLASH) startup.page = Opening.Page.NOTE;
+                else if (startup.page == Opening.Page.WELCOME) showSetup();
                 return true;
             }
             audio.gesture();
@@ -222,7 +235,7 @@ class BattleScreen extends ScreenAdapter {
                 }
                 return true;
             }
-            if (!welcome || !audio.needsGesture()) audio.gesture();
+            if (startup.page == Opening.Page.DONE) audio.gesture();
             if (button == Input.Buttons.LEFT) {
                 hud.unproject(mouse.set(x, y));
                 controls.endSlider();
@@ -291,8 +304,13 @@ class BattleScreen extends ScreenAdapter {
     private void layoutButtons() {
         buttons.clearLayout();
         if (appPaused) return;
-        if (welcome) {
+        if (startup.page == Opening.Page.NOTE) {
+            buttons.add(Opening.SUPPORT, this::acceptNote);
+            buttons.add(Opening.EXIT, this::exitGame);
+        } else if (startup.page == Opening.Page.WELCOME) {
             if (audio.needsGesture()) buttons.add(ENABLE_AUDIO, audio::gesture);
+        } else if (startup.page != Opening.Page.DONE) {
+            return;
         } else if (controlsOpen) {
             controls.layoutButtons(buttons, () -> setControls(false));
         } else if (match == null || !opening()) {
@@ -356,7 +374,7 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void showSetup() {
-        welcome = false;
+        startup.page = Opening.Page.DONE;
         match = null;
         selectedBuilding = null;
         panning = false;
@@ -380,6 +398,21 @@ class BattleScreen extends ScreenAdapter {
         }
         else skipDelta = true;
     }
+
+    private void acceptNote() {
+        startup.page = Opening.Page.WELCOME;
+        buttons.cancel();
+        audio.gesture();
+    }
+
+    private void exitGame() {
+        startup.page = Opening.Page.CLOSED;
+        buttons.cancel();
+        audio.pause();
+        if (Gdx.app.getType() != Application.ApplicationType.WebGL) Gdx.app.exit();
+    }
+
+    boolean closed() { return startup.page == Opening.Page.CLOSED; }
 
     private void openControls(Controls.Panel panel) {
         controls.open(panel);
@@ -447,7 +480,7 @@ class BattleScreen extends ScreenAdapter {
     }
 
     private void zoom(float change) {
-        camera.zoom = MathUtils.clamp(camera.zoom + change, .42f, OVERVIEW);
+        camera.zoom = MathUtils.clamp(camera.zoom + 1.6f * change, .42f, OVERVIEW);
     }
 
     private void moveCamera(float delta) {
@@ -468,8 +501,17 @@ class BattleScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         ScreenUtils.clear(0, 0, 0, 1);
-        if (welcome) {
+        if (startup.page == Opening.Page.WELCOME) {
             drawWelcome(delta);
+            return;
+        }
+        if (startup.page != Opening.Page.DONE) {
+            if (!appPaused && startup.page == Opening.Page.SPLASH) startup.advanceSplash(delta);
+            beginHud();
+            hud.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+            updateButtonHover();
+            startup.draw(art, buttons);
+            art.batch.end();
             return;
         }
         if (match == null) {
@@ -578,7 +620,7 @@ class BattleScreen extends ScreenAdapter {
         art.batch.end();
         beginHud();
         art.shapes.filledRectangle(0, 0, 1280, 720, WELCOME_SHADE);
-        art.heading(AncientPlaceGame.TITLE, 640, 446, PAPER, 6.4f);
+        art.title(446, 765);
         art.opacity = .75f + .25f * MathUtils.cos(welcomeTime * 2.25f);
         art.label("Press any button", 640, 319, GOLD, 1.65f);
         art.opacity = 1;

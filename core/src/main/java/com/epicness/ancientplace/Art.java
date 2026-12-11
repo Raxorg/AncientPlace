@@ -16,6 +16,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.Align;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 class Art implements Disposable {
@@ -38,6 +39,8 @@ class Art implements Disposable {
     private final float[] fishQuads = new float[40];
     float opacity = 1;
     private final Texture pixel;
+    private final Texture title = openingTexture("ancient-war-title.png");
+    private final Texture studio = openingTexture("neon-rabbit-studios.png");
     private final TextureAtlas atlas = loadAtlas();
     private final Cursor cursor = loadCursor();
     final Sprite castle = sprite(atlas, "fortress", -1);
@@ -146,7 +149,34 @@ class Art implements Disposable {
         pixel = new Texture(map);
         map.dispose();
         shapes = new ShapeDrawer(batch, new TextureRegion(pixel));
+        regular.getData().setGlyph('’', regular.getData().getGlyph('\''));
         for (Card card : Card.values()) cards[card.ordinal()] = sprite(atlas, card.region, card.regionIndex);
+    }
+
+    private static Texture openingTexture(String filename) {
+        Texture texture = new Texture(Gdx.files.internal(filename));
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return texture;
+    }
+
+    void title(float y, float width) {
+        float height = width * title.getHeight() / title.getWidth();
+        batch.setColor(Color.WHITE);
+        batch.draw(title, 640 - width / 2, y - height / 2, width, height);
+    }
+
+    void splash() {
+        float height = 1280f * studio.getHeight() / studio.getWidth();
+        batch.setColor(Color.WHITE);
+        batch.draw(studio, 0, (720 - height) / 2, 1280, height);
+    }
+
+    float paragraph(String text, float x, float y, float width, Color color, float scale) {
+        regular.getData().setScale(scale * .54f);
+        regular.setColor(color);
+        layout.setText(regular, text, color, width, Align.left, true);
+        regular.draw(batch, layout, x, y);
+        return y - layout.height;
     }
 
     private static BitmapFont font(String name) {
@@ -321,6 +351,8 @@ class Art implements Disposable {
 
     @Override
     public void dispose() {
+        title.dispose();
+        studio.dispose();
         if (cursor != null) cursor.dispose();
         atlas.dispose();
         pixel.dispose();

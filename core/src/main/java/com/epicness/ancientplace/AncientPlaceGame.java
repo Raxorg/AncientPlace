@@ -51,7 +51,7 @@ public class AncientPlaceGame extends Game {
 
     @Override
     public void resume() {
-        audio.resume();
+        if (!((BattleScreen)screen).closed()) audio.resume();
         super.resume();
     }
 

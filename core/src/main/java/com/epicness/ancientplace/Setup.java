@@ -103,7 +103,7 @@ class Setup {
         boolean complete = bag.valid(profile.unlocked());
         art.playerHue(side, hue.hue());
         art.shapes.filledRectangle(0, 0, 1280, 720, INK);
-        art.heading(AncientPlaceGame.TITLE, 640, 644, PAPER, 3.7f);
+        art.title(645, 420);
         drawHue(buttons);
         art.heading("CHOOSE YOUR FACTION", 640, 580, GOLD, 1.25f);
         for (int i = 0; i < COMPASS.length; i++) {
