@@ -400,8 +400,8 @@ final class Milestone8Checks {
                         check(layout.distanceSquaredTo(road.x(d), road.y(d)) > ROAD_HALF * ROAD_HALF, "market clears every road and gate");
                     }
                     if (side.destination(1) == road.to) check(road.distanceSquaredTo(0, 0) < .01f, "both middles cross at open center");
-                    check(Math.abs(road.length - Math.hypot(road.endX - road.startX, road.endY - road.startY)) < .01f,
-                        "each road takes the direct line between gates");
+                    check(road.length == Math.abs(road.endX - road.startX) + Math.abs(road.endY - road.startY),
+                        "roads use axis-aligned segments between gates");
                 }
                 for (Site site : match.at(side).sites) check(layout.distanceSquaredTo(site.x, site.y) > 39 * 39, "market clears plots");
             }

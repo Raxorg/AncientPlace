@@ -220,7 +220,7 @@ final class Milestone10Checks {
         check(south.combat.marching.stream().anyMatch(unit -> unit.type == BIRD && unit.road == blue.lanes[0]),
             "Tree's bird retains its own sector");
 
-        checkTroop(EAST, AIRSHIP, 5, 28, 66, 2, 36, 7);
+        checkTroop(EAST, AIRSHIP, 5, 28, 66, 4, 36, 9);
         checkTroop(SOUTH, STAG, 2, 20, 124, 3, 25, 3);
         checkTroop(WEST, SPIDER, 2, 16, 76, 3, 20, 3);
         for (Card card : SHOP_POOL) check(card.faction == null, "no exclusives in the market");
@@ -251,17 +251,21 @@ final class Milestone10Checks {
         check(enemy.hp == enemy.type.health - 6 && match.combat.wheat.size() == 1, "enemies cannot eat Wheat");
         enemy.owner.home.remove(enemy);
         match.combat.removeFootprint(enemy);
-        Creature marcher = match.combat.spawn(owner, STICKMAN, road.x(middle - 52), road.y(middle - 52));
-        marcher.equipment = SWORD;
+        Creature marcher = match.combat.spawn(owner, HORSE, road.x(middle - 52), road.y(middle - 52));
+        Creature woundedLarge = match.combat.spawn(owner, GOLEM, EAST.x, EAST.y + 48);
+        match.combat.enter(woundedLarge, null);
+        woundedLarge.hp -= 26;
+        check(lift(owner, WHEAT) && owner.place(woundedLarge.x, woundedLarge.y)
+                && woundedLarge.hp == GOLEM.health - 6, "Wheat restores exactly 20 HP when none is wasted");
         marcher.enter(road);
         marcher.distance = middle - 52;
         match.combat.marching.add(marcher);
         marcher.hp -= 6;
-        int wounded = marcher.hp;
         for (int i = 0; i < HZ && !match.combat.wheat.isEmpty(); i++) match.step();
-        check(match.combat.wheat.isEmpty() && marcher.hp == wounded + WHEAT_HEAL, "a moving ally eats Wheat once on contact");
+        check(match.combat.wheat.isEmpty() && marcher.hp == HORSE.health, "a moving ally eats Wheat once on contact");
+        marcher.hp--;
         match.step();
-        check(marcher.hp == wounded + WHEAT_HEAL, "consumed Wheat cannot heal again");
+        check(marcher.hp == HORSE.health - 1, "consumed Wheat cannot heal again");
         check(lift(owner, WHEAT) && owner.place(ally.x, ally.y) && match.combat.wheat.isEmpty(),
             "a full-health ally still consumes Wheat");
         gold = owner.gold;

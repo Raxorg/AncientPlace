@@ -169,8 +169,8 @@ final class Milestone14Checks {
         check(buyer.takePurchase() && !buyer.releasePurchase(dragged, 0, SOUTH.y - 100, true).legal() && buyer.held == DRAGON,
             "stale release cannot commit or cancel the current prepaid drag");
         check(!buyer.place(0, 0) && buyer.purchased() == DRAGON && buyer.takePurchase() && buyer.place(0, SOUTH.y - 100)
-            && buyer.purchased() == null && buyer.gold == 0 && buyer.bag.size() == startingBag + 1
-            && buyer.bag.get(startingBag) == DRAGON, "only the final committed card is added to the bag");
+            && buyer.purchased() == null && buyer.gold == 0 && buyer.bag.size() == startingBag,
+            "only the final purchase is used and the starting bag stays intact");
     }
 
     private static long count(Match match, BattleEffects.Kind kind) {

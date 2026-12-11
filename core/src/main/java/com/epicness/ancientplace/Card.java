@@ -19,7 +19,7 @@ enum Card {
     LODGE("house", "+5 housing", 2, Kind.HOUSING, 5, Side.NORTH),
     SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
     WHEAT("wheat", "First ally to touch it heals " + Rules.WHEAT_HEAL + " HP", 1, Kind.PICKUP, 0, Side.EAST),
-    AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, true, 28, 66, 2, 36, 5),
+    AIRSHIP("zeppelin", "Mobile siege, 4 base damage", 5, Side.EAST, true, 28, 66, 4, 36, 5),
     STAG("deer", "South's fast cavalry", 2, Side.SOUTH, false, 20, 124, 3, 25, 0),
     CAMP("campfire", "Nearby allies heal " + Rules.CAMP_HEAL_AMOUNT + " HP/sec for 12s", 3, Kind.CAMPFIRE, 0, Side.SOUTH, true),
     SPIDER("spider", "Light melee", 2, Side.WEST, false, 16, 76, 3, 20, 0),

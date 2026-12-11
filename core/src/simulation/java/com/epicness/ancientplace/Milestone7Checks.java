@@ -101,15 +101,13 @@ public final class Milestone7Checks {
                 for (Road site : Chest.SITES) {
                     Chest chest = new Chest(site);
                     boolean same = chest.onRoad(from, to);
-                    check(Math.abs(Math.abs(chest.x) - BASE_DISTANCE / 2f) < .01f
-                        && Math.abs(Math.abs(chest.y) - BASE_DISTANCE / 2f) < .01f, "perimeter midpoint");
+                    check(Math.abs(chest.x) == BASE_DISTANCE && Math.abs(chest.y) == BASE_DISTANCE, "square perimeter corner");
                     check(same || road.distanceSquaredTo(chest.x, chest.y) > (RADIUS + ROAD_HALF) * (RADIUS + ROAD_HALF),
                         "unrelated roads clear even the edge of the contest circle");
                 }
             }
         }
-        check(Math.abs(max - 2 * (BASE_DISTANCE - BASE_RADIUS)) <= .01f
-            && Math.abs(min - (Math.sqrt(2) * BASE_DISTANCE - 2 * BASE_RADIUS)) <= .01f, "direct gate-to-gate distances");
+        check(min == max && max == 2 * (BASE_DISTANCE - BASE_RADIUS), "equal-length axis-aligned routes");
 
         Match waves = match();
         waves.ticks = 3 * CYCLE - 2;
@@ -164,8 +162,8 @@ public final class Milestone7Checks {
         int copies = player.bag.size(), gold = player.gold;
         check(player.takePurchase() && !player.place(worker.x, worker.y + 37)
             && player.purchased() == Card.SWORD && player.bag.size() == copies, "invalid purchased tool stays in slot");
-        check(player.takePurchase() && player.place(worker.x, worker.y) && player.gold == gold && player.bag.size() == copies + 1,
-            "purchased tool equips free and adds exactly one copy");
+        check(player.takePurchase() && player.place(worker.x, worker.y) && player.gold == gold && player.bag.size() == copies,
+            "purchased tool equips free and leaves the bag intact");
         player.gold = 10;
         check(lift(player, Card.STICKMAN) && player.place(player.side.x + 60, player.side.y), "place another creature");
         Creature other = player.home.get(player.home.size() - 1);

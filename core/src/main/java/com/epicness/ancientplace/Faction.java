@@ -219,10 +219,7 @@ class Faction {
             unit.placementPending = true;
             combat.enter(unit, null);
         }
-        if (placingPurchase()) {
-            bag.add(heldPurchase.card);
-            purchase = null;
-        }
+        if (placingPurchase()) purchase = null;
         clearPlacement();
         return placement;
     }

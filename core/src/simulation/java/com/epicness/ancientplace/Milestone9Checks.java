@@ -65,7 +65,7 @@ final class Milestone9Checks {
         int population = player.population(), bagSize = player.bag.size(), gold = player.gold;
         player.receivePurchase(Card.FISH);
         check(player.takePurchase() && player.place(SOUTH.x, SOUTH.y), "blocked prepaid placement commits");
-        check(player.purchased() == null && player.waiting.size() == 2 && player.bag.size() == bagSize + 1
+        check(player.purchased() == null && player.waiting.size() == 2 && player.bag.size() == bagSize
             && player.population() == population + 1 && player.gold == gold, "pending card consumes slot and occupies housing once");
         player.recruit(new Random(8));
         check(player.waiting.size() == 2 + CASTLE_LANES.length &&
@@ -82,7 +82,7 @@ final class Milestone9Checks {
             match.step();
             separated(match);
         }
-        check(player.population() == 6 && player.bag.size() == bagSize + 1 && player.gold == gold,
+        check(player.population() == 6 && player.bag.size() == bagSize && player.gold == gold,
             "draining never duplicates a recruitment, card, or payment");
     }
 
@@ -131,6 +131,18 @@ final class Milestone9Checks {
         check(returning.onRoad() && returning.y < -140
                 && merge.combat.marching.stream().filter(unit -> unit != returning).allMatch(unit -> unit.y > 140),
             "a returning ally merges and clears a column marching the opposite way");
+
+        Match perimeter = fixture();
+        Road corner = Road.between(SOUTH, WEST);
+        for (int i = 0; i < 3; i++) {
+            marcher(perimeter, SOUTH, corner, Card.STAG, corner.firstLength - 40 - i * 28, 0);
+        }
+        for (int i = 0; i < 60; i++) {
+            perimeter.step();
+            separated(perimeter);
+        }
+        check(perimeter.combat.marching.stream().allMatch(unit -> unit.onRoad() && unit.distance > corner.firstLength + 50),
+            "a column rounds a square corner and continues along the next straight leg");
     }
 
     private static void siegeQueue() {

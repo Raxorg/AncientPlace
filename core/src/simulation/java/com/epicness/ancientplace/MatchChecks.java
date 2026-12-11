@@ -186,13 +186,13 @@ public class MatchChecks {
                 "locked on purchase");
             check(m.shop.buy(player, 2) && m.shop.buyers[2] == player && player.gold == remaining - Card.HOUSE.cost,
                 "another available offer replaces the occupied slot");
-            check(m.shop.buyers[0] == player && buyer.gold == remaining && buyer.bag.size() == BAG_SIZE + 1,
+            check(m.shop.buyers[0] == player && buyer.gold == remaining && buyer.bag.size() == BAG_SIZE,
                 "winning AI pays once and places");
             check(m.at(WEST).gold + m.at(NORTH).gold + m.at(EAST).gold == 2 * START_GOLD + remaining, "losers keep gold");
             check(player.takePurchase(), "purchased card can be placed");
             player.place(SOUTH.x, SOUTH.y);
-            check(player.purchased() == null && player.gold == remaining - Card.HOUSE.cost && player.bag.size() == BAG_SIZE + 1,
-                "first placement adds one copy and costs no gold");
+            check(player.purchased() == null && player.gold == remaining - Card.HOUSE.cost && player.bag.size() == BAG_SIZE,
+                "prepaid placement consumes the slot and preserves both gold and bag size");
         }
         check(north && east, "both AI contenders can win");
     }

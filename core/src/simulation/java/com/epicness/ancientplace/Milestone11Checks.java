@@ -127,8 +127,8 @@ final class Milestone11Checks {
         gold = player.gold;
         check(!player.place(SOUTH.x, SOUTH.y - 90) && player.purchased() == HOUSE && player.bag.size() == bagSize && player.gold == gold,
             "invalid prepaid drop returns the slot after a refill");
-        check(player.takePurchase() && player.place(SOUTH.x, SOUTH.y) && player.purchased() == null && player.bag.size() == bagSize + 1
-            && player.gold == gold && !player.place(SOUTH.x, SOUTH.y), "valid prepaid drop adds exactly one copy for free");
+        check(player.takePurchase() && player.place(SOUTH.x, SOUTH.y) && player.purchased() == null && player.bag.size() == bagSize
+            && player.gold == gold && !player.place(SOUTH.x, SOUTH.y), "valid prepaid drop uses the purchase once");
     }
 
     private static Site build(Faction player, Card card, int slot) {

@@ -16,6 +16,7 @@ class Hud {
     static final int BUTTON_X = 163, START_Y = 102, HINT_Y = 45;
     static final int PURCHASE_X = 936, PURCHASE_Y = 78;
     private static final int TIMER_X = 1210, TIMER_Y = 652;
+    private static final int WALL_BAR_LEFT = 591, WALL_BAR_WIDTH = 125, WALL_BAR_STEP = 140, WALL_BAR_Y = 674;
     private static final Color MATCH_TRACK = Color.valueOf("39244e"), MATCH_RING = Color.valueOf("ae6cee"),
         FINAL_MARKER = Color.valueOf("f5deff"), GLOW_OUTER = Color.valueOf("bf6bff3c"), GLOW_INNER = Color.valueOf("cb8eff7a");
     static final Button KEEP = new Button(BUTTON_X, START_Y, 266, 44);
@@ -56,6 +57,7 @@ class Hud {
             || within(x, y, 110, 674, 176, 48)
             || within(x, y, 321, 674, 206, 48)
             || within(x, y, 495, 674, 130, 32)
+            || within(x, y, 863, WALL_BAR_Y, 544, 28)
             || within(x, y, TIMER_X, TIMER_Y, 112, 112);
     }
 
@@ -73,6 +75,7 @@ class Hud {
         disc(match);
         Color factionColor = art.factionColor(player.side);
         art.heading(player.side.name(), 495, 674, factionColor, 1.45f);
+        drawWalls(match);
         Color housing = player.population() >= player.capacity() ? GOLD : factionColor;
         art.panel(321, 674, 206, 48, housing);
         art.cardIcon(Card.HOUSE, 291, 674, 26, housing);
@@ -130,6 +133,23 @@ class Hud {
             art.label("REPLACE", x, y, INK, 1);
         }
         art.batch.setTransformMatrix(unrotated);
+    }
+
+    private void drawWalls(Match match) {
+        for (Faction faction : match.factions) {
+            float x = WALL_BAR_LEFT + WALL_BAR_STEP * faction.side.ordinal();
+            capsule(x, WALL_BAR_Y, WALL_BAR_WIDTH, 10, Art.MUTED);
+            capsule(x + 2, WALL_BAR_Y, WALL_BAR_WIDTH - 4, 8, Art.INK);
+            float filled = (WALL_BAR_WIDTH - 4) * MathUtils.clamp(faction.hp / (float)WALL, 0, 1);
+            if (filled > 0) capsule(x + 2, WALL_BAR_Y, filled, Math.min(8, filled / 2), art.factionColor(faction.side));
+        }
+    }
+
+    private void capsule(float x, float y, float width, float radius, Color color) {
+        Color tint = art.tint(color);
+        art.shapes.filledCircle(x + radius, y, radius, tint);
+        art.shapes.filledRectangle(x + radius, y - radius, width - 2 * radius, 2 * radius, tint);
+        art.shapes.filledCircle(x + width - radius, y, radius, tint);
     }
 
     private void drawPlacement(Faction player, Placement placement, boolean fallback, float mouseX, float mouseY) {

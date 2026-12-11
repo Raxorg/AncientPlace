@@ -265,8 +265,8 @@ class Creature {
             passing = null;
         }
         int slot = aim == road.length ? spacing.gateSlot(this, road, true) : 0;
-        if (passing != null) {
-            walkTo(road.x(aim) + passOffset * road.forwardY, road.y(aim) - passOffset * road.forwardX, spacing, road);
+        if (passing != null && (distance < road.firstLength) == (aim < road.firstLength)) {
+            walkTo(road.x(aim) + passOffset * road.forwardY(aim), road.y(aim) - passOffset * road.forwardX(aim), spacing, road);
         } else if (slot != 0 && slot != Integer.MIN_VALUE) {
             walkTo(road.gateX(true, slot), road.gateY(true, slot), spacing, road);
         } else walkTo(road.x(aim), road.y(aim), spacing, road);
@@ -278,7 +278,8 @@ class Creature {
         passing = blocker;
         // Keep the chosen passing side until clear, so steering back to the center cannot pin a faster follower.
         int clearance = LANE_WIDTH - 6;
-        passOffset = (blocker.x - x) * road.forwardY - (blocker.y - y) * road.forwardX > 0 ? -clearance : clearance;
+        passOffset = (blocker.x - x) * road.forwardY(distance) - (blocker.y - y) * road.forwardX(distance) > 0
+            ? -clearance : clearance;
     }
 
     void setSpawn(float px, float py) {
