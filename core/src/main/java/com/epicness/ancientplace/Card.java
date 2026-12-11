@@ -82,7 +82,7 @@ enum Card {
     int attackRange() {
         if (this == CANNON) return Rules.CANNON_RANGE;
         if (this == AIRSHIP) return Rules.AIRSHIP_RANGE;
-        return Rules.REACH;
+        return 0;
     }
 
     int projectileSpeed() {
@@ -100,9 +100,14 @@ enum Card {
     boolean battlefieldPlacement() { return kind == Kind.CAMPFIRE || kind == Kind.PICKUP; }
 
     float battlefieldSize() {
-        if (this == GOLEM || this == DRAGON) return Rules.CREATURE_SIZE * Rules.LARGE_CREATURE_SCALE * 2;
-        return Rules.CREATURE_SIZE * (this == AIRSHIP ? 3 : 1);
+        if (cavalry()) return Rules.CREATURE_SIZE * 2.25f;
+        if (this == GOLEM || this == DRAGON || this == AIRSHIP) return Rules.CREATURE_SIZE * 4.5f;
+        return Rules.CREATURE_SIZE * 1.5f;
     }
+
+    int footprint() { return cavalry() ? Rules.CAVALRY_FOOTPRINT : Rules.FOOTPRINT; }
+
+    private boolean cavalry() { return this == HORSE || this == STAG; }
 
     boolean matches(Side side) {
         return faction == null || faction == side;

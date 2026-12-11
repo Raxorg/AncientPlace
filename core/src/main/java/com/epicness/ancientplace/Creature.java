@@ -39,6 +39,14 @@ class Creature {
 
     float battlefieldSize() { return type.battlefieldSize() * (mushroom ? 3 : 1); }
 
+    int separation(Creature other) { return type.footprint() + other.type.footprint(); }
+
+    boolean inAttackRange(Creature target) {
+        int range = type.attackRange();
+        if (range == 0) range = separation(target) + MELEE_GAP;
+        return distanceSquared(target.x, target.y) <= range * range;
+    }
+
     int attackDamage(Creature enemy) {
         int base = enemy == null ? type.damage + type.wallBonus : type.beats(enemy.type) ? COUNTER_DAMAGE : type.damage;
         if (equipment == Card.SWORD) base += type == Card.STICKMAN ? STICKMAN_SWORD_DAMAGE : SWORD_DAMAGE;
@@ -123,7 +131,7 @@ class Creature {
     void rejoin(Spacing spacing) {
         walkTo(rejoinRoad.x(rejoinDistance), rejoinRoad.y(rejoinDistance), spacing, null);
         float along = rejoinRoad.project(x, y);
-        int innerLane = LANE_WIDTH - FOOTPRINT;
+        int innerLane = LANE_WIDTH - type.footprint();
         if (distanceSquared(rejoinRoad.x(along), rejoinRoad.y(along)) > innerLane * innerLane) return;
         road = rejoinRoad;
         distance = along;
@@ -260,7 +268,7 @@ class Creature {
             if (distance < 0) return;
         }
         float aim = Math.min(road.length, distance + LANE_WIDTH);
-        if (passing != null && (passing.hp <= 0 || distance > road.project(passing.x, passing.y) + FOOTPRINT
+        if (passing != null && (passing.hp <= 0 || distance > road.project(passing.x, passing.y) + type.footprint()
             || distanceSquared(passing.x, passing.y) > 3 * LANE_WIDTH * LANE_WIDTH || road.length - distance < 2 * LANE_WIDTH)) {
             passing = null;
         }
@@ -277,7 +285,7 @@ class Creature {
         if (passing != null || road.length - distance < 2 * LANE_WIDTH) return;
         passing = blocker;
         // Keep the chosen passing side until clear, so steering back to the center cannot pin a faster follower.
-        int clearance = LANE_WIDTH - 6;
+        int clearance = Math.min(LANE_WIDTH - 1, separation(blocker) + 2);
         passOffset = (blocker.x - x) * road.forwardY(distance) - (blocker.y - y) * road.forwardX(distance) > 0
             ? -clearance : clearance;
     }

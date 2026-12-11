@@ -16,14 +16,14 @@ final class Rules {
 
     // Playtest values
     static final float MAP_SCALE = 1.5f;
-    static final int ROAD_HALF = (int)(34 * MAP_SCALE);
+    static final int ROAD_HALF = (int)(36 * MAP_SCALE);
     static final int BASE_RADIUS = (int)(270 * MAP_SCALE), BASE_DISTANCE = (int)(740 * MAP_SCALE);
     static final int SITES_PER_SECTOR = 5;
     static final int CHEST_CYCLES = 3;
     static final int RADIUS = 92, CAPTURE = 12 * HZ, DECAY = 1, PAYOUT = 2;
     static final int HP_POINTS = 1, KILL_POINTS = 1, CHEST_POINTS = 5;
-    static final int DISPATCH = 12, DETECTION = 224, REACH = 32;
-    static final int FOOTPRINT = 13, CREATURE_SIZE = 26, GRID_CELL = 64;
+    static final int DISPATCH = 12, DETECTION = 224, MELEE_GAP = 6;
+    static final int FOOTPRINT = 16, CAVALRY_FOOTPRINT = 18, CREATURE_SIZE = 26, GRID_CELL = 64;
     static final int HOP_TICKS = 14, HOP_CYCLE = 24, RECOIL_TICKS = 5;
     static final int TONGUE_TICKS = 6, TONGUE_EXTEND = 2;
     static final int LUNGE_TICKS = 9, LUNGE_WINDUP = 4, DEFENSE_PULSE_TICKS = 8, SKULL_TICKS = 36;

@@ -49,7 +49,8 @@ final class Milestone9Checks {
         for (int i = 0; i < units.size(); i++) {
             for (int j = i + 1; j < units.size(); j++) {
                 Creature a = units.get(i), b = units.get(j);
-                check(a.distanceSquared(b.x, b.y) >= 4 * FOOTPRINT * FOOTPRINT - .06f, "live footprints must stay separate");
+                int separation = a.separation(b);
+                check(a.distanceSquared(b.x, b.y) >= separation * separation - .06f, "live footprints must stay separate");
             }
         }
     }
@@ -92,7 +93,7 @@ final class Milestone9Checks {
         for (Side side : ALL) {
             Road road = Road.between(side, side.destination(1));
             marcher(fight, side, road, Card.HORSE, road.length / 2 - 84, 0);
-            marcher(fight, side, road, Card.HORSE, road.length / 2 - 118, 0);
+            marcher(fight, side, road, Card.HORSE, road.length / 2 - 121, 0);
         }
         for (int i = 0; i < 420; i++) {
             fight.step();
@@ -107,7 +108,7 @@ final class Milestone9Checks {
         Road lane = pass.player.lanes[1];
         float center = lane.length / 2;
         Creature golem = marcher(pass, SOUTH, lane, Card.GOLEM, center, 0);
-        Creature rider = marcher(pass, SOUTH, lane, Card.HORSE, center - 34, 0);
+        Creature rider = marcher(pass, SOUTH, lane, Card.HORSE, center - 36, 0);
         for (int i = 0; i < 125; i++) {
             pass.step();
             separated(pass);
@@ -119,7 +120,7 @@ final class Milestone9Checks {
         Road northbound = Road.between(SOUTH, NORTH);
         Road southbound = Road.between(NORTH, SOUTH);
         for (int i = 0; i < 4; i++) {
-            marcher(merge, WEST, northbound, Card.BIRD, northbound.length / 2 - i * 28, 0);
+            marcher(merge, WEST, northbound, Card.BIRD, northbound.length / 2 - i * 33, 0);
         }
         Creature returning = marcher(merge, WEST, southbound, Card.BIRD, southbound.length / 2 - 48, 75);
         returning.offRoad = true;
@@ -136,7 +137,7 @@ final class Milestone9Checks {
         Match perimeter = fixture();
         Road corner = Road.between(SOUTH, WEST);
         for (int i = 0; i < 3; i++) {
-            marcher(perimeter, SOUTH, corner, Card.STAG, corner.firstLength - 40 - i * 28, 0);
+            marcher(perimeter, SOUTH, corner, Card.STAG, corner.firstLength - 40 - i * 37, 0);
         }
         for (int i = 0; i < 60; i++) {
             perimeter.step();
@@ -151,7 +152,7 @@ final class Milestone9Checks {
         Road lane = match.player.lanes[1];
         Creature[] front = new Creature[3];
         for (int i = 0; i < front.length; i++) {
-            front[i] = marcher(match, SOUTH, lane, Card.GOLEM, lane.length, (i - 1) * 27);
+            front[i] = marcher(match, SOUTH, lane, Card.GOLEM, lane.length, (i - 1) * 33);
             front[i].cooldown = 300;
         }
         Creature rear = marcher(match, SOUTH, lane, Card.DRAGON, lane.length - 43, 0);

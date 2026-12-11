@@ -88,8 +88,7 @@ class Combat {
         for (Creature unit : fighters) {
             unit.beginTick();
             unit.target = unit.hp > 0 && unit.canFight() && !unit.windingUp() ? closest(unit) : null;
-            int reach = unit.type.attackRange();
-            unit.engaged = unit.windingUp() || unit.target != null && unit.distanceSquared(unit.target.x, unit.target.y) <= reach * reach;
+            unit.engaged = unit.windingUp() || unit.target != null && unit.inAttackRange(unit.target);
             if (unit.target != null) {
                 unit.targetX = unit.target.x;
                 unit.targetY = unit.target.y;
@@ -141,8 +140,8 @@ class Combat {
     private void attackWall(Creature unit, Faction wall, Match.Events events) {
         float x = unit.road.x(unit.road.length), y = unit.road.y(unit.road.length);
         if (unit.type.projectileSpeed() == 0) {
-            x = unit.x - wall.side.forwardX * FOOTPRINT;
-            y = unit.y - wall.side.forwardY * FOOTPRINT;
+            x = unit.x - wall.side.forwardX * unit.type.footprint();
+            y = unit.y - wall.side.forwardY * unit.type.footprint();
         }
         attack(unit, null, wall, x, y, events);
     }
@@ -170,7 +169,7 @@ class Combat {
             Faction wall = unit.strikeWall;
             boolean valid = unit.hp > 0 && unit.canFight() && (wall != null
                 ? wall.alive() && unit.atWall(wall.side)
-                : canTarget(unit, target) && unit.distanceSquared(target.x, target.y) <= REACH * REACH);
+                : canTarget(unit, target) && unit.inAttackRange(target));
             if (valid) {
                 if (target != null) unit.aimStrike(target.x, target.y);
                 impacts.add(unit);

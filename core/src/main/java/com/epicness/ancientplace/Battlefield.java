@@ -184,7 +184,7 @@ class Battlefield {
 
     void drawCreaturePreview(Faction player, Placement placement) {
         shapes.setColor(GOLD);
-        shapes.circle(placement.x, placement.y, Rules.FOOTPRINT + 3, 2 * scale);
+        shapes.circle(placement.x, placement.y, player.held.footprint() + 3, 2 * scale);
         drawBody(player.held, placement.x, placement.y, 0, player.held.battlefieldSize(), false,
             player.side.forwardX < 0 ? -1 : 1, PAPER, null);
     }
@@ -199,7 +199,7 @@ class Battlefield {
             if (!player.canEquip(player.held, unit)) continue;
             boolean target = unit == selected;
             shapes.setColor(target ? GOLD : PAPER);
-            shapes.circle(unit.x, unit.y, (target ? 25 : 21) * scale, (target ? 3 : 1) * scale);
+            shapes.circle(unit.x, unit.y, unit.type.footprint() + (target ? 8 : 4), (target ? 3 : 1) * scale);
         }
     }
 
@@ -279,7 +279,7 @@ class Battlefield {
         float barY = y + size * art.cardAspect(unit.type) / 2 + 6;
         if (unit.mushroom) {
             shapes.setColor(MUSHROOM);
-            shapes.circle(unit.x, unit.y, Rules.FOOTPRINT + 4, 1.7f * scale);
+            shapes.circle(unit.x, unit.y, unit.type.footprint() + 4, 1.7f * scale);
             art.cardIcon(Card.MUSHROOM, x, barY + 12, Math.max(13, 10 * scale), MUSHROOM);
         }
         if (unit.hp < unit.type.health) {

@@ -179,7 +179,7 @@ final class Milestone11Checks {
         Creature enemy = new Creature(match.at(NORTH), BIRD, NORTH.x, NORTH.y);
         enemy.hp = BIRD.health;
         enemy.x = frog.x;
-        enemy.y = frog.y + REACH;
+        enemy.y = frog.y + frog.separation(enemy) + MELEE_GAP;
         float x = frog.x, y = frog.y, distance = frog.distance;
         frog.windup(enemy, null, enemy.x, enemy.y);
         check(enemy.hp == BIRD.health && frog.tongueProgress() == 0 && frog.tongueX == enemy.x && frog.tongueY == enemy.y,

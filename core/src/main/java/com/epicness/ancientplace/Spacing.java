@@ -9,8 +9,6 @@ import static com.epicness.ancientplace.Rules.*;
 final class Spacing {
     private static final int HALF_GRID = (BASE_DISTANCE + BASE_RADIUS + 2 * GRID_CELL) / GRID_CELL + 1;
     private static final int GRID_WIDTH = 2 * HALF_GRID + 1;
-    private static final int SEPARATION = 2 * FOOTPRINT;
-    private static final float SEPARATION_SQUARED = SEPARATION * SEPARATION;
     private static final float CLEARANCE = .02f;
     private static final float DIAGONAL = .70710677f;
     private final List<List<Creature>> cells = new ArrayList<>(GRID_WIDTH * GRID_WIDTH);
@@ -55,12 +53,15 @@ final class Spacing {
     }
 
     boolean free(Creature unit, float x, float y) {
-        int minX = axis(x - SEPARATION), maxX = axis(x + SEPARATION);
-        int minY = axis(y - SEPARATION), maxY = axis(y + SEPARATION);
+        int search = unit.type.footprint() + CAVALRY_FOOTPRINT;
+        int minX = axis(x - search), maxX = axis(x + search);
+        int minY = axis(y - search), maxY = axis(y + search);
         for (int row = minY; row <= maxY; row++) {
             for (int col = minX; col <= maxX; col++) {
                 for (Creature other : cells.get(row * GRID_WIDTH + col)) {
-                    if (other != unit && other.hp > 0 && other.distanceSquared(x, y) < SEPARATION_SQUARED) return false;
+                    if (other == unit || other.hp <= 0) continue;
+                    int separation = unit.separation(other);
+                    if (other.distanceSquared(x, y) < separation * separation) return false;
                 }
             }
         }
@@ -72,7 +73,7 @@ final class Spacing {
         Side base = unit.owner.side;
         if (base.creaturePlacementArea(originX, originY) && free(unit, originX, originY)) return true;
         for (int ring = 1; ring <= 3; ring++) {
-            float radius = ring * (SEPARATION + 1);
+            float radius = ring * (2 * unit.type.footprint() + 1);
             for (int point = 0; point < ring * 8; point++) {
                 double angle = point * (Math.PI / (ring * 4));
                 float x = originX + radius * (float)Math.cos(angle);
@@ -97,7 +98,7 @@ final class Spacing {
     int gateSlot(Creature unit, Road road, boolean end) {
         if (free(unit, road.gateX(end, 0), road.gateY(end, 0))) return 0;
         for (int side : PASS_SIDES) {
-            int offset = side * (SEPARATION + 1);
+            int offset = side * (unit.type.footprint() + CAVALRY_FOOTPRINT + 1);
             if (free(unit, road.gateX(end, offset), road.gateY(end, offset))) return offset;
         }
         return Integer.MIN_VALUE;
@@ -137,8 +138,9 @@ final class Spacing {
     private float fraction(Creature unit, float dx, float dy, Road lane, float length) {
         contact = null;
         float x = unit.x, y = unit.y;
-        int minX = axis(Math.min(x, x + dx) - SEPARATION), maxX = axis(Math.max(x, x + dx) + SEPARATION);
-        int minY = axis(Math.min(y, y + dy) - SEPARATION), maxY = axis(Math.max(y, y + dy) + SEPARATION);
+        int search = unit.type.footprint() + CAVALRY_FOOTPRINT;
+        int minX = axis(Math.min(x, x + dx) - search), maxX = axis(Math.max(x, x + dx) + search);
+        int minY = axis(Math.min(y, y + dy) - search), maxY = axis(Math.max(y, y + dy) + search);
         float best = 1, lengthSquared = length * length;
         if (lane != null && lane.distanceSquaredTo(x + dx, y + dy) > LANE_WIDTH * LANE_WIDTH) {
             float low = 0, high = 1;
@@ -153,7 +155,7 @@ final class Spacing {
             for (int col = minX; col <= maxX; col++) {
                 for (Creature other : cells.get(row * GRID_WIDTH + col)) {
                     if (other == unit || other.hp <= 0) continue;
-                    float contact = sweep(x - other.x, y - other.y, dx, dy, lengthSquared, SEPARATION);
+                    float contact = sweep(x - other.x, y - other.y, dx, dy, lengthSquared, unit.separation(other));
                     if (contact < best) {
                         best = Math.max(0, contact - CLEARANCE / length);
                         this.contact = other;

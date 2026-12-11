@@ -78,8 +78,9 @@ final class Milestone13Checks {
         check(player.waiting.contains(queued) && queued.x == x && queued.y == y, "blocked admission retains original drop point");
         for (Creature unit : player.home) unit.hp = 0;
         match.step();
+        float spawnAndStep = 2 * HORSE.footprint() + 1 + HORSE.speed / HZ;
         check(player.waiting.isEmpty() && match.combat.marching.contains(queued) && queued.distance < 0
-            && queued.distanceSquared(x, y) < 32 * 32 && player.population() == 2 && player.gold == 40 - HORSE.cost,
+            && queued.distanceSquared(x, y) <= spawnAndStep * spawnAndStep && player.population() == 2 && player.gold == 40 - HORSE.cost,
             "queued horse is admitted once and begins normal gate movement in its backyard");
         for (int i = 0; i < 325 && !queued.onRoad(); i++) {
             float beforeX = queued.x, beforeY = queued.y;
@@ -153,13 +154,14 @@ final class Milestone13Checks {
         dragon.equipment = SWORD;
         check(lift(player, MUSHROOM) && player.resolve(dragon.x, dragon.y, true).target == dragon
             && player.place(dragon.x, dragon.y) && dragon.mushroom && dragon.equipment == SWORD
-            && dragon.battlefieldSize() == 234 && player.built == 0, "Mushroom buffs equipped friends without a plot");
+            && dragon.battlefieldSize() == 351 && player.built == 0, "Mushroom buffs equipped friends without a plot");
         int gold = player.gold;
         check(lift(player, MUSHROOM) && player.release(dragon.x, dragon.y, true).status == Placement.Status.TARGET
             && player.gold == gold, "invalid repeat preserves gold");
         check(player.take(0) && player.release(NORTH.x, NORTH.y, true).status == Placement.Status.TARGET,
             "empty enemy area has no Mushroom target");
-        check(GOLEM.battlefieldSize() == 78 && AIRSHIP.battlefieldSize() == 78 && FROG.battlefieldSize() == 26,
+        check(GOLEM.battlefieldSize() == 117 && AIRSHIP.battlefieldSize() == 117 && FROG.battlefieldSize() == 39
+                && HORSE.battlefieldSize() == 58.5f && STAG.battlefieldSize() == 58.5f,
             "visual multipliers retain the ordinary creature baseline");
 
         Match combat = match();
