@@ -16,7 +16,7 @@ enum Card {
     DRAGON("dragon", "Heavy attacker", 6, 40, 55, 7, 30, 0),
     TOWER("tower", "Sector defense", 3, Kind.DEFENSE, Rules.TOWER_DAMAGE, null),
     WINDMILL("windmill", "+1 gold per cycle", 2, Kind.ECONOMY, Rules.WINDMILL_INCOME, null),
-    LODGE("house", "+5 housing", 3, Kind.HOUSING, 5, Side.NORTH),
+    LODGE("house", "+5 housing", 2, Kind.HOUSING, 5, Side.NORTH),
     SENTINEL("sprite", 24, "4 damage per shot", 4, Kind.DEFENSE, 4, Side.NORTH),
     GRANARY("wheat", "+2 gold per cycle", 4, Kind.ECONOMY, 2, Side.EAST),
     AIRSHIP("zeppelin", "Mobile siege", 5, Side.EAST, 28, 66, 2, 36, 5),

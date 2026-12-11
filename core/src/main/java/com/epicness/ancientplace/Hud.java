@@ -210,8 +210,9 @@ class Hud {
         art.cardIcon(card, x, y + 3, 50, tint);
         art.heading(card.title(), x, y - 30, tint, 1);
         Color price = tint == MUTED ? MUTED : GOLD;
-        if (prepaid) art.label("FREE", x, y + 45, price, 1);
-        else art.price(card.cost, x, y + 45, price, 1);
+        float priceY = y + CARD_H / 2 - CardFrame.PRICE_INSET;
+        if (prepaid) art.label("FREE", x, priceY, price, 1);
+        else art.price(card.cost, x, priceY, price, 1);
     }
 
     private void disc(Match match) {

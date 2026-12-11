@@ -1,6 +1,7 @@
 package com.epicness.ancientplace;
 
 final class CardFrame {
+    static final int PRICE_INSET = 16;
     static float step(float width, float height) {
         return Math.min(5, Math.min(width, height) / 8);
     }

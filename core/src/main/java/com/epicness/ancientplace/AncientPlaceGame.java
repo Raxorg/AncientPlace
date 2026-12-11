@@ -26,6 +26,13 @@ public class AncientPlaceGame extends Game {
 
             @Override
             public void saveHue(int hue) { colors.putInteger("hue", hue).flush(); }
+
+            @Override
+            public void clearProgress() {
+                colors.remove("hue-unlocked");
+                colors.remove("hue");
+                colors.flush();
+            }
         });
         setScreen(new BattleScreen(audio, profile));
     }

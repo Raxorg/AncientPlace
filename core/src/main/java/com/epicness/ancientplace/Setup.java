@@ -14,7 +14,7 @@ class Setup {
     private static final int FACTION_Y = 510, FIRST_CARD_Y = 337, CARD_ROW_STEP = 152, CARDS_PER_ROW = 8;
     private static final int FACTION_WIDTH = 224, FACTION_HEIGHT = 92;
     private static final int CARD_WIDTH = 136, CARD_HEIGHT = 140, CARD_STEP = 146;
-    private static final int COUNT_Y = 45, COUNT_OFFSET = 44, COUNT_BUTTON = 34;
+    private static final int COUNT_Y = 51, COUNT_OFFSET = 44, COUNT_WIDTH = 34, COUNT_HEIGHT = 27;
     private static final int ACTION_Y = 56, ACTION_HEIGHT = 46;
     private static final int CLEAR_X = 445, PRESET_X = 640, START_X = 835, ACTION_WIDTH = 180;
     private static final int HUE_X = 1047, HUE_Y = 626, HUE_WIDTH = 222, DEFAULT_X = 1199;
@@ -22,6 +22,7 @@ class Setup {
     private static final Button PRESET = new Button(PRESET_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT);
     private static final Button START = new Button(START_X, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT);
     private static final Button RESET_HUE = new Button(DEFAULT_X, HUE_Y, 66, 30);
+    private static final Button RESET_PROGRESS = new Button(164, ACTION_Y, ACTION_WIDTH, ACTION_HEIGHT);
     private static final Button[] FACTIONS = new Button[COMPASS.length];
     private static final Button[] LESS = new Button[2 * CARDS_PER_ROW], MORE = new Button[LESS.length];
     static {
@@ -29,8 +30,8 @@ class Setup {
             FACTIONS[i] = new Button(factionX(i), FACTION_Y, FACTION_WIDTH, FACTION_HEIGHT);
         }
         for (int i = 0; i < LESS.length; i++) {
-            LESS[i] = new Button(cardX(i) - COUNT_OFFSET, cardY(i) - COUNT_Y, COUNT_BUTTON, COUNT_BUTTON);
-            MORE[i] = new Button(cardX(i) + COUNT_OFFSET, cardY(i) - COUNT_Y, COUNT_BUTTON, COUNT_BUTTON);
+            LESS[i] = new Button(cardX(i) - COUNT_OFFSET, cardY(i) - COUNT_Y, COUNT_WIDTH, COUNT_HEIGHT);
+            MORE[i] = new Button(cardX(i) + COUNT_OFFSET, cardY(i) - COUNT_Y, COUNT_WIDTH, COUNT_HEIGHT);
         }
     }
     private final Art art;
@@ -62,7 +63,13 @@ class Setup {
 
     void layoutButtons(Buttons buttons, Runnable start) {
         if (hue.active()) return;
-        if (profile.unlocked()) buttons.add(RESET_HUE, () -> profile.select(HueProfile.DEFAULT));
+        if (profile.unlocked()) {
+            buttons.add(RESET_HUE, () -> profile.select(HueProfile.DEFAULT));
+            buttons.add(RESET_PROGRESS, () -> {
+                profile.resetProgress();
+                openedSlots = bag.removeLockedCards();
+            });
+        }
         for (int i = 0; i < COMPASS.length; i++) {
             Side faction = COMPASS[i];
             if (side() != faction) buttons.add(FACTIONS[i], () -> {
@@ -85,7 +92,7 @@ class Setup {
             openedSlots = 0;
         });
         buttons.add(PRESET, () -> {
-            bag.preset();
+            bag.preset(profile.unlocked());
             openedSlots = 0;
         });
         if (bag.valid(profile.unlocked())) buttons.add(START, start);
@@ -125,6 +132,7 @@ class Setup {
         button("CLEAR BAG", CLEAR, bag.size() == 0 ? MUTED : PAPER, buttons);
         button("BALANCED PRESET", PRESET, PAPER, buttons);
         button("START  /  Enter", START, complete ? art.factionColor(side) : MUTED, buttons);
+        button("RESET PROGRESS", RESET_PROGRESS, profile.unlocked() ? PAPER : MUTED, buttons);
         if (tooltip != null) {
             float x = MathUtils.clamp(cursorX, 129, 1151);
             art.panel(x, cursorY + 29, 254, 30, GOLD, 1);
@@ -159,10 +167,10 @@ class Setup {
         Color tint = locked ? MUTED : art.factionColor(side());
         Color text = locked ? MUTED : PAPER;
         art.cardFrame(x, y, CARD_WIDTH, CARD_HEIGHT, hovered && !locked ? PAPER : count == 0 ? MUTED : tint, 1.5f);
-        art.heading(card.title(), x, y + 51, text, 1);
-        art.price(card.cost, x + 44, y + 24, locked ? MUTED : GOLD, .9f);
-        art.cardIcon(card, x, y + 8, 60, tint);
-        if (locked) art.fittedIcon(art.lock, x + 44, y, 17, MUTED);
+        art.price(card.cost, x, y + CARD_HEIGHT / 2 - CardFrame.PRICE_INSET, locked ? MUTED : GOLD, 1);
+        art.cardIcon(card, x, y + 10, 58, tint);
+        art.heading(card.title(), x, y - 24, text, 1);
+        if (locked) art.fittedIcon(art.lock, x + 44, y + 54, 17, MUTED);
         art.label("" + count, x, y - COUNT_Y, text, 1.4f);
         button("-", LESS[index], count == 0 ? MUTED : text, buttons);
         button("+", MORE[index], bag.size() == BAG_SIZE || locked ? MUTED : text, buttons);

@@ -9,6 +9,7 @@ final class HueProfile {
         int hue();
         void saveUnlock();
         void saveHue(int hue);
+        void clearProgress();
     }
 
     private final Storage storage;
@@ -35,6 +36,12 @@ final class HueProfile {
         if (!unlocked || hue == value) return;
         hue = value;
         storage.saveHue(hue);
+    }
+
+    void resetProgress() {
+        storage.clearProgress();
+        unlocked = false;
+        hue = DEFAULT;
     }
 
     private static int normalized(int value) {

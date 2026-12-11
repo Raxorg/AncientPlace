@@ -269,5 +269,6 @@ final class Milestone9Checks {
         @Override public int hue() { return hue; }
         @Override public void saveUnlock() { unlocks++; }
         @Override public void saveHue(int hue) { this.hue = hue; }
+        @Override public void clearProgress() { unlocks = 0; hue = HueProfile.DEFAULT; }
     }
 }

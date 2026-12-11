@@ -26,17 +26,34 @@ final class StartingBag {
         if (this.side == side) return 0;
         this.side = side;
         int before = cards.size();
-        cards.removeIf(card -> !card.matches(side));
+        if (side == Side.NORTH) Collections.replaceAll(cards, Card.HOUSE, Card.LODGE);
+        else Collections.replaceAll(cards, Card.LODGE, Card.HOUSE);
+        cards.removeIf(card -> !available(card, side));
         choices.clear();
-        for (Card card : Card.values()) if (card.matches(side)) choices.add(card);
+        for (Card card : Card.values()) if (available(card, side)) choices.add(card);
         return before - cards.size();
     }
 
     void clear() { cards.clear(); }
 
-    void preset() {
+    void preset(boolean completed) {
         clear();
         cards.addAll(Faction.preset());
+        if (side == Side.NORTH) {
+            cards.removeIf(card -> card == Card.HOUSE);
+            Collections.addAll(cards, Card.LODGE, Card.BIRD, Card.FISH, Card.FROG);
+        }
+        for (Card card : choices) {
+            if (card.faction == null || card == Card.LODGE || !eligible(card, side, completed)) continue;
+            cards.remove(card.requiresCompletion ? Card.TREE : Card.SWORD);
+            cards.add(card);
+        }
+    }
+
+    int removeLockedCards() {
+        int before = size();
+        cards.removeIf(card -> card.requiresCompletion);
+        return before - size();
     }
 
     void add(Card card, boolean completed) {
@@ -60,6 +77,10 @@ final class StartingBag {
     }
 
     private static boolean eligible(Card card, Side side, boolean completed) {
-        return card != null && card.matches(side) && (!card.requiresCompletion || completed);
+        return card != null && available(card, side) && (!card.requiresCompletion || completed);
+    }
+
+    private static boolean available(Card card, Side side) {
+        return card.matches(side) && !(side == Side.NORTH && card == Card.HOUSE);
     }
 }

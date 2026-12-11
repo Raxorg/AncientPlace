@@ -31,27 +31,41 @@ final class Milestone10Checks {
         Card[] unlock = {STAG, SPIDER, SENTINEL, AIRSHIP};
         for (Side side : ALL) {
             bag.choose(side);
-            check(bag.choiceCount() == 15 && bag.choice(13) == first[side.ordinal()] && bag.choice(14) == unlock[side.ordinal()],
+            int shared = side == NORTH ? 12 : 13;
+            check(bag.choiceCount() == shared + 2 && bag.choice(shared) == first[side.ordinal()]
+                    && bag.choice(shared + 1) == unlock[side.ordinal()],
                 "exactly two roster cards for " + side);
-            for (int i = 0; i < 13; i++) check(bag.choice(i).faction == null, "13 shared choices");
+            for (int i = 0; i < shared; i++) {
+                check(bag.choice(i).faction == null && (side != NORTH || bag.choice(i) != HOUSE), "legal shared choices");
+            }
             bag.clear();
             bag.add(unlock[side.ordinal()], false);
             bag.add(first[side.destination(1).ordinal()], true);
             check(bag.size() == 0, "locked and foreign additions are rejected");
             for (int i = 0; i < BAG_SIZE + 1; i++) bag.add(first[side.ordinal()], false);
             check(bag.valid(false) && bag.count(first[side.ordinal()]) == BAG_SIZE, "fresh legal duplicates fill the bag");
-            bag.preset();
-            check(bag.valid(false) && bag.forMatch(false).equals(Faction.preset()), "shared starting recipe stays legal");
+            for (boolean completed : new boolean[]{false, true}) {
+                bag.preset(completed);
+                check(bag.valid(completed) && bag.count(first[side.ordinal()]) == 1
+                        && bag.count(unlock[side.ordinal()]) == (completed ? 1 : 0),
+                    "preset includes one copy of each available faction card for " + side);
+            }
         }
         bag.choose(SOUTH);
+        bag.preset(false);
         bag.remove(BIRD);
         bag.remove(FISH);
-        bag.add(CAMP, true);
+        bag.add(BIRD, true);
         bag.add(STAG, true);
         check(bag.valid(true) && !bag.valid(false), "every starting slot is validated for unlock");
-        check(bag.choose(NORTH) == 2 && bag.size() == 23 && bag.count(BIRD) == 2 && !bag.valid(true),
-            "switching removes only incompatible slots and keeps shared counts");
+        check(bag.choose(NORTH) == 2 && bag.size() == 23 && bag.count(BIRD) == 3 && !bag.valid(true)
+                && bag.count(HOUSE) == 0 && bag.count(LODGE) == 4,
+            "switching to North keeps shared cards and replaces House with Lodge");
+        bag.add(HOUSE, true);
+        check(bag.count(HOUSE) == 0 && bag.choose(SOUTH) == 0 && bag.count(HOUSE) == 4 && bag.count(LODGE) == 0,
+            "North cannot add a House and switching away restores shared housing");
         List<Card> illegal = new ArrayList<>(Faction.preset());
+        check(!StartingBag.valid(illegal, NORTH, true), "North cannot start with House in the bag");
         illegal.set(0, CAMP);
         check(!StartingBag.valid(illegal, NORTH, true), "a full bag can still be illegal");
         illegal.set(0, null);
@@ -102,6 +116,17 @@ final class Milestone10Checks {
             check(setup.hue.hue() == 359 && saves.hueWrites == 1, "cancellation restores the saved hue");
             press(setup, 1199, 626);
             check(new HueProfile(saves).hue() == HueProfile.DEFAULT && saves.hueWrites == 2, "Reset persists the faction default");
+            returning.select(120);
+            check(setup.startingCards().contains(STAG) && press(setup, 164, 56)
+                    && setup.startingCards() == null && !setup.beginHue(1047, 626),
+                "Reset Progress removes selected locked cards and disables hue editing");
+            HueProfile reset = new HueProfile(saves);
+            check(!reset.unlocked() && reset.hue() == HueProfile.DEFAULT, "progress reset survives reload");
+            press(setup, 640, 56);
+            check(setup.startingCards().contains(CAMP) && !setup.startingCards().contains(STAG),
+                "locked preset remains playable after reset");
+            reset.completeMatch();
+            check(reset.unlocked() && reset.hue() == HueProfile.DEFAULT, "unlocking again starts with the default hue");
         }
     }
 
@@ -129,6 +154,7 @@ final class Milestone10Checks {
     private static void buildingsAndTroops() {
         Match north = fixture(NORTH);
         Match west = fixture(WEST);
+        check(LODGE.cost == 2, "Lodge costs the same as House");
         for (Match match : Arrays.asList(north, west)) {
             Faction owner = match.player;
             while (owner.population() < START_CAP) {
@@ -249,5 +275,6 @@ final class Milestone10Checks {
         @Override public int hue() { return hue; }
         @Override public void saveUnlock() { unlocks++; }
         @Override public void saveHue(int hue) { this.hue = hue; hueWrites++; }
+        @Override public void clearProgress() { unlocks = 0; hue = HueProfile.DEFAULT; }
     }
 }

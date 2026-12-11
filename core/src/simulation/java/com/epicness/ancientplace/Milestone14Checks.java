@@ -59,13 +59,14 @@ final class Milestone14Checks {
         check(timed.matchFraction() == 1 && timed.finalCyclePulse() == 0, "timed finish keeps a full purple ring and stops the pulse");
 
         List<Card> preset = Faction.preset();
-        for (Side side : Side.ALL) check(StartingBag.valid(preset, side, false), "exactly 25 legal preset cards per faction");
+        check(StartingBag.valid(preset, SOUTH, false), "the shared recipe remains legal for South");
         check(Collections.frequency(preset, SWORD) == 2 && Card.values().length == 21, "two Swords replace the removed slot");
         HueProfile profile = new HueProfile(new HueProfile.Storage() {
             @Override public boolean unlocked() { return true; }
             @Override public int hue() { return 217; }
             @Override public void saveUnlock() { throw new AssertionError("existing completion flag was already set"); }
             @Override public void saveHue(int hue) { throw new AssertionError("saved hue was not changed"); }
+            @Override public void clearProgress() { throw new AssertionError("progress was not reset"); }
         });
         profile.completeMatch();
         check(profile.unlocked() && profile.hue() == 217 && StartingBag.valid(Collections.nCopies(BAG_SIZE, AIRSHIP), EAST, profile.unlocked()),
