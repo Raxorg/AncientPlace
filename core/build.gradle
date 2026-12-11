@@ -77,7 +77,14 @@ tasks.register('milestone12Checks', JavaExec) {
   classpath = sourceSets.simulation.runtimeClasspath + sourceSets.main.runtimeClasspath
   mainClass = 'com.epicness.ancientplace.Milestone12Checks'
 }
-test.dependsOn matchChecks
+tasks.register('audioChecks', JavaExec) {
+  group = 'verification'
+  dependsOn simulationClasses
+  classpath = sourceSets.simulation.runtimeClasspath + sourceSets.main.runtimeClasspath
+  mainClass = 'com.epicness.ancientplace.AudioChecks'
+  workingDir = rootProject.projectDir
+}
+test.dependsOn matchChecks, audioChecks
 test.dependsOn milestone7Checks
 test.dependsOn milestone8Checks
 test.dependsOn milestone9Checks
